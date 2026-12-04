@@ -342,6 +342,84 @@ try {
     ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
   }
 
+  console.log('\nfondo pensione: il conto Cometa nel patrimonio e i versamenti volontari');
+  {
+    errori.length = 0;
+    const leggi = () => page.evaluate(async () => {
+      const { state } = await import('./js/core/store.js');
+      const P = await import('./js/services/patrimonioService.js');
+      const { saldoStimato } = await import('./js/services/contiService.js');
+      const F = await import('./js/services/fondoPensioneService.js');
+      const c = state.conti.find(x => x.nome === 'Cometa');
+      const serie = P.serieStoricoPatrimonio().punti;
+      return {
+        fondo: !!(c && c.fondoPensione), valore: c ? saldoStimato(c) : 0, netto: P.patrimonioNetto(),
+        liquido: P.patrimonioLiquido(), primo: serie[0].valore, buste: F.contributiBusteFino(),
+      };
+    });
+    const prima = await leggi();
+    // come l'utente: crea il conto "Cometa" fra gli investimenti
+    await page.evaluate(async () => {
+      const { saveConto } = await import('./js/services/contiService.js');
+      await saveConto({ nome: 'Cometa', tipo: 'investimenti', saldo_iniziale: 0, data_saldo: '2026-12-01' });
+    });
+    await page.reload();
+    await attendiAvvio(page);
+    const dopo = await leggi();
+    ok('al riavvio il conto Cometa diventa il fondo pensione', dopo.fondo);
+    ok('vale i contributi di tutte le buste', dopo.valore === dopo.buste && dopo.buste > 40000, `${dopo.valore}`);
+    ok('il patrimonio netto sale di quei contributi', Math.round(dopo.netto - prima.netto) === Math.round(dopo.buste), `${prima.netto} -> ${dopo.netto}`);
+    ok('il patrimonio liquido non cambia', Math.round(dopo.liquido) === Math.round(prima.liquido));
+    ok('lo storico parte quasi dove partiva (nel 2016 il fondo era appena iniziato)', Math.abs(dopo.primo - prima.primo) < 1000, `${prima.primo} -> ${dopo.primo}`);
+
+    // il primo versamento volontario
+    await page.evaluate(async () => {
+      const { saveMovimento } = await import('./js/services/movimentiService.js');
+      const { todayISO } = await import('./js/core/utils.js');
+      await saveMovimento({ tipo: 'trasferimento', conto: 'Conto Corrente CREDEM', contoDest: 'Cometa', imp: 1000, data: todayISO(), desc: 'Versamento volontario Cometa' });
+    });
+    await page.reload();
+    await attendiAvvio(page);
+    const vers = await leggi();
+    ok('il volontario si aggiunge al conto Cometa', Math.round(vers.valore - dopo.valore) === 1000, `${dopo.valore} -> ${vers.valore}`);
+    ok('...e il patrimonio netto non cambia (e\' un trasferimento)', Math.round(vers.netto) === Math.round(dopo.netto));
+
+    await page.goto(BASE + '#/stipendi-fondo');
+    await page.waitForSelector('#ded-card .fr-sub');
+    const pagina = await page.evaluate(() => document.getElementById('app-root').innerText);
+    ok('pagina Fondo pensione: c\'e\' la voce "Versamenti volontari"', /Versamenti volontari/.test(pagina));
+    const ded = await page.locator('#ded-card').innerText();
+    ok('la barra della deduzione dell\'anno somma il volontario', /versamenti volontari 1\.?000,00/i.test(ded), ded.replace(/\n/g, ' '));
+    ok('e ricorda di indicarli nel 730', /730/.test(await page.locator('#ded-card').innerText()));
+
+    await page.goto(BASE + '#/investimenti');
+    await page.waitForSelector('[data-fondo-buste]');
+    ok('in Investimenti il fondo mostra i contributi dalle buste', true);
+
+    // saveConto (es. modifica dal Patrimonio) non deve cancellare il segno di fondo
+    await page.evaluate(async () => {
+      const { state } = await import('./js/core/store.js');
+      const { saveConto } = await import('./js/services/contiService.js');
+      await saveConto({ ...state.conti.find(x => x.nome === 'Cometa'), note: 'modificato' });
+    });
+    await page.reload();
+    await attendiAvvio(page);
+    ok('salvare il conto non toglie il segno di fondo pensione', (await leggi()).fondo);
+
+    // l'utente lo scollega dalla scheda del conto: resta scollegato anche dopo un riavvio
+    await page.goto(BASE + '#/conti');
+    await page.waitForSelector('.conto-riga[data-conto]');
+    await page.locator('.conto-riga[data-conto]', { hasText: 'Cometa' }).first().click();
+    await page.waitForSelector('#gc-fondo');
+    await page.click('#gc-fondo');
+    await page.waitForFunction(() => !document.querySelector('.sheet'));
+    await page.reload();
+    await attendiAvvio(page);
+    const scollegato = await leggi();
+    ok('scollegato dalla scheda, resta scollegato al riavvio', !scollegato.fondo && Math.round(scollegato.valore) === 1000, `${scollegato.valore}`);
+    ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
+  }
+
   console.log('\nfunziona offline');
   {
     await page.goto(BASE + '#/spese');

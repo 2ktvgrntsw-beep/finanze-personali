@@ -7,6 +7,7 @@ import { dbAdd, dbDelete, dbBulkPut } from '../core/db.js';
 import { state, refreshAll } from '../core/store.js';
 import { uid, round2, todayISO } from '../core/utils.js';
 import { versatoConto, strumentiDelConto } from './strumentiService.js';
+import { eContoFondo, contributiBusteFino } from './fondoPensioneService.js';
 
 export const TIPI_CONTO = ['liquidita', 'risparmio', 'investimenti', 'asset', 'debiti'];
 export const LABEL_TIPO = {
@@ -25,6 +26,9 @@ export const saveConto = async (c) => {
     ordine: c.ordine ?? null,                // ordine di visualizzazione (riordino manuale)
     note: c.note || '',
     attivo: c.attivo !== false,
+    // il segno di fondo pensione va conservato: saveConto riscrive il conto intero
+    // (es. modifica del saldo da Patrimonio) e senza questa riga lo cancellava
+    ...(c.fondoPensione ? { fondoPensione: true } : {}),
   };
   await dbAdd('conti', obj);
   await refreshAll();
@@ -37,6 +41,13 @@ export const deleteConto = async (id) => { await dbDelete('conti', id); await re
 // Per gli asset (es. casa) il saldo è semplicemente il valore dichiarato.
 export const saldoStimato = (conto) => {
   if (conto.tipo === 'asset') return round2(conto.saldo_iniziale);
+  // fondo pensione: i contributi dalle buste paga + quello che vale come conto
+  // investimento (i versamenti volontari). Vedi fondoPensioneService.
+  if (eContoFondo(conto)) return round2(contributiBusteFino() + _saldoConto(conto));
+  return _saldoConto(conto);
+};
+
+const _saldoConto = (conto) => {
   // conti investimento: il versato è la somma dei loro strumenti (fonte unica,
   // strumentiService). Prima degli strumenti (migrazione non ancora fatta) vale
   // il vecchio calcolo da saldo iniziale + movimenti.

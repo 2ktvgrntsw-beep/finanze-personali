@@ -3,6 +3,16 @@
 import { escapeHtml, fmtEUR, fmtDataEstesa, todayISO } from '../core/utils.js';
 import { iconaMacro, iconaTipo } from '../core/icons.js';
 import { listaMacro, categorieDi, sottocategorieDi } from '../services/categorieService.js';
+import { eContoFondo, contributiBusteFino } from '../services/fondoPensioneService.js';
+
+// Riga "Contributi dalle buste paga" sotto il conto del fondo pensione (Conti,
+// Investimenti, dettaglio): porta alla pagina Fondo pensione. Vuota per gli altri conti.
+export const rigaContributiFondoHTML = (conto, stile = 'padding-left:16px') => eContoFondo(conto) ? `
+  <div class="conto-riga strumento-riga" data-fondo-buste="1" style="${stile}">
+    <div class="conto-nome" style="color:var(--txt-2)">Contributi dalle buste paga<div class="meta" style="font-size:11.5px;margin-top:2px">TFR, quota tua e del datore · dalla sezione Stipendi</div></div>
+    <div class="conto-saldo num" style="color:var(--txt-2)">${fmtEUR(contributiBusteFino())}</div>
+    <div class="conto-chev">›</div>
+  </div>` : '';
 
 // --- Bottom sheet generico ---
 export const apriSheet = (titolo, contenutoHTML, onMount, onClose) => {

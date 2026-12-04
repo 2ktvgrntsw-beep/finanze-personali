@@ -7,9 +7,10 @@ import { UI_SVG } from '../core/icons.js';
 import { state } from '../core/store.js';
 import { fmtEUR, escapeHtml, fmtDataBreve } from '../core/utils.js';
 import { navigate } from '../core/router.js';
-import { apriSheet } from './shared.js';
+import { apriSheet, rigaContributiFondoHTML } from './shared.js';
+import { saldoStimato } from '../services/contiService.js';
 import {
-  versato, strumentiDelConto, versatoConto, storiaDi, risultatiRealizzati, realizzatoAnno, realizzatoTotale, contoDiStrumento,
+  versato, strumentiDelConto, storiaDi, risultatiRealizzati, realizzatoAnno, realizzatoTotale, contoDiStrumento,
 } from '../services/strumentiService.js';
 import { apriVersa, apriSposta, apriDisinvesti } from './operazioniInvestimento.js';
 
@@ -21,7 +22,8 @@ export const renderInvestimenti = async (root) => {
 
   const contiInv = state.conti.filter(c => c.attivo !== false && c.tipo === 'investimenti')
     .sort((a, b) => (a.ordine ?? 999) - (b.ordine ?? 999));
-  const totale = contiInv.reduce((s, c) => s + versatoConto(c), 0);
+  // saldoStimato: per il fondo pensione somma anche i contributi delle buste paga
+  const totale = contiInv.reduce((s, c) => s + saldoStimato(c), 0);
   const anno = new Date().getFullYear();
   const realAnno = realizzatoAnno(anno), realTot = realizzatoTotale();
   const nOpAnno = risultatiRealizzati().filter(r => r.data.startsWith(String(anno))).length;
@@ -58,8 +60,9 @@ export const renderInvestimenti = async (root) => {
     ${contiInv.map(c => {
       const aperti = strumentiDelConto(c, { anche_chiusi: false });
       return `
-      <div class="section-lbl"><span>${escapeHtml(c.nome)}</span><span class="num">${fmtEUR(versatoConto(c))}</span></div>
+      <div class="section-lbl"><span>${escapeHtml(c.nome)}</span><span class="num">${fmtEUR(saldoStimato(c))}</span></div>
       <div class="card" style="padding:4px 14px">
+        ${rigaContributiFondoHTML(c, '')}
         ${aperti.length ? aperti.sort((a, b) => versato(b) - versato(a)).map(rigaStrumento).join('') : '<div class="empty" style="padding:8px 0">Nessuno strumento aperto</div>'}
       </div>`;
     }).join('') || '<div class="empty">Nessun conto di investimento</div>'}
@@ -97,6 +100,7 @@ export const renderInvestimenti = async (root) => {
   root.querySelector('#op-sposta').addEventListener('click', () => apriSposta(null, rerender));
   root.querySelector('#op-disinv').addEventListener('click', () => apriDisinvesti(null, rerender));
   root.querySelectorAll('[data-strumento]').forEach(el => el.addEventListener('click', () => navigate('dettaglio-investimento', { strumento: el.dataset.strumento })));
+  root.querySelectorAll('[data-fondo-buste]').forEach(el => el.addEventListener('click', () => navigate('stipendi-fondo')));
   root.querySelectorAll('[data-realizzato]').forEach(el => el.addEventListener('click', apriRealizzato));
   root.querySelector('#go-gestione').addEventListener('click', () => navigate('conti'));
   root.querySelector('#go-analisi').addEventListener('click', () => navigate('analisi', { macro: 'Investimenti' }));

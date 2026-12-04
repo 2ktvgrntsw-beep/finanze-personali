@@ -11,6 +11,7 @@ import { state, refreshAll } from '../core/store.js';
 import { round2 } from '../core/utils.js';
 import { dbAdd, dbDelete } from '../core/db.js';
 import { FISCO_UFFICIALE, certificatoDi } from '../core/fiscoUfficiale.js';
+import { volontariTotale } from './fondoPensioneService.js';
 import {
   DICHIARAZIONI, dichiarazioneDi, dichiarazioneIncassataNel, irpefPerScaglioni,
   plafondPrimaOccupazione, seriePlafond, plafondAnno, anniPlafond, plafondOrdinarioDi,
@@ -259,15 +260,17 @@ export const statisticheGlobali = () => {
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
-// FONDO PENSIONE — versato: TFR devoluto + Cometa dipendente (mio) + Cometa azienda.
-// Sono versamenti reali al fondo: inclusi TUTTI i mesi (anche speciali).
+// FONDO PENSIONE — versato: TFR devoluto + Cometa dipendente (mio) + Cometa azienda,
+// dalle buste, + i VERSAMENTI VOLONTARI (trasferimenti verso il conto segnato come
+// fondo pensione, vedi fondoPensioneService). Inclusi TUTTI i mesi (anche speciali).
 // ─────────────────────────────────────────────────────────────────────────────
 export const versamentoFondoAnnuale = () => {
   return anniDisponibili().slice().reverse().map(anno => {
     const b = stipendiAnno(anno);
     const s = (c) => round2(b.reduce((x, r) => x + (r[c] || 0), 0));
     const tfr = s('tfr_a_fondo_pensione'), dip = s('cometa_dipendente'), az = s('cometa_azienda');
-    return { anno, valori: { tfr, dip, az }, tot: round2(tfr + dip + az) };
+    const vol = volontariTotale(anno);
+    return { anno, valori: { tfr, dip, az, vol }, tot: round2(tfr + dip + az + vol) };
   });
 };
 
@@ -275,7 +278,8 @@ export const versamentoFondoTotale = () => {
   const st = state.stipendi;
   const s = (c) => round2(st.reduce((x, r) => x + (r[c] || 0), 0));
   const tfr = s('tfr_a_fondo_pensione'), dip = s('cometa_dipendente'), az = s('cometa_azienda');
-  return { tfr, dip, az, tot: round2(tfr + dip + az) };
+  const vol = volontariTotale();
+  return { tfr, dip, az, vol, tot: round2(tfr + dip + az + vol) };
 };
 
 // Dettaglio fondo pensione per ANNO (con datore prevalente) — per la pagina dedicata.
@@ -290,7 +294,8 @@ export const dettaglioFondoAnnuale = () => {
       const q = (r.tfr_a_fondo_pensione || 0) + (r.cometa_dipendente || 0) + (r.cometa_azienda || 0);
       if (q) perDatore[r.datore] = round2((perDatore[r.datore] || 0) + q);
     }
-    return { anno, tfr, dip, az, tot: round2(tfr + dip + az), mesi: b.length, perDatore };
+    const vol = volontariTotale(anno);
+    return { anno, tfr, dip, az, vol, tot: round2(tfr + dip + az + vol), mesi: b.length, perDatore };
   });
 };
 
@@ -317,6 +322,7 @@ export const SEG_FONDO = [
   { k: 'tfr', nome: 'TFR devoluto', colore: '#5FC3FF' },
   { k: 'dip', nome: 'Cometa — mio', colore: '#22E39A' },
   { k: 'az', nome: 'Cometa — datore', colore: '#FFB020' },
+  { k: 'vol', nome: 'Volontari', colore: '#9D8FFF' },
 ];
 
 export const MESI3 = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
@@ -496,14 +502,26 @@ export const rimborsoAtteso = () => {
 // Anno senza 730 (quello in corso): il dedotto lo stimo dalle buste, sommando quota
 // tua + quota datore, che è esattamente la riga "Ctr.prev.compl.deducib." del cedolino.
 // Gli anni dichiarati restano sul dato del 730/CU.
+// I VERSAMENTI VOLONTARI sono deducibili nello stesso tetto: per l'anno non ancora
+// dichiarato si sommano a quelli in busta. Il datore non li conosce, quindi non li
+// deduce: vanno indicati nel 730 fra gli oneri deducibili (lo dice la pagina).
+// Per gli anni dichiarati resta il dato del 730, che li contiene già se li hai indicati.
 const _rigaDedotto = (a) => {
   const r = plafondAnno(a);
-  if (r.dichiarato) return { ...r, fonte: 'cu' };
+  const volontari = volontariTotale(a);
+  if (r.dichiarato) return { ...r, fonte: 'cu', volontari };
   const buste = state.stipendi.filter(s => Number(s.anno) === a);
-  const ded = round2(buste.reduce((x, s) => x + (s.cometa_dipendente || 0) + (s.cometa_azienda || 0), 0));
+  const daBuste = round2(buste.reduce((x, s) => x + (s.cometa_dipendente || 0) + (s.cometa_azienda || 0), 0));
+  const ded = round2(daBuste + volontari);
+  // Le buste che mancano all'anno useranno ancora una parte del tetto: le stimo con la
+  // media delle buste dell'anno (quota tua + datore), per dire quanto resta davvero.
+  const ultimoMese = buste.reduce((mx, s) => Math.max(mx, Number(s.mese) || 0), 0);
+  const mesiMancanti = buste.length ? Math.max(0, 12 - ultimoMese) : 0;
+  const daBusteMancanti = buste.length ? round2(daBuste / buste.length * mesiMancanti) : 0;
   return {
-    ...r, fonte: 'buste', nBuste: buste.length, dedotto: ded,
+    ...r, fonte: 'buste', nBuste: buste.length, dedotto: ded, daBuste, volontari,
     nonUsato: round2(r.tetto - ded), quota: r.tetto ? Math.round(ded / r.tetto * 100) : 0,
+    ultimoMese, mesiMancanti, nonUsatoStimato: round2(Math.max(0, r.tetto - ded - daBusteMancanti)),
   };
 };
 

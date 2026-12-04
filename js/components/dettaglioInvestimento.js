@@ -8,10 +8,12 @@ import { state } from '../core/store.js';
 import { fmtEUR, escapeHtml, nomeMese, toast } from '../core/utils.js';
 import { navigate } from '../core/router.js';
 import { costruisciSparkline, agganciaSparkline } from '../core/sparkline.js';
-import { apriSheet, conferma } from './shared.js';
+import { apriSheet, conferma, rigaContributiFondoHTML } from './shared.js';
+import { eContoFondo, contributiBustePerMese } from '../services/fondoPensioneService.js';
+import { saldoStimato } from '../services/contiService.js';
 import {
   strumentoById, contoDiStrumento, versato, versamentiDi, storiaDi, etichettaRiga, andamentoVersato,
-  strumentiDelConto, versatoConto, rinominaStrumento, impostaChiuso, eliminaStrumento, eliminaEvento,
+  strumentiDelConto, rinominaStrumento, impostaChiuso, eliminaStrumento, eliminaEvento,
 } from '../services/strumentiService.js';
 import { apriVersa, apriSposta, apriDisinvesti } from './operazioniInvestimento.js';
 
@@ -19,8 +21,10 @@ const _segno = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmtEUR(Math.abs(n));
 const _dIt = (iso) => iso.split('-').reverse().join('/');
 
 // punti cumulati mese per mese, dal primo all'ultimo mese con movimenti
-const _punti = (lista) => {
+// `extra`: altri importi per mese da sommare (i contributi in busta del fondo pensione)
+const _punti = (lista, extra = null) => {
   const perMese = andamentoVersato(lista);
+  if (extra) for (const [am, v] of Object.entries(extra)) perMese[am] = (perMese[am] || 0) + v;
   const mesi = Object.keys(perMese).sort();
   if (!mesi.length) return [];
   const [y0, m0] = mesi[0].split('-').map(Number);
@@ -124,20 +128,24 @@ const _renderConto = (root, nome) => {
   if (!c) { root.innerHTML = '<div class="empty">Conto non trovato</div>'; return; }
   document.getElementById('view-title').textContent = c.nome;
   const strum = strumentiDelConto(c);
-  const punti = _punti(strum);
+  // fondo pensione: anche i contributi delle buste paga, mese per mese
+  const fondo = eContoFondo(c);
+  const punti = _punti(strum, fondo ? contributiBustePerMese() : null);
   root.innerHTML = `
     <div class="net-card">
-      <div class="lbl">${escapeHtml(c.nome)} · versato</div>
-      <div class="big num">${fmtEUR(versatoConto(c))}</div>
+      <div class="lbl">${escapeHtml(c.nome)} · ${fondo ? 'fondo pensione' : 'versato'}</div>
+      <div class="big num">${fmtEUR(saldoStimato(c))}</div>
       <div class="sub"><div><span class="lbl2">Strumenti</span><b class="num">${strum.length}</b></div>
       <div><span class="lbl2">Dal</span><b style="font-size:13px">${punti.length ? punti[0].label : '—'}</b></div></div>
     </div>
     <div class="card spark-card" style="margin-top:14px"><div class="spark-title">Andamento versato nel tempo</div>${_grafico(punti)}</div>
-    <div class="section-lbl"><span>Strumenti</span></div>
+    <div class="section-lbl"><span>${fondo ? 'Da dove arriva' : 'Strumenti'}</span></div>
     <div class="card" style="padding:4px 14px">
+      ${rigaContributiFondoHTML(c, '')}
       ${strum.map(s => `<div class="conto-riga" data-strumento="${s.id}"><div class="conto-nome" ${s.chiuso ? 'style="color:var(--txt-2)"' : ''}>${escapeHtml(s.nome)}${s.chiuso ? ' · chiuso' : ''}</div><div class="conto-saldo num">${fmtEUR(versato(s))}</div><div class="conto-chev">›</div></div>`).join('') || '<div class="empty" style="padding:8px 0">Nessuno strumento</div>'}
     </div>`;
   root.querySelectorAll('[data-strumento]').forEach(el => el.addEventListener('click', () => navigate('dettaglio-investimento', { strumento: el.dataset.strumento })));
+  root.querySelectorAll('[data-fondo-buste]').forEach(el => el.addEventListener('click', () => navigate('stipendi-fondo')));
   agganciaSparkline(root.querySelector('.spark'), fmtEUR);
 };
 

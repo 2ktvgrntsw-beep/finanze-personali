@@ -12,6 +12,7 @@ import { state } from '../core/store.js';
 import { fmtEUR, escapeHtml } from '../core/utils.js';
 import { navigate } from '../core/router.js';
 import { _barreImpilate } from './energia.js';
+import { contoFondo } from '../services/fondoPensioneService.js';
 import {
   DATORI, coloreDatore, ultimoStipendio, stipendioById, anniDisponibili,
   aggregatoAnno, variazioneAnno, nettoPerAnnoPerDatore, composizioneLordoAnnuale,
@@ -189,13 +190,16 @@ export const renderStipendiFondo = async (root) => {
   const perDatore = dettaglioFondoPerDatore();
   const quota = (v) => t.tot ? Math.round(v / t.tot * 100) : 0;
   const anniDed = plafondFondo().anni;
+  const fondo = contoFondo();
+  // la voce "Volontari" compare nel grafico solo se ce n'è almeno uno
+  const segFondo = t.vol ? SEG_FONDO : SEG_FONDO.filter(sg => sg.k !== 'vol');
   if (_annoDed == null || !anniDed.includes(_annoDed)) _annoDed = anniDed[0];
 
   root.innerHTML = `
     <div class="net-card" style="margin-top:4px">
       <div class="lbl2">Totale versato a Cometa</div>
       <div class="num" style="font-size:30px;font-weight:750">${fmtEUR(t.tot)}</div>
-      <div class="meta" style="margin-top:4px">${state.stipendi.length} buste · dal 2016 a oggi</div>
+      <div class="meta" style="margin-top:4px">${state.stipendi.length} buste · dal 2016 a oggi${t.vol ? ` · ${fmtEUR(t.vol)} volontari` : ''}</div>
     </div>
 
     <div class="section-lbl">
@@ -212,7 +216,8 @@ export const renderStipendiFondo = async (root) => {
     <div class="card">
       ${[['TFR devoluto', t.tfr, SEG_FONDO[0].colore, 'Il tuo TFR versato al fondo invece che in azienda'],
     ['Cometa — quota tua', t.dip, SEG_FONDO[1].colore, 'Trattenuta dalla busta (4% dell\'imponibile)'],
-    ['Cometa — quota datore', t.az, SEG_FONDO[2].colore, 'Versata dall\'azienda, non esce dalla tua busta']]
+    ['Cometa — quota datore', t.az, SEG_FONDO[2].colore, 'Versata dall\'azienda, non esce dalla tua busta'],
+    ...(t.vol ? [['Versamenti volontari', t.vol, SEG_FONDO[3].colore, `I tuoi trasferimenti verso il conto ${escapeHtml(fondo ? fondo.nome : '')}`]] : [])]
     .map(([nome, val, col, nota]) => `
         <div class="fr-row">
           <div class="fr-head">
@@ -222,6 +227,7 @@ export const renderStipendiFondo = async (root) => {
           <div class="fr-bar"><div class="fr-fill" style="width:${quota(val)}%;background:${col}"></div></div>
           <div class="fr-sub">${quota(val)}% del totale · ${nota}</div>
         </div>`).join('')}
+      ${fondo ? '' : `<div class="fr-sub" style="margin-top:10px">Fai un versamento volontario? Apri <b>Altro → Conti e strumenti</b>, tocca il conto del fondo e attiva <b>«È il mio fondo pensione»</b>: i trasferimenti verso quel conto si sommano qui e alla deduzione, e il fondo entra nel patrimonio.</div>`}
     </div>
 
     <div class="section-lbl"><span>Chi ha versato</span></div>
@@ -237,7 +243,7 @@ export const renderStipendiFondo = async (root) => {
 
     <div class="section-lbl"><span>Versato anno per anno</span></div>
     <div class="card">
-      ${_leg(SEG_FONDO)}
+      ${_leg(segFondo)}
       <div class="estack" id="g-fondo-anno"></div>
     </div>
 
@@ -256,7 +262,7 @@ export const renderStipendiFondo = async (root) => {
             <b class="num">${fmtEUR(a.tot)}</b>
             <span class="delta num" style="color:var(--txt-3)">${a.mesi} buste</span>
           </div>
-          <div class="fr-sub" style="margin:-4px 0 8px">TFR ${fmtEUR(a.tfr)} · tua ${fmtEUR(a.dip)} · datore ${fmtEUR(a.az)}</div>
+          <div class="fr-sub" style="margin:-4px 0 8px">TFR ${fmtEUR(a.tfr)} · tua ${fmtEUR(a.dip)} · datore ${fmtEUR(a.az)}${a.vol ? ` · volontari ${fmtEUR(a.vol)}` : ''}</div>
         `).join('')}
       </div>
     </div>
@@ -265,7 +271,7 @@ export const renderStipendiFondo = async (root) => {
   _barreImpilate(
     root.querySelector('#g-fondo-anno'),
     versamentoFondoAnnuale().map(d => ({ label: `'${String(d.anno).slice(2)}`, valori: d.valori, tot: d.tot })),
-    SEG_FONDO, v => fmtEUR(v), v => Math.round(v).toLocaleString('it-IT'),
+    segFondo, v => fmtEUR(v), v => Math.round(v).toLocaleString('it-IT'),
   );
 
   // ── barra della deduzione: due livelli ──────────────────────────────────
@@ -297,7 +303,12 @@ export const renderStipendiFondo = async (root) => {
       <div class="fr-sub" style="margin-top:8px">${r.dichiarato
     ? `Il <b>${r.quota}%</b> del tetto ordinario: restano ${fmtEUR(r.nonUsato)} di contributi che potevi ancora dedurre nel ${r.anno}.
         La parte tratteggiata è il recupero da prima occupazione, fino a ${fmtEUR(r.tettoConRecupero)}. Tocca per il dettaglio.`
-    : `Da buste paga (${r.nBuste}) · ${r.quota}% del tetto`}</div>`;
+    : `Da buste paga (${r.nBuste})${r.volontari ? ` + versamenti volontari ${fmtEUR(r.volontari)}` : ''} · ${r.quota}% del tetto${
+      Number(r.anno) === new Date().getFullYear() && r.nonUsato > 0
+        ? `<br>${r.mesiMancanti
+          ? `Con le buste registrate finora restano ${fmtEUR(r.nonUsato)} di tetto; contando anche ${r.mesiMancanti === 1 ? 'la busta che manca' : `le ${r.mesiMancanti} buste che mancano`}, circa <b>${fmtEUR(r.nonUsatoStimato)}</b>.`
+          : `Restano <b>${fmtEUR(r.nonUsato)}</b> di tetto.`} Fino a questa cifra un versamento volontario fatto entro il 31 dicembre è deducibile.` : ''}`}${
+    r.volontari ? `<br>I versamenti volontari il datore non li conosce: ${r.dichiarato ? 'sono nel dedotto se li hai indicati nel 730.' : 'vanno indicati nel 730 fra gli oneri deducibili (previdenza complementare).'}` : ''}</div>`;
   };
   disDed();
   root.querySelector('#ded-prev').addEventListener('click', () => {
