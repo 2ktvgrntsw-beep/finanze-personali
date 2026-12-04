@@ -262,7 +262,8 @@ export const allineaStrumenti = async () => {
     if (giusto) continue;
     let s = risolviStrumento({ ...m, strumentoId: null }, strumenti);
     if (!s) {
-      const nome = (m.sub || m.cat || 'Generale').trim() || 'Generale';
+      const base = conto.fondoPensione ? 'Versamenti volontari' : 'Generale';   // nel fondo pensione: un nome che dice cosa sono
+      const nome = (m.sub || m.cat || base).trim() || base;
       s = { id: uid(), nome, contoId: conto.id, chiavi: [_chiaveMov(m)], chiuso: false, eventi: [], creato: todayISO() };
       strumenti.push(s); nuovi.push(s);
     }

@@ -88,6 +88,10 @@ straordinarie col tag 'una tantum': restano nei totali, escono dal "solito").
 `tagService.js` (tag: salvati per NOME su ogni movimento e ricorrenza, lo store 'tag'
 è solo anagrafica; rinomina/unione/eliminazione passano da qui e riscrivono tutti i
 record che li portano; 'una tantum' non si rinomina).
+`fondoPensioneService.js` (il conto investimenti segnato `fondoPensione: true` vale i
+contributi delle buste fino a oggi + i versamenti volontari; calcolato, mai copiato.
+Fuori dal patrimonio liquido: pseudo-tipo 'previdenza' negli esclusi. Lo storico del
+patrimonio toglie, mese per mese, i contributi non ancora versati).
 
 ## Comandi
 

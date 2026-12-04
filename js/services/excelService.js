@@ -26,6 +26,7 @@ export const esportaBackup = async () => {
   sheet('Conti', state.conti.map(c => ({
     Nome: c.nome, Tipo: c.tipo, SaldoIniziale: c.saldo_iniziale, DataSaldo: c.data_saldo,
     DataPossesso: c.possessoData || '', Note: c.note, Attivo: c.attivo !== false,
+    FondoPensione: c.fondoPensione === true,
   })));
 
   // Categorie
@@ -144,6 +145,7 @@ export const importaBackup = async (file) => {
     saldo_iniziale: round2(parseFloat(String(r.SaldoIniziale).replace(',', '.')) || 0),
     data_saldo: parseDataEU(r.DataSaldo), possessoData: r.DataPossesso ? parseDataEU(r.DataPossesso) : '',
     note: r.Note || '', attivo: r.Attivo === '' ? true : b(r.Attivo),
+    ...(r.FondoPensione !== undefined && r.FondoPensione !== '' && b(r.FondoPensione) ? { fondoPensione: true } : {}),
   })).filter(c => c.nome));
 
   // Categorie

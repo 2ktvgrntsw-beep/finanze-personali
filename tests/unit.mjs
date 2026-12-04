@@ -730,6 +730,81 @@ console.log('\ngestione dei tag');
   state.movimenti = []; state.ricorrenti = []; state.tag = [];
 }
 
+console.log('\nfondo pensione come conto del patrimonio');
+{
+  const F = await import('../js/services/fondoPensioneService.js');
+  const { saldoStimato } = await import('../js/services/contiService.js');
+  const P = await import('../js/services/patrimonioService.js');
+  const S = await import('../js/services/stipendiService.js');
+  const annoOggi = new Date().getFullYear();
+  const busta = (anno, mese, tfr, dip, az) => ({ id: `${anno}-${mese}`, anno, mese, tfr_a_fondo_pensione: tfr, cometa_dipendente: dip, cometa_azienda: az });
+  const carica = ({ fondo = true, volontario = true } = {}) => {
+    state.conti = [
+      { id: 'c1', nome: 'Conto', tipo: 'liquidita', saldo_iniziale: 10000, data_saldo: '2016-01-01', attivo: true },
+      { id: 'c2', nome: 'Cometa', tipo: 'investimenti', saldo_iniziale: 0, attivo: true, ...(fondo ? { fondoPensione: true } : {}) },
+    ];
+    state._idxContoByNome = Object.fromEntries(state.conti.map(c => [c.nome, c]));
+    state.stipendi = [busta(2016, 4, 100, 50, 30), busta(2020, 6, 200, 100, 60), busta(annoOggi, 1, 300, 150, 90)];
+    state.movimenti = [
+      { id: 'e1', data: '2016-05-10', annomese: '2016-05', tipo: 'entrata', conto: 'Conto', imp: 2000, tag: [] },
+      { id: 's1', data: '2020-07-10', annomese: '2020-07', tipo: 'spesa', conto: 'Conto', imp: 500, tag: [] },
+      ...(volontario ? [{ id: 't1', data: `${annoOggi}-01-15`, annomese: `${annoOggi}-01`, tipo: 'trasferimento', conto: 'Conto', contoDest: 'Cometa', imp: 1000, tag: [] }] : []),
+    ];
+    state.snapshot = [{ id: '2020-07', annomese: '2020-07', netto: 11500 }];
+    state.strumenti = []; state.mutuo = null; state.finanziamenti = []; state.eventiMutuo = []; state.ricorrenti = [];
+  };
+  carica();
+  const busteTot = 180 + 360 + 540;
+
+  ok('contributi di una busta = TFR + quota tua + quota datore', F.contributiBusta(state.stipendi[0]) === 180);
+  ok('contributi cumulati fino a un mese', F.contributiBusteFino('2020-05') === 180 && F.contributiBusteFino('2020-06') === 540);
+  ok('il conto fondo vale buste + versamenti volontari', saldoStimato(state.conti[1]) === busteTot + 1000, `${saldoStimato(state.conti[1])}`);
+  ok('versamenti volontari dell\'anno', F.volontariTotale(annoOggi) === 1000 && F.volontariTotale(2020) === 0);
+
+  // collegamento automatico, una volta sola
+  const inv = (nome, extra = {}) => ({ nome, tipo: 'investimenti', attivo: true, ...extra });
+  ok('si collega il conto investimenti che si chiama Cometa', F.contoDaCollegare([inv('Fideuram'), inv('Cometa')])?.nome === 'Cometa');
+  ok('...anche "Fondo pensione"', F.contoDaCollegare([inv('Fondo Pensione')])?.nome === 'Fondo Pensione');
+  ok('con due candidati non si indovina', F.contoDaCollegare([inv('Cometa'), inv('Fondo pensione')]) === null);
+  ok('un conto gia\' segnato vince sempre', F.contoDaCollegare([inv('Cometa'), inv('Altro', { fondoPensione: true })]) === null);
+  ok('non si collegano conti liquidita\' o archiviati', F.contoDaCollegare([{ nome: 'Cometa', tipo: 'liquidita' }, inv('Cometa vecchio', { attivo: false })]) === null);
+
+  // patrimonio: oggi c'e' tutto il fondo, nel passato solo quanto era gia' versato
+  const conFondo = P.serieStoricoPatrimonio().punti;
+  const p = (am) => conFondo.find(x => x.annomese === am);
+  ok('patrimonio di oggi con il fondo intero', P.patrimonioNetto() === 10000 + 2000 - 500 + busteTot, `${P.patrimonioNetto()}`);
+  ok('storico: nel 2016 c\'era solo la prima busta', p('2016-05').valore === 10000 + 2000 + 180, `${p('2016-05').valore}`);
+  ok('rilevazione salvata prima del collegamento: le si aggiunge il fondo di allora', p('2020-07').valore === 11500 + 540 && !p('2020-07').stima, `${p('2020-07').valore}`);
+  ok('il patrimonio liquido non contiene il fondo', P.patrimonioLiquido() === 10000 + 2000 - 500 - 1000, `${P.patrimonioLiquido()}`);
+  ok('...e nemmeno lo storico del liquido', P.liquidoFineAnno(2016) === 12000, `${P.liquidoFineAnno(2016)}`);
+  ok('rilevazione nuova col fondo dentro: non si aggiunge due volte', P.nettoSnapshot({ annomese: '2026-01', netto: 99, fondoIncluso: true }) === 99);
+
+  // senza conto fondo tutto resta com'era
+  carica({ fondo: false });
+  const senza = P.serieStoricoPatrimonio().punti;
+  ok('senza conto fondo lo storico non cambia', senza.find(x => x.annomese === '2016-05').valore === 12000 && senza.find(x => x.annomese === '2020-07').valore === 11500);
+
+  // sezione Stipendi: i volontari nel totale e nella deduzione dell'anno in corso
+  carica();
+  ok('totale versato al fondo con i volontari', S.versamentoFondoTotale().vol === 1000 && S.versamentoFondoTotale().tot === busteTot + 1000);
+  const r = S.plafondFondo(annoOggi).riga;
+  ok('deduzione dell\'anno in corso: quota tua + datore + volontari', r.dedotto === 150 + 90 + 1000 && r.volontari === 1000 && r.daBuste === 240, JSON.stringify({ d: r.dedotto, v: r.volontari }));
+  ok('il TFR non e\' deducibile e non entra', r.dedotto < 300 + 150 + 90 + 1000);
+  // una sola busta (gennaio) nell'anno: le 11 che mancano useranno ancora 11 x 240 di tetto
+  ok('tetto residuo stimato con le buste che mancano', r.mesiMancanti === 11 && r.nonUsatoStimato === Math.max(0, Math.round((r.tetto - 1240 - 11 * 240) * 100) / 100),
+    JSON.stringify({ m: r.mesiMancanti, s: r.nonUsatoStimato, t: r.tetto }));
+
+  // regressione (esisteva gia' prima del fondo): storico filtrato senza investimenti
+  carica({ fondo: false, volontario: false });
+  state.conti.push({ id: 'c3', nome: 'ETF', tipo: 'investimenti', saldo_iniziale: 0, data_saldo: '2016-01-01', attivo: true });
+  state._idxContoByNome = Object.fromEntries(state.conti.map(c => [c.nome, c]));
+  state.movimenti.push({ id: 't2', data: '2020-07-20', annomese: '2020-07', tipo: 'trasferimento', conto: 'Conto', contoDest: 'ETF', imp: 3000, tag: [] });
+  const senzaInv = P.serieStoricoPatrimonio(['investimenti']).punti;
+  ok('filtro senza investimenti: prima del versamento i soldi erano ancora in liquidita\'',
+    senzaInv.find(x => x.annomese === '2016-05').valore === 12000, `${senzaInv.find(x => x.annomese === '2016-05').valore}`);
+  state.conti = []; state.movimenti = []; state.stipendi = []; state.snapshot = []; state._idxContoByNome = {};
+}
+
 console.log('\nnessun file orfano');
 {
   // Ogni modulo in js/ deve essere raggiungibile da app.js seguendo gli import.

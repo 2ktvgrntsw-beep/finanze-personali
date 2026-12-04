@@ -11,10 +11,12 @@ import {
   puoArchiviare, impostaArchiviato, puoEliminare, eliminaContoSicuro,
 } from '../services/contiService.js';
 import { strumentiDelConto, versato, creaStrumento } from '../services/strumentiService.js';
-import { apriSheet, apriDataNativa, conferma } from './shared.js';
+import { apriSheet, apriDataNativa, conferma, rigaContributiFondoHTML } from './shared.js';
+import { navigate } from '../core/router.js';
 import { safeWrite } from '../core/db.js';
 import { apriGestioneStrumento } from './dettaglioInvestimento.js';
 import { leggiImporto } from './operazioniInvestimento.js';
+import { impostaFondoPensione } from '../services/fondoPensioneService.js';
 
 const TIPI_VISIBILI = TIPI_CONTO.filter(t => t !== 'debiti');   // i debiti vivono in Mutuo/Finanziamenti
 
@@ -37,6 +39,7 @@ export const renderConti = async (root, params = {}) => {
           <div class="conto-chev">›</div>
         </div>`;
       if (tipo === 'investimenti') {
+        html += rigaContributiFondoHTML(c);
         for (const s of strumentiDelConto(c)) {
           html += `
             <div class="conto-riga strumento-riga" data-strumento="${s.id}" style="padding-left:16px">
@@ -65,6 +68,7 @@ export const renderConti = async (root, params = {}) => {
   root.querySelectorAll('[data-strumento]').forEach(el => el.addEventListener('click', () => apriGestioneStrumento(el.dataset.strumento, rerender)));
   root.querySelectorAll('[data-nuovo-strumento]').forEach(el => el.addEventListener('click', () => _nuovoStrumento(el.dataset.nuovoStrumento, rerender)));
   root.querySelector('#nuovo-conto').addEventListener('click', () => _nuovoConto(rerender, params.tipo));
+  root.querySelectorAll('[data-fondo-buste]').forEach(el => el.addEventListener('click', () => navigate('stipendi-fondo')));
 };
 
 const _gestisciConto = (id, onFatto) => {
@@ -80,6 +84,12 @@ const _gestisciConto = (id, onFatto) => {
     <input id="gc-nome" value="${escapeHtml(c.nome)}" class="sheet-input">
     <button class="btn btn-primary" id="gc-rin" style="margin-bottom:6px">Salva nome</button>
     <p class="meta" style="font-size:12px;margin-bottom:14px">Rinominando, i ${nMov} movimenti restano collegati al conto.</p>
+    ${c.tipo === 'investimenti' ? `
+    <label class="net-filtro-riga" style="padding:10px 0;margin-bottom:4px">
+      <span>È il mio fondo pensione</span>
+      <input type="checkbox" id="gc-fondo" ${c.fondoPensione ? 'checked' : ''}>
+    </label>
+    <p class="meta" style="font-size:12px;margin-bottom:14px">Il conto vale i contributi delle buste paga (TFR, quota tua e del datore) più i tuoi versamenti volontari, e lo storico del patrimonio li segue mese per mese. Resta fuori dal patrimonio liquido.</p>` : ''}
     <div class="btn-row">
       <button class="btn btn-secondary" id="gc-arc" ${archOk ? '' : 'style="opacity:.45"'}>${archiviato ? 'Ripristina' : 'Archivia'}</button>
       <button class="btn btn-danger" id="gc-del" ${delOk ? '' : 'style="opacity:.45"'}>Elimina</button>
@@ -92,6 +102,12 @@ const _gestisciConto = (id, onFatto) => {
       let n = 0;
       try { n = await rinominaConto(id, body.querySelector('#gc-nome').value); } catch (e) { toast(e.message); return; }
       chiudi(); toast(`Conto rinominato · ${n} movimenti aggiornati`); onFatto();
+    });
+    const fondoCb = body.querySelector('#gc-fondo');
+    if (fondoCb) fondoCb.addEventListener('change', async () => {
+      const ok = await safeWrite(() => impostaFondoPensione(id, fondoCb.checked), 'Impostazione non salvata');
+      if (!ok) return;
+      chiudi(); toast(fondoCb.checked ? `${c.nome} è il fondo pensione` : `${c.nome} non è più il fondo pensione`); onFatto();
     });
     body.querySelector('#gc-arc').addEventListener('click', async () => {
       try { await impostaArchiviato(id, !archiviato); } catch (e) { toast(e.message); return; }
