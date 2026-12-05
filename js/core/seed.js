@@ -88,7 +88,7 @@ const _addestraSuggerimenti = async (movimenti) => {
   for (const m of movimenti) {
     const chiave = _normDesc(m.desc);
     if (!chiave) continue;
-    const combo = JSON.stringify({ macro: m.macro, cat: m.cat, sub: m.sub, conto: m.conto, tipo: m.tipo });
+    const combo = JSON.stringify(classificazioneSuggerimento(m));
     mappa[chiave] = mappa[chiave] || { desc: m.desc, combos: {} };
     mappa[chiave].combos[combo] = (mappa[chiave].combos[combo] || 0) + 1;
   }
@@ -104,5 +104,14 @@ const _addestraSuggerimenti = async (movimenti) => {
 
   await dbBulkPut('suggerimenti', items);
 };
+
+// La classificazione che un suggerimento ricorda per una descrizione. Unica fonte (la
+// usano il seed e suggerimentiService). Per un trasferimento ricorda anche DOVE vanno i
+// soldi e in quale strumento: scrivendo "Versamento PAC Fideuram" l'inserimento
+// compila da solo destinazione e strumento (dalla 3.51).
+export const classificazioneSuggerimento = (m) => ({
+  macro: m.macro, cat: m.cat, sub: m.sub, conto: m.conto, tipo: m.tipo,
+  ...(m.tipo === 'trasferimento' ? { contoDest: m.contoDest || '', strumentoId: m.strumentoId || null } : {}),
+});
 
 export const _normDesc = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 40);

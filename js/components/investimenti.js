@@ -9,8 +9,9 @@ import { fmtEUR, escapeHtml, fmtDataBreve } from '../core/utils.js';
 import { navigate } from '../core/router.js';
 import { apriSheet, rigaContributiFondoHTML } from './shared.js';
 import { saldoStimato } from '../services/contiService.js';
+import { eContoFondo, contoFondo, contributiBusteFino } from '../services/fondoPensioneService.js';
 import {
-  versato, strumentiDelConto, storiaDi, risultatiRealizzati, realizzatoAnno, realizzatoTotale, contoDiStrumento,
+  versato, strumentiDelConto, storiaDi, ripartizionePerTipologia, risultatiRealizzati, realizzatoAnno, realizzatoTotale, contoDiStrumento,
 } from '../services/strumentiService.js';
 import { apriVersa, apriSposta, apriDisinvesti } from './operazioniInvestimento.js';
 
@@ -24,6 +25,10 @@ export const renderInvestimenti = async (root) => {
     .sort((a, b) => (a.ordine ?? 999) - (b.ordine ?? 999));
   // saldoStimato: per il fondo pensione somma anche i contributi delle buste paga
   const totale = contiInv.reduce((s, c) => s + saldoStimato(c), 0);
+  // conti con qualcosa dentro (strumenti aperti, buste del fondo o un saldo): gli
+  // altri vanno nell'Archivio, insieme agli strumenti chiusi
+  const attivi = contiInv.filter(c => strumentiDelConto(c, { anche_chiusi: false }).length || eContoFondo(c) || Math.abs(saldoStimato(c)) >= 0.01);
+  const vuoti = contiInv.filter(c => !attivi.includes(c));
   const anno = new Date().getFullYear();
   const realAnno = realizzatoAnno(anno), realTot = realizzatoTotale();
   const nOpAnno = risultatiRealizzati().filter(r => r.data.startsWith(String(anno))).length;
@@ -32,7 +37,7 @@ export const renderInvestimenti = async (root) => {
 
   const rigaStrumento = (s) => {
     const ultima = storiaDi(s)[0];
-    const sub = ultima ? `ultimo: ${fmtDataBreve(ultima.data)}/${ultima.data.slice(2, 4)} · ${_segno(ultima.v)}` : 'nessun movimento';
+    const sub = [s.tipologia, ultima ? `ultimo ${fmtDataBreve(ultima.data)}/${ultima.data.slice(2, 4)} · ${_segno(ultima.v)}` : 'nessun movimento'].filter(Boolean).join(' · ');
     return `
       <div class="conto-riga strumento-riga" data-strumento="${s.id}">
         <div class="conto-nome">${escapeHtml(s.nome)}<div class="meta" style="font-size:11.5px;margin-top:2px">${sub}</div></div>
@@ -57,13 +62,34 @@ export const renderInvestimenti = async (root) => {
       <button class="btn btn-secondary" id="op-disinv">Disinvesti</button>
     </div>
 
-    ${contiInv.map(c => {
-      const aperti = strumentiDelConto(c, { anche_chiusi: false });
+    ${_ripartizioneHTML()}
+
+    ${attivi.map(c => {
+      const aperti = strumentiDelConto(c, { anche_chiusi: false }).sort((x, y) => versato(y) - versato(x));
+      // un conto con un solo strumento (e niente buste) e' una riga sola: il livello
+      // "strumento" li' non aggiunge nulla
+      if (!aperti.length && !eContoFondo(c)) {
+        return `<div class="card" style="padding:4px 14px;margin-top:10px">
+          <div class="conto-riga" data-conto-vuoto="${escapeHtml(c.nome)}">
+            <div class="conto-nome">${escapeHtml(c.nome)}<div class="meta" style="font-size:11.5px;margin-top:2px">nessuno strumento aperto</div></div>
+            <div class="conto-saldo num">${fmtEUR(saldoStimato(c))}</div>
+            <div class="conto-chev">›</div>
+          </div></div>`;
+      }
+      if (aperti.length === 1 && !eContoFondo(c)) {
+        const s = aperti[0];
+        return `<div class="card" style="padding:4px 14px;margin-top:10px">
+          <div class="conto-riga strumento-riga" data-strumento="${s.id}">
+            <div class="conto-nome">${escapeHtml(c.nome)}<div class="meta" style="font-size:11.5px;margin-top:2px">${escapeHtml(s.nome)}${s.tipologia ? ' · ' + escapeHtml(s.tipologia) : ''}</div></div>
+            <div class="conto-saldo num">${fmtEUR(saldoStimato(c))}</div>
+            <div class="conto-chev">›</div>
+          </div></div>`;
+      }
       return `
       <div class="section-lbl"><span>${escapeHtml(c.nome)}</span><span class="num">${fmtEUR(saldoStimato(c))}</span></div>
       <div class="card" style="padding:4px 14px">
         ${rigaContributiFondoHTML(c, '')}
-        ${aperti.length ? aperti.sort((a, b) => versato(b) - versato(a)).map(rigaStrumento).join('') : '<div class="empty" style="padding:8px 0">Nessuno strumento aperto</div>'}
+        ${aperti.map(rigaStrumento).join('')}
       </div>`;
     }).join('') || '<div class="empty">Nessun conto di investimento</div>'}
 
@@ -79,15 +105,23 @@ export const renderInvestimenti = async (root) => {
       </div>
     </div>
 
-    ${chiusi.length ? `
-      <div class="section-lbl"><span>Chiusi</span></div>
-      <div class="card" style="padding:4px 14px">
+    ${chiusi.length || vuoti.length ? `
+      <details class="card archivio-inv" style="padding:4px 14px;margin-top:16px">
+        <summary class="conto-riga" style="cursor:pointer;list-style:none">
+          <div class="conto-nome" style="color:var(--txt-2)">Archivio<div class="meta" style="font-size:11.5px;margin-top:2px">${[chiusi.length ? `${chiusi.length} ${chiusi.length === 1 ? 'strumento chiuso' : 'strumenti chiusi'}` : '', vuoti.length ? `${vuoti.length} ${vuoti.length === 1 ? 'conto vuoto' : 'conti vuoti'}` : ''].filter(Boolean).join(' · ')}</div></div>
+          <div class="conto-chev">›</div>
+        </summary>
         ${chiusi.map(s => `
           <div class="conto-riga strumento-riga" data-strumento="${s.id}">
-            <div class="conto-nome" style="color:var(--txt-2)">${escapeHtml(s.nome)}<div class="meta" style="font-size:11.5px;margin-top:2px">${escapeHtml(contoDiStrumento(s).nome)}</div></div>
+            <div class="conto-nome" style="color:var(--txt-2)">${escapeHtml(s.nome)}<div class="meta" style="font-size:11.5px;margin-top:2px">${escapeHtml(contoDiStrumento(s).nome)} · chiuso</div></div>
             <div class="conto-saldo num" style="color:var(--txt-2)">${fmtEUR(versato(s))}</div><div class="conto-chev">›</div>
           </div>`).join('')}
-      </div>` : ''}
+        ${vuoti.map(c => `
+          <div class="conto-riga" data-conto-vuoto="${escapeHtml(c.nome)}">
+            <div class="conto-nome" style="color:var(--txt-2)">${escapeHtml(c.nome)}<div class="meta" style="font-size:11.5px;margin-top:2px">nessuno strumento aperto · si archivia da Conti e strumenti</div></div>
+            <div class="conto-saldo num" style="color:var(--txt-2)">${fmtEUR(saldoStimato(c))}</div><div class="conto-chev">›</div>
+          </div>`).join('')}
+      </details>` : ''}
 
     <p class="meta" style="margin:12px 4px">Qui vedi quanto hai <b>versato</b>. Il valore di mercato aggiornato lo trovi nelle app delle piattaforme.</p>
     <div class="btn-row" style="flex-wrap:wrap">
@@ -101,9 +135,33 @@ export const renderInvestimenti = async (root) => {
   root.querySelector('#op-disinv').addEventListener('click', () => apriDisinvesti(null, rerender));
   root.querySelectorAll('[data-strumento]').forEach(el => el.addEventListener('click', () => navigate('dettaglio-investimento', { strumento: el.dataset.strumento })));
   root.querySelectorAll('[data-fondo-buste]').forEach(el => el.addEventListener('click', () => navigate('stipendi-fondo')));
+  root.querySelectorAll('[data-conto-vuoto]').forEach(el => el.addEventListener('click', () => navigate('dettaglio-investimento', { conto: el.dataset.contoVuoto })));
   root.querySelectorAll('[data-realizzato]').forEach(el => el.addEventListener('click', apriRealizzato));
   root.querySelector('#go-gestione').addEventListener('click', () => navigate('conti'));
   root.querySelector('#go-analisi').addEventListener('click', () => navigate('analisi', { macro: 'Investimenti' }));
+};
+
+// Come sono ripartiti i soldi fra le tipologie (versato degli strumenti + i
+// contributi in busta del fondo pensione). Una barra per tipologia, dalla piu' grande.
+const COLORI_TIPOLOGIA = { 'ETF': '#2E9BFF', 'Fondi': '#5FC3FF', 'Azioni': '#22E39A', 'Crypto': '#F5A623', 'Oro': '#E8C547', 'Fondo pensione': '#9D8FFF', 'Da classificare': '#8B96AB' };
+const _ripartizioneHTML = () => {
+  const r = ripartizionePerTipologia();
+  const f = contoFondo();
+  if (f) r['Fondo pensione'] = (r['Fondo pensione'] || 0) + contributiBusteFino();
+  const voci = Object.entries(r).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  const tot = voci.reduce((s, [, v]) => s + v, 0);
+  if (voci.length < 2 || !tot) return '';
+  return `<div class="section-lbl"><span>Come sono investiti</span></div>
+    <div class="card">
+      ${voci.map(([t, v]) => {
+        const pc = Math.round(v / tot * 100);
+        return `<div class="fr-row">
+          <div class="fr-head"><span class="fr-nome"><span class="stip-dot" style="background:${COLORI_TIPOLOGIA[t] || '#8B96AB'}"></span> ${escapeHtml(t)}</span><span class="fr-val num">${fmtEUR(v)}</span></div>
+          <div class="fr-bar"><div class="fr-fill" style="width:${pc}%;background:${COLORI_TIPOLOGIA[t] || '#8B96AB'}"></div></div>
+          <div class="fr-sub">${pc}% del versato</div>
+        </div>`;
+      }).join('')}
+    </div>`;
 };
 
 // Elenco delle operazioni che hanno prodotto un risultato realizzato

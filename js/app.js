@@ -12,7 +12,7 @@ import { ensureContoDefault } from './services/contiService.js';
 import { generaScaduti } from './services/ricorrentiService.js';
 import { sincronizzaPrestiti } from './services/prestitiService.js';
 import { salvaBackupAuto, rilevaPerdita, ripristinaBackupAuto } from './services/backupService.js';
-import { migraStrumentiSeNecessario, migraPlusvalenzeSeNecessario, allineaStrumenti } from './services/strumentiService.js';
+import { migraStrumentiSeNecessario, migraPlusvalenzeSeNecessario, allineaStrumenti, migraTipologieSeNecessario, allineaClassificazione, allineaCategorieInvestimenti } from './services/strumentiService.js';
 import { migraNaturaSeNecessario } from './services/naturaService.js';
 import { collegaFondoSeNecessario } from './services/fondoPensioneService.js';
 import { toast } from './core/utils.js';
@@ -176,6 +176,11 @@ const boot = async () => {
       await migraNaturaSeNecessario();
       // il conto "Cometa" (o "fondo pensione") diventa il fondo, una volta sola (3.50)
       await collegaFondoSeNecessario();
+      // investimenti (3.51): tipologia degli strumenti (una volta), poi la categoria di
+      // ogni versamento ricavata dallo strumento, e l'elenco Categorie che la rispecchia
+      await migraTipologieSeNecessario();
+      await allineaClassificazione();
+      await allineaCategorieInvestimenti();
     } catch (e) { console.error('Migrazione strumenti/natura/fondo non riuscita:', e); }
 
     costruisciChrome();

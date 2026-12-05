@@ -427,6 +427,10 @@ function _contiCollassabiliHTML() {
     if (!conti.length) continue;
     // ordina per campo 'ordine' (se impostato), altrimenti lascia l'ordine naturale
     conti = conti.slice().sort((a, b) => (a.ordine ?? 999) - (b.ordine ?? 999));
+    // un conto investimento senza strumenti aperti e a zero non dice nulla: sta
+    // nell'Archivio della pagina Investimenti
+    if (tipo === 'investimenti') conti = conti.filter(c => strumentiDelConto(c, { anche_chiusi: false }).length || c.fondoPensione || Math.abs(saldoStimato(c)) >= 0.01);
+    if (!conti.length) continue;
     const tot = conti.reduce((s, c) => s + saldoStimato(c), 0);
     const aperto = _gruppiAperti.has(tipo);
 
@@ -455,7 +459,8 @@ function _contiCollassabiliHTML() {
         </div>
         <div class="gruppo-body coll${aperto ? ' open' : ''}">
         ${conti.map(c => {
-          const haStrum = tipo === 'investimenti' && strumentiDelConto(c, { anche_chiusi: false }).length > 0;
+          // si espande solo con 2+ strumenti aperti: con uno solo il conto dice gia' tutto
+          const haStrum = tipo === 'investimenti' && strumentiDelConto(c, { anche_chiusi: false }).length > 1;
           const espanso = _contiEspansi.has(c.nome);
           return `
           <div class="conto-riga${haStrum ? ' conto-espandibile' : ''}" data-conto="${c.id}"${haStrum ? ` data-espandi="${escapeHtml(c.nome)}" role="button" aria-expanded="${espanso}"` : ''}>

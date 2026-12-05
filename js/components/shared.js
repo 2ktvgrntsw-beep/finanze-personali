@@ -4,6 +4,23 @@ import { escapeHtml, fmtEUR, fmtDataEstesa, todayISO } from '../core/utils.js';
 import { iconaMacro, iconaTipo } from '../core/icons.js';
 import { listaMacro, categorieDi, sottocategorieDi } from '../services/categorieService.js';
 import { eContoFondo, contributiBusteFino } from '../services/fondoPensioneService.js';
+import { TIPOLOGIE } from '../services/strumentiService.js';
+
+// Scelta della tipologia di uno strumento (ETF, Fondi, Azioni…): pulsanti a scelta
+// singola. agganciaSceltaTipologia ritorna una funzione che legge la scelta.
+export const sceltaTipologiaHTML = (attuale = '') => `
+  <label class="meta">Tipologia</label>
+  <div class="chip-row" style="flex-wrap:wrap;margin:6px 0 12px" role="radiogroup" aria-label="Tipologia">
+    ${TIPOLOGIE.map(t => `<button type="button" class="chip ${t === attuale ? 'on' : ''}" data-tipologia="${escapeHtml(t)}" role="radio" aria-checked="${t === attuale}">${escapeHtml(t)}</button>`).join('')}
+  </div>`;
+export const agganciaSceltaTipologia = (body, attuale = '') => {
+  let scelta = attuale;
+  body.querySelectorAll('[data-tipologia]').forEach(el => el.addEventListener('click', () => {
+    scelta = el.dataset.tipologia;
+    body.querySelectorAll('[data-tipologia]').forEach(x => { x.classList.toggle('on', x === el); x.setAttribute('aria-checked', String(x === el)); });
+  }));
+  return () => scelta;
+};
 
 // Riga "Contributi dalle buste paga" sotto il conto del fondo pensione (Conti,
 // Investimenti, dettaglio): porta alla pagina Fondo pensione. Vuota per gli altri conti.
