@@ -527,7 +527,7 @@ try {
     const etichetta = await page.locator('label[for="c-saldo"]').innerText();
     ok('la scheda chiede il valore di oggi, non il saldo iniziale', /Valore di oggi/.test(etichetta) && !(await page.$('#c-data')), etichetta);
     await page.fill('#c-saldo', '1234,56');
-    ok('mentre scrivi dice la differenza coi movimenti', /rispetto ai movimenti registrati/.test(await page.locator('#c-diff').innerText()));
+    ok('nessuna riga di differenza coi movimenti (3.53)', !(await page.$('#c-diff')));
     await page.click('#c-ok');
     await page.waitForFunction(() => !document.querySelector('.sheet'));
     await page.reload();
@@ -544,6 +544,42 @@ try {
       await saveMovimento({ tipo: 'spesa', macro: 'Casa', cat: 'Utenze', conto: 'Conto Corrente CREDEM', imp: 34.56, data: todayISO(), desc: 'Prova' });
     });
     ok('e poi continua ad aggiornarsi coi movimenti', (await saldo()) === 1200, `${await saldo()}`);
+    ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
+  }
+
+  console.log('\ninvestimenti: si gestiscono solo dagli strumenti');
+  {
+    errori.length = 0;
+    await page.goto(BASE + '#/categorie');
+    await page.waitForSelector('.cat-acc-head[data-macro="Investimenti"]');
+    ok('Categorie: Investimenti senza matita', !(await page.$('[data-gest-macro="Investimenti"]')));
+    await page.click('.cat-acc-head[data-macro="Investimenti"]');
+    await page.waitForSelector('[data-vai-investimenti]');
+    ok('...e senza matite sulle sue categorie', !(await page.$('[data-gest-cat^="Investimenti|"]')) && !(await page.$('[data-gest-sub^="Investimenti|"]')));
+    await page.click('[data-vai-investimenti]');
+    await page.waitForFunction(() => location.hash.startsWith('#/investimenti'));
+    ok('...e porta alla pagina Investimenti', true);
+    await page.goto(BASE + '#/nuovo');
+    await page.waitForSelector('#pick-cat');
+    await page.click('#pick-cat');
+    await page.waitForSelector('.cat-cell[data-tipo="macro"]');
+    const macro = await page.$$eval('.cat-cell[data-tipo="macro"]', els => els.map(e => e.dataset.val));
+    ok('il selettore di categoria delle spese non offre Investimenti', !macro.includes('Investimenti') && macro.length > 3, macro.join(', '));
+    await page.click('.sheet-close');   // chiude il selettore: resterebbe sopra le pagine successive
+    // dalla pagina Investimenti, il nome di un conto con piu' righe porta al suo grafico
+    // (Cometa ricollegato come fondo pensione: buste + volontari = un gruppo con titolo)
+    await page.evaluate(async () => {
+      const { state } = await import('./js/core/store.js');
+      const { impostaFondoPensione } = await import('./js/services/fondoPensioneService.js');
+      await impostaFondoPensione(state.conti.find(c => c.nome === 'Cometa').id, true);
+    });
+    await page.goto(BASE + '#/investimenti');
+    await page.waitForSelector('[data-conto-titolo]');
+    const nomeConto = 'Cometa';
+    await page.click('[data-conto-titolo="Cometa"]');
+    await page.waitForFunction(() => location.hash.startsWith('#/dettaglio-investimento'));
+    await page.waitForSelector('.spark-title');
+    ok('in Investimenti il nome del conto apre il suo grafico del versato', /Andamento versato nel tempo/i.test(await page.locator('.spark-title').first().innerText()), nomeConto);
     ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
   }
 

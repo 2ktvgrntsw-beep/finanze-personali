@@ -43,8 +43,11 @@ export const CAT_PLUSVALENZE = 'Plusvalenze';   // Entrate › Plusvalenze (stor
 // versamento è RICAVATA: Investimenti › <tipologia> › <nome strumento>. Si classifica
 // lo strumento una volta, mai il movimento.
 export const TIPOLOGIE = ['ETF', 'Fondi', 'Azioni', 'Crypto', 'Oro', 'Fondo pensione'];
+// La macro degli investimenti: NON si sceglie mai a mano (dalla 3.53 non compare nel
+// selettore di categoria né si modifica dall'elenco Categorie). La scrive l'app.
+export const MACRO_INVESTIMENTI = 'Investimenti';
 
-export const classificazioneDi = (s) => ({ macro: 'Investimenti', cat: s.tipologia || '', sub: s.nome });
+export const classificazioneDi = (s) => ({ macro: MACRO_INVESTIMENTI, cat: s.tipologia || '', sub: s.nome });
 
 // Tipologia proposta per uno strumento che non ce l'ha ancora (sistemazione iniziale,
 // una volta sola): dal conto, dal nome, e in ultimo dalla vecchia categoria.

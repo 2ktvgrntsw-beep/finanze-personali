@@ -4,7 +4,7 @@ import { escapeHtml, fmtEUR, fmtDataEstesa, todayISO } from '../core/utils.js';
 import { iconaMacro, iconaTipo } from '../core/icons.js';
 import { listaMacro, categorieDi, sottocategorieDi } from '../services/categorieService.js';
 import { eContoFondo, contributiBusteFino } from '../services/fondoPensioneService.js';
-import { TIPOLOGIE } from '../services/strumentiService.js';
+import { TIPOLOGIE, MACRO_INVESTIMENTI } from '../services/strumentiService.js';
 
 // Scelta della tipologia di uno strumento (ETF, Fondi, Azioni…): pulsanti a scelta
 // singola. agganciaSceltaTipologia ritorna una funzione che legge la scelta.
@@ -95,7 +95,9 @@ export const apriSelettoreCategoria = (onSelect) => {
   let sel = { macro: '', cat: '', sub: '' };
 
   const render = (body, chiudi) => {
-    const macros = listaMacro();
+    // gli investimenti non si classificano a mano: si registrano come trasferimento
+    // verso un conto di investimento e prendono la categoria dal loro strumento
+    const macros = listaMacro().filter(m => m !== MACRO_INVESTIMENTI);
     const cats = sel.macro ? categorieDi(sel.macro) : [];
     const subs = (sel.macro && sel.cat) ? sottocategorieDi(sel.macro, sel.cat) : [];
 

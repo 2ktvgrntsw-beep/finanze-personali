@@ -312,31 +312,19 @@ const _modificaConto = (root, contoId) => {
     <p class="meta" style="margin-bottom:14px">${isAsset ? 'Valore attuale del bene (aggiornalo a mano quando cambia).' : 'Scrivi quanto c\u2019è <b>oggi</b> sul conto. Da qui in avanti l\u2019app lo aggiorna da sola con i movimenti che assegni a questo conto.'}</p>
     <label class="meta" for="c-saldo">${isAsset ? 'Valore' : 'Valore di oggi'} (€)</label>
     <input type="text" inputmode="decimal" id="c-saldo" value="${_fmtIn(isAsset ? (c.saldo_iniziale || 0) : attuale)}" autocomplete="off" style="width:100%;padding:14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);color:var(--txt);font-size:18px;font-weight:700;margin:8px 0 4px">
-    ${!isAsset ? '<p class="meta" id="c-diff" style="font-size:12px;min-height:16px;margin:4px 0 0"></p>' : ''}
     ${isAsset ? `<label class="meta">Posseduto dal</label><input type="date" id="c-possesso" value="${c.possessoData || c.data_saldo || ''}" class="sheet-input"><p class="meta" style="font-size:11px;margin-bottom:8px">Da questa data il bene compare nel grafico dell'andamento patrimonio.</p>` : ''}
     <button class="btn btn-primary" id="c-ok" style="margin-top:16px">Salva</button>
   `, (body, chiudi) => {
     const inp = body.querySelector('#c-saldo');
-    const diff = body.querySelector('#c-diff');
-    const mostraDiff = () => {
-      if (!diff) return;
-      const v = leggiImporto(inp.value);
-      const d = Number.isFinite(v) ? Math.round((v - attuale) * 100) / 100 : 0;
-      diff.textContent = Math.abs(d) < 0.005 ? 'Uguale a quanto risulta dai movimenti registrati.'
-        : `${d > 0 ? '+' : '−'}${fmtEUR(Math.abs(d))} rispetto ai movimenti registrati (${fmtEUR(attuale)}).`;
-    };
-    inp.addEventListener('input', mostraDiff);
-    mostraDiff();
     body.querySelector('#c-ok').addEventListener('click', async () => {
       const valore = leggiImporto(inp.value);
       if (!Number.isFinite(valore)) { toast('Inserisci un importo'); return; }
-      let differenza = 0;
       const ok = isAsset
         ? await safeWrite(() => saveConto({ ...c, saldo_iniziale: valore, possessoData: body.querySelector('#c-possesso').value || c.possessoData }), 'Valore non aggiornato')
-        : await safeWrite(async () => { differenza = await impostaValoreOggi(c, valore); }, 'Saldo non aggiornato');
+        : await safeWrite(() => impostaValoreOggi(c, valore), 'Saldo non aggiornato');
       if (!ok) return;
       chiudi();
-      toast(isAsset || Math.abs(differenza) < 0.005 ? 'Aggiornato' : `Aggiornato · ${differenza > 0 ? '+' : '−'}${fmtEUR(Math.abs(differenza))} rispetto ai movimenti`);
+      toast('Aggiornato');
       renderPatrimonio(root);
     });
   });

@@ -86,7 +86,7 @@ export const renderInvestimenti = async (root) => {
           </div></div>`;
       }
       return `
-      <div class="section-lbl"><span>${escapeHtml(c.nome)}</span><span class="num">${fmtEUR(saldoStimato(c))}</span></div>
+      <button type="button" class="section-lbl" data-conto-titolo="${escapeHtml(c.nome)}" aria-label="Apri ${escapeHtml(c.nome)}: andamento del versato" style="width:100%;background:none;border:0;cursor:pointer;font:inherit;color:inherit;text-align:left"><span>${escapeHtml(c.nome)} ›</span><span class="num">${fmtEUR(saldoStimato(c))}</span></button>
       <div class="card" style="padding:4px 14px">
         ${rigaContributiFondoHTML(c, '')}
         ${aperti.map(rigaStrumento).join('')}
@@ -135,6 +135,9 @@ export const renderInvestimenti = async (root) => {
   root.querySelector('#op-disinv').addEventListener('click', () => apriDisinvesti(null, rerender));
   root.querySelectorAll('[data-strumento]').forEach(el => el.addEventListener('click', () => navigate('dettaglio-investimento', { strumento: el.dataset.strumento })));
   root.querySelectorAll('[data-fondo-buste]').forEach(el => el.addEventListener('click', () => navigate('stipendi-fondo')));
+  // il nome del conto porta al suo dettaglio, con il grafico del versato nel tempo
+  // (per il fondo pensione: buste dal 2016 + volontari)
+  root.querySelectorAll('[data-conto-titolo]').forEach(el => el.addEventListener('click', () => navigate('dettaglio-investimento', { conto: el.dataset.contoTitolo })));
   root.querySelectorAll('[data-conto-vuoto]').forEach(el => el.addEventListener('click', () => navigate('dettaglio-investimento', { conto: el.dataset.contoVuoto })));
   root.querySelectorAll('[data-realizzato]').forEach(el => el.addEventListener('click', apriRealizzato));
   root.querySelector('#go-gestione').addEventListener('click', () => navigate('conti'));
