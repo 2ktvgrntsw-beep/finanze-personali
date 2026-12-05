@@ -5,7 +5,7 @@
 import { state } from '../core/store.js';
 import { escapeHtml, fmtEUR, todayISO, toast } from '../core/utils.js';
 import { safeWrite } from '../core/db.js';
-import { apriSheet } from './shared.js';
+import { apriSheet, sceltaTipologiaHTML, agganciaSceltaTipologia } from './shared.js';
 import { saldoStimato } from '../services/contiService.js';
 import {
   strumentiAttivi, strumentoById, contoDiStrumento, versato, versa, sposta, disinvesti,
@@ -94,6 +94,7 @@ export const apriSposta = (preId, onFatto) => {
       <input id="op-nome" placeholder="Es. PAC ETF World" class="sheet-input" autocomplete="off">
       <label class="meta">Nel conto</label>
       <select id="op-conto" class="sheet-input">${contiInv.map(c => `<option value="${c.id}">${escapeHtml(c.nome)}</option>`).join('')}</select>
+      ${sceltaTipologiaHTML('')}
     </div>
     <label class="meta">Versato tolto da A (€)</label>
     <input type="text" inputmode="decimal" id="op-tolto" class="sheet-input">
@@ -107,6 +108,7 @@ export const apriSposta = (preId, onFatto) => {
     const selA = body.querySelector('#op-a'), selB = body.querySelector('#op-b');
     const tolto = body.querySelector('#op-tolto'), arr = body.querySelector('#op-arr');
     const boxNuovo = body.querySelector('#op-nuovo');
+    const tipNuovo = agganciaSceltaTipologia(body);
     const riempiB = () => {
       const altri = strumentiAttivi().filter(s => s.id !== selA.value);
       selB.innerHTML = _opzStrumenti(altri, null) + '<option value="__nuovo">+ Nuovo strumento</option>';
@@ -118,7 +120,7 @@ export const apriSposta = (preId, onFatto) => {
     selB.addEventListener('change', () => { boxNuovo.style.display = selB.value === '__nuovo' ? 'block' : 'none'; });
     body.querySelector('#op-ok').addEventListener('click', async () => {
       const t = leggiImporto(tolto.value), a = leggiImporto(arr.value);
-      const nuovo = selB.value === '__nuovo' ? { nome: body.querySelector('#op-nome').value, contoId: body.querySelector('#op-conto').value } : null;
+      const nuovo = selB.value === '__nuovo' ? { nome: body.querySelector('#op-nome').value, contoId: body.querySelector('#op-conto').value, tipologia: tipNuovo() } : null;
       let esito = null;
       const ok = await _esegui(async () => { esito = await sposta({ daId: selA.value, aId: nuovo ? null : selB.value, nuovo, tolto: t, arrivato: a, data: body.querySelector('#op-data').value }); }, 'Spostamento non salvato');
       if (!ok) return;

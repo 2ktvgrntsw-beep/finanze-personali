@@ -79,7 +79,9 @@ tests/unit.mjs        test di logica pura in Node
 
 Moduli condivisi da riusare prima di scrivere codice nuovo: `core/utils.js`
 (formati e date), `components/shared.js` (UI comune), e le "fonti uniche" dichiarate
-nei service, ad es. `strumentiService.js` (il versato),
+nei service, ad es. `strumentiService.js` (il versato; dalla 3.51 anche la TIPOLOGIA
+dello strumento e la categoria dei versamenti, RICAVATA: Investimenti › tipologia ›
+nome, mai scelta a mano; `allineaClassificazione` la riallinea a ogni avvio),
 `attribuzioneInvestimenti.js` (attribuzione dei trasferimenti di investimento),
 `naturaService.js` (bisogni/desideri), `bilancioService.js` (tasso di risparmio),
 `ritmoService.js` (ritmo di spesa del mese e dell'anno: grafico e percentuale della
@@ -209,7 +211,9 @@ suite Playwright.
 - **Backup Excel simmetrico:** tutto ciò che si esporta deve potersi reimportare
   (`excelService.js`). Un nuovo store/campo va gestito in export e import.
 - **Il backup non include i flag di `meta`:** dopo un ripristino le migrazioni
-  devono basarsi sui dati (impronta), non sui flag.
+  devono basarsi sui dati (impronta), non sui flag. Un flag "fatto" resta acceso
+  dal primo avvio anche quando il ripristino riporta dati vecchi: è successo con le
+  tipologie degli strumenti (3.51), trovato solo provando con un backup vero.
 - **Scaglioni IRPEF storici:** ogni anno usa i suoi (`scaglioniDi(anno)`).
 - **Cache del service worker:** cache-first sugli asset locali; senza bump di
   `CACHE_VERSION` nessuna modifica arriva sul telefono.

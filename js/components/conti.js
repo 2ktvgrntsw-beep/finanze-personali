@@ -11,7 +11,7 @@ import {
   puoArchiviare, impostaArchiviato, puoEliminare, eliminaContoSicuro,
 } from '../services/contiService.js';
 import { strumentiDelConto, versato, creaStrumento } from '../services/strumentiService.js';
-import { apriSheet, apriDataNativa, conferma, rigaContributiFondoHTML } from './shared.js';
+import { apriSheet, apriDataNativa, conferma, rigaContributiFondoHTML, sceltaTipologiaHTML, agganciaSceltaTipologia } from './shared.js';
 import { navigate } from '../core/router.js';
 import { safeWrite } from '../core/db.js';
 import { apriGestioneStrumento } from './dettaglioInvestimento.js';
@@ -40,10 +40,11 @@ export const renderConti = async (root, params = {}) => {
         </div>`;
       if (tipo === 'investimenti') {
         html += rigaContributiFondoHTML(c);
-        for (const s of strumentiDelConto(c)) {
+        // solo gli aperti: i chiusi stanno nell'Archivio della pagina Investimenti
+        for (const s of strumentiDelConto(c, { anche_chiusi: false })) {
           html += `
             <div class="conto-riga strumento-riga" data-strumento="${s.id}" style="padding-left:16px">
-              <div class="conto-nome" style="color:var(--txt-2)">${escapeHtml(s.nome)}${s.chiuso ? ' · chiuso' : ''}</div>
+              <div class="conto-nome" style="color:var(--txt-2)">${escapeHtml(s.nome)}${s.tipologia ? `<div class="meta" style="font-size:11.5px;margin-top:2px">${escapeHtml(s.tipologia)}</div>` : ''}</div>
               <div class="conto-saldo num" style="color:var(--txt-2)">${fmtEUR(versato(s))}</div>
               <div class="conto-chev">›</div>
             </div>`;
@@ -127,11 +128,13 @@ const _nuovoStrumento = (contoId, onFatto) => {
   apriSheet(`Nuovo strumento · ${c ? c.nome : ''}`, `
     <label class="meta">Nome</label>
     <input id="ns-nome" placeholder="Es. PAC ETF World" class="sheet-input" autocomplete="off">
+    ${sceltaTipologiaHTML(c && c.fondoPensione ? 'Fondo pensione' : '')}
     <p class="meta" style="font-size:12px;margin-bottom:12px">Il versato parte da zero: lo alimenti con Versa o con uno spostamento.</p>
     <button class="btn btn-primary" id="ns-ok">Crea strumento</button>
   `, (body, chiudi) => {
+    const tipNuovo = agganciaSceltaTipologia(body, c && c.fondoPensione ? 'Fondo pensione' : '');
     body.querySelector('#ns-ok').addEventListener('click', async () => {
-      try { await creaStrumento({ nome: body.querySelector('#ns-nome').value, contoId }); } catch (e) { toast(e.message); return; }
+      try { await creaStrumento({ nome: body.querySelector('#ns-nome').value, contoId, tipologia: tipNuovo() }); } catch (e) { toast(e.message); return; }
       chiudi(); toast('Strumento creato'); onFatto();
     });
   });

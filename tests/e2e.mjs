@@ -420,6 +420,133 @@ try {
     ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
   }
 
+  console.log('\ninvestimenti: dal nome allo strumento, categoria ricavata, archivio');
+  {
+    errori.length = 0;
+    await page.goto(BASE + '#/spese');
+    await page.reload();
+    await attendiAvvio(page);
+    const info = await page.evaluate(async () => {
+      const { state } = await import('./js/core/store.js');
+      const fid = state.strumenti.find(x => x.nome === 'PAC Fideuram');
+      const movFid = state.movimenti.filter(m => m.strumentoId === fid?.id);
+      return {
+        senzaTip: state.strumenti.filter(x => !x.tipologia).map(x => x.nome),
+        fid: fid?.tipologia, catFid: [...new Set(movFid.map(m => m.cat))],
+        invSenzaCat: state.movimenti.filter(m => m.strumentoId && !m.cat).length,
+        catInv: [...new Set(state.categorie.filter(c => c.macro === 'Investimenti').map(c => c.cat))],
+      };
+    });
+    ok('ogni strumento ha la sua tipologia', !info.senzaTip.length, info.senzaTip.join(', '));
+    ok('PAC Fideuram e\' un Fondo', info.fid === 'Fondi');
+    ok('i suoi versamenti storici sono Investimenti › Fondi', JSON.stringify(info.catFid) === '["Fondi"]', JSON.stringify(info.catFid));
+    ok('nessun versamento senza categoria', info.invSenzaCat === 0, `${info.invSenzaCat}`);
+    ok('l\'elenco Categorie non ha piu\' "Azioni/ETF"', !info.catInv.includes('Azioni/ETF'), JSON.stringify(info.catInv));
+
+    // regressione: dopo il ripristino di un backup di prima della 3.51 gli strumenti
+    // arrivano senza tipologia; un flag "fatto" li lasciava cosi' per sempre
+    await page.evaluate(async () => {
+      const { state } = await import('./js/core/store.js');
+      const { dbBulkPut } = await import('./js/core/db.js');
+      await dbBulkPut('strumenti', state.strumenti.map(({ tipologia, ...s }) => s));
+      const movs = state.movimenti.filter(m => m.strumentoId).map(m => ({ ...m, cat: '', sub: '' }));
+      await dbBulkPut('movimenti', movs);
+    });
+    await page.reload();
+    await attendiAvvio(page);
+    const dopoRipr = await page.evaluate(async () => {
+      const { state } = await import('./js/core/store.js');
+      return { senzaTip: state.strumenti.filter(x => !x.tipologia).length, senzaCat: state.movimenti.filter(m => m.strumentoId && !m.cat).length };
+    });
+    ok('dopo un ripristino di backup vecchio le tipologie tornano da sole', dopoRipr.senzaTip === 0 && dopoRipr.senzaCat === 0, JSON.stringify(dopoRipr));
+
+    // come l'utente: scrive il nome del versamento e basta
+    await page.goto(BASE + '#/nuovo');
+    await page.waitForSelector('#fld-desc');
+    await page.fill('#fld-desc', 'Versamento PAC Fid');
+    await page.waitForSelector('.sugg-item');
+    const sugg = await page.locator('.sugg-item').first().innerText();
+    ok('il suggerimento dice dove vanno i soldi', /→ Fideuram · PAC Fideuram/.test(sugg), sugg.replace(/\n/g, ' '));
+    await page.fill('#fld-desc', 'Versamento PAC Fideuram');
+    await page.locator('#fld-desc').blur();
+    await page.waitForSelector('#pick-strumento', { timeout: 3000 }).catch(() => {});
+    const campo = async (sel) => ((await page.$(sel)) ? (await page.locator(sel).innerText()) : '');
+    ok('scritto il nome, si compila da solo il conto di partenza', /Conto Corrente CREDEM/.test(await campo('#pick-conto')), await campo('#pick-conto'));
+    ok('...la destinazione', (await campo('#pick-conto-dest')).trim() === 'Fideuram', await campo('#pick-conto-dest'));
+    ok('...e lo strumento con la sua tipologia', /PAC Fideuram · Fondi/.test(await campo('#pick-strumento')), await campo('#pick-strumento'));
+    await page.click('#pick-imp');
+    for (const k of ['5', '0', '0', 'ok']) await page.click(`.numpad button[data-k="${k}"]`);
+    await page.click('#salva');
+    await page.waitForFunction(() => !location.hash.startsWith('#/nuovo'));
+    const nuovo = await page.evaluate(async () => {
+      const { state } = await import('./js/core/store.js');
+      const { todayISO } = await import('./js/core/utils.js');
+      const m = state.movimenti.filter(x => x.desc === 'Versamento PAC Fideuram' && x.data === todayISO() && x.origine === 'utente').pop();
+      const s = m && state.strumenti.find(x => x.id === m.strumentoId);
+      return m ? { tipo: m.tipo, imp: m.imp, dest: m.contoDest, strumento: s?.nome, cat: `${m.macro} › ${m.cat} › ${m.sub}` } : null;
+    });
+    ok('salvato come trasferimento da 500 € su Fideuram', nuovo && nuovo.tipo === 'trasferimento' && nuovo.imp === 500 && nuovo.dest === 'Fideuram', JSON.stringify(nuovo));
+    ok('nello strumento giusto, gia\' classificato', nuovo && nuovo.strumento === 'PAC Fideuram' && nuovo.cat === 'Investimenti › Fondi › PAC Fideuram', JSON.stringify(nuovo));
+
+    // pagina Investimenti: ripartizione, righe singole, archivio
+    await page.evaluate(async () => {
+      const { state } = await import('./js/core/store.js');
+      const { impostaChiuso } = await import('./js/services/strumentiService.js');
+      await impostaChiuso(state.strumenti.find(x => x.nome === 'PAC Satispay').id, true);
+    });
+    await page.goto(BASE + '#/investimenti');
+    await page.waitForSelector('.net-card');
+    const inv = await page.evaluate(() => {
+      const root = document.getElementById('app-root');
+      const arch = root.querySelector('details.archivio-inv');
+      const fuori = [...root.querySelectorAll('[data-strumento]')].filter(e => !e.closest('details')).map(e => e.innerText);
+      return {
+        ripart: /Come sono investiti/i.test(root.innerText), testo: location.hash + ' | ' + root.innerText.slice(0, 160).replace(/\n/g, ' '),
+        archivio: arch ? arch.textContent : '', archivioAperto: arch ? arch.open : null,
+        satispayFuori: fuori.some(t => /PAC Satispay/.test(t)),
+        binanceSezione: [...root.querySelectorAll('.section-lbl')].some(e => /Binance/.test(e.innerText)),
+        binanceRiga: fuori.some(t => /^Binance\n/.test(t)),
+      };
+    });
+    ok('Investimenti mostra come sono ripartiti i soldi', inv.ripart, inv.testo);
+    ok('lo strumento chiuso sta nell\'Archivio, chiuso', /PAC Satispay/.test(inv.archivio) && inv.archivioAperto === false && !inv.satispayFuori,
+      JSON.stringify({ a: inv.archivio.slice(0, 120), aperto: inv.archivioAperto, fuori: inv.satispayFuori }));
+    ok('un conto con un solo strumento e\' una riga sola', !inv.binanceSezione && inv.binanceRiga, JSON.stringify({ sez: inv.binanceSezione, riga: inv.binanceRiga }));
+    ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
+  }
+
+  console.log('\npatrimonio: toccando un conto si scrive il valore di oggi');
+  {
+    errori.length = 0;
+    await page.goto(BASE + '#/patrimonio');
+    await page.waitForSelector('.gruppo-head[data-gruppo="liquidita"]');
+    const riga = () => page.locator('.conto-riga[data-conto]', { hasText: 'Conto Corrente CREDEM' }).first();
+    if (!(await riga().isVisible())) await page.click('.gruppo-head[data-gruppo="liquidita"]');
+    await riga().click();
+    await page.waitForSelector('#c-saldo');
+    const etichetta = await page.locator('label[for="c-saldo"]').innerText();
+    ok('la scheda chiede il valore di oggi, non il saldo iniziale', /Valore di oggi/.test(etichetta) && !(await page.$('#c-data')), etichetta);
+    await page.fill('#c-saldo', '1234,56');
+    ok('mentre scrivi dice la differenza coi movimenti', /rispetto ai movimenti registrati/.test(await page.locator('#c-diff').innerText()));
+    await page.click('#c-ok');
+    await page.waitForFunction(() => !document.querySelector('.sheet'));
+    await page.reload();
+    await attendiAvvio(page);
+    const saldo = () => page.evaluate(async () => {
+      const { state } = await import('./js/core/store.js');
+      const { saldoStimato } = await import('./js/services/contiService.js');
+      return saldoStimato(state.conti.find(c => c.nome === 'Conto Corrente CREDEM'));
+    });
+    ok('dopo il riavvio il conto vale esattamente quanto scritto', (await saldo()) === 1234.56, `${await saldo()}`);
+    await page.evaluate(async () => {
+      const { saveMovimento } = await import('./js/services/movimentiService.js');
+      const { todayISO } = await import('./js/core/utils.js');
+      await saveMovimento({ tipo: 'spesa', macro: 'Casa', cat: 'Utenze', conto: 'Conto Corrente CREDEM', imp: 34.56, data: todayISO(), desc: 'Prova' });
+    });
+    ok('e poi continua ad aggiornarsi coi movimenti', (await saldo()) === 1200, `${await saldo()}`);
+    ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
+  }
+
   console.log('\nfunziona offline');
   {
     await page.goto(BASE + '#/spese');

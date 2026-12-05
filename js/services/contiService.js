@@ -67,6 +67,21 @@ const _saldoConto = (conto) => {
   return round2(saldo);
 };
 
+// VALORE DI OGGI (dalla 3.52). Dal Patrimonio scrivi quanto c'è OGGI sul conto, non
+// il saldo a una data di partenza da ricostruire a mano. Il punto di partenza
+// (saldo_iniziale alla stessa data_saldo) viene spostato della differenza fra il valore
+// scritto e quello che risulta dai movimenti: così il saldo di oggi è esattamente il
+// tuo, e da domani l'app continua ad aggiornarlo coi movimenti. Decisione pura.
+export const saldoInizialePerValore = (conto, valoreOggi) =>
+  round2((conto.saldo_iniziale || 0) + (valoreOggi - saldoStimato(conto)));
+
+export const impostaValoreOggi = async (conto, valoreOggi) => {
+  if (!Number.isFinite(valoreOggi)) throw new Error('Inserisci un importo');
+  const differenza = round2(valoreOggi - saldoStimato(conto));
+  await saveConto({ ...conto, saldo_iniziale: saldoInizialePerValore(conto, valoreOggi), data_saldo: conto.data_saldo || todayISO() });
+  return differenza;
+};
+
 export const contiPerTipo = () => {
   const out = {}; TIPI_CONTO.forEach(t => out[t] = []);
   for (const c of state.conti) if (c.attivo !== false) (out[c.tipo] = out[c.tipo] || []).push(c);

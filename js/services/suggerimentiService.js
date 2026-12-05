@@ -5,14 +5,14 @@
 
 import { dbAdd, dbGet, dbBulkPut, dbDelete } from '../core/db.js';
 import { state, refreshAll } from '../core/store.js';
-import { _normDesc } from '../core/seed.js';
+import { _normDesc, classificazioneSuggerimento } from '../core/seed.js';
 
 // Apprende (o rinforza) l'associazione descrizione -> classificazione da un movimento.
 export const apprendiDaMovimento = async (m) => {
   const chiave = _normDesc(m.desc);
   if (!chiave) return;
   const esistente = await dbGet('suggerimenti', chiave);
-  const classificazione = { macro: m.macro, cat: m.cat, sub: m.sub, conto: m.conto, tipo: m.tipo };
+  const classificazione = classificazioneSuggerimento(m);
 
   if (!esistente) {
     await dbAdd('suggerimenti', { chiave, desc: m.desc, classificazione, occorrenze: 1, ultimoUso: new Date().toISOString() });
@@ -92,7 +92,7 @@ export const riallineaSuggerimenti = async () => {
   for (const m of state.movimenti) {
     const chiave = _normDesc(m.desc);
     if (!chiave) continue;
-    const combo = JSON.stringify({ macro: m.macro, cat: m.cat, sub: m.sub, conto: m.conto, tipo: m.tipo });
+    const combo = JSON.stringify(classificazioneSuggerimento(m));
     mappa[chiave] = mappa[chiave] || { desc: m.desc, combos: {}, ultimaData: '' };
     mappa[chiave].combos[combo] = (mappa[chiave].combos[combo] || 0) + 1;
     if (m.data > mappa[chiave].ultimaData) { mappa[chiave].ultimaData = m.data; mappa[chiave].desc = m.desc; }

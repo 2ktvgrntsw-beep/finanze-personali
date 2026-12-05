@@ -28,10 +28,37 @@ import { state, refreshAll } from '../core/store.js';
 import { uid, round2, todayISO, annomese } from '../core/utils.js';
 import { contoDiTrasferimento } from './attribuzioneInvestimenti.js';
 import { saveMovimento as _saveMov, deleteMovimento as _delMov } from './movimentiService.js';
+import { riallineaSuggerimenti } from './suggerimentiService.js';
 
 const FLAG_MIGRAZIONE = 'strumenti_v1';
 const FLAG_PLUSVALENZE = 'plusvalenze_v1';
 export const CAT_PLUSVALENZE = 'Plusvalenze';   // Entrate › Plusvalenze (storiche, già incassate)
+
+// ─── TIPOLOGIA e CLASSIFICAZIONE (dalla 3.51) ───────────────────────────────
+// Prima un investimento aveva DUE classificazioni che si pestavano i piedi: la
+// categoria del movimento (Investimenti › Azioni/ETF › PAC Fideuram) e lo strumento
+// (PAC Fideuram). L'inserimento chiedeva solo lo strumento e svuotava la categoria,
+// quindi i versamenti nuovi restavano "Investimenti" senza classificazione.
+// Adesso la verità è lo STRUMENTO, che ha una TIPOLOGIA; la categoria di ogni
+// versamento è RICAVATA: Investimenti › <tipologia> › <nome strumento>. Si classifica
+// lo strumento una volta, mai il movimento.
+export const TIPOLOGIE = ['ETF', 'Fondi', 'Azioni', 'Crypto', 'Oro', 'Fondo pensione'];
+
+export const classificazioneDi = (s) => ({ macro: 'Investimenti', cat: s.tipologia || '', sub: s.nome });
+
+// Tipologia proposta per uno strumento che non ce l'ha ancora (sistemazione iniziale,
+// una volta sola): dal conto, dal nome, e in ultimo dalla vecchia categoria.
+export const tipologiaProposta = (s, conto, vecchiaCat = '') => {
+  const n = `${s.nome || ''} ${conto ? conto.nome : ''}`.toLowerCase();
+  if ((conto && conto.fondoPensione) || /cometa|previdenz|pension/.test(n)) return 'Fondo pensione';
+  if (/crypto|binance|bitcoin|btc|eth\b|coinbase/.test(n) || /crypto/i.test(vecchiaCat)) return 'Crypto';
+  if (/azion|stock|share/.test(n)) return 'Azioni';
+  if (/etf|msci|s&p|world|ishares|vanguard|xtrackers|gold|etc\b/.test(n)) return 'ETF';
+  if (/fideuram|fond[oi]\b|sicav/.test(n)) return 'Fondi';
+  if (/obbligaz|bond|btp/.test(n)) return 'Fondi';
+  if (/azioni\/etf|etf/i.test(vecchiaCat)) return 'ETF';
+  return '';
+};
 
 // ─── letture ────────────────────────────────────────────────────────────────
 const _conto = (id) => state.conti.find(c => c.id === id) || null;
@@ -265,6 +292,8 @@ export const allineaStrumenti = async () => {
       const base = conto.fondoPensione ? 'Versamenti volontari' : 'Generale';   // nel fondo pensione: un nome che dice cosa sono
       const nome = (m.sub || m.cat || base).trim() || base;
       s = { id: uid(), nome, contoId: conto.id, chiavi: [_chiaveMov(m)], chiuso: false, eventi: [], creato: todayISO() };
+      const t = tipologiaProposta(s, conto, m.cat || '');
+      if (t) s.tipologia = t;
       strumenti.push(s); nuovi.push(s);
     }
     movAgg.push({ ...m, strumentoId: s.id });
@@ -301,14 +330,25 @@ export const allineaStrumenti = async () => {
 // ─── scritture ──────────────────────────────────────────────────────────────
 const _salva = async (s) => { await dbAdd('strumenti', s); };
 
-export const creaStrumento = async ({ nome, contoId }) => {
+export const creaStrumento = async ({ nome, contoId, tipologia = '' }) => {
   nome = (nome || '').trim();
   if (!nome) throw new Error('Dai un nome allo strumento');
+  if (!TIPOLOGIE.includes(tipologia)) throw new Error('Scegli la tipologia (ETF, Fondi, Azioni…)');
   if (!_conto(contoId)) throw new Error('Conto non trovato');
   if (state.strumenti.some(s => s.contoId === contoId && s.nome.toLowerCase() === nome.toLowerCase())) throw new Error('Esiste già uno strumento con questo nome nel conto');
-  const s = { id: uid(), nome, contoId, chiavi: [], chiuso: false, eventi: [], creato: todayISO() };
+  const s = { id: uid(), nome, contoId, tipologia, chiavi: [], chiuso: false, eventi: [], creato: todayISO() };
   await _salva(s); await refreshAll();
   return s;
+};
+
+// Cambia la tipologia: la classificazione dei versamenti la segue (allineaClassificazione).
+export const impostaTipologia = async (id, tipologia) => {
+  const s = strumentoById(id);
+  if (!s) throw new Error('Strumento non trovato');
+  if (!TIPOLOGIE.includes(tipologia)) throw new Error('Tipologia non valida');
+  await _salva({ ...s, tipologia });
+  await refreshAll();
+  await allineaClassificazione();
 };
 
 export const rinominaStrumento = async (id, nome) => {
@@ -321,6 +361,7 @@ export const rinominaStrumento = async (id, nome) => {
     .map(x => ({ ...x, eventi: x.eventi.map(e => e.controparteId === id ? { ...e, controparte: nome } : e) }));
   await dbBulkPut('strumenti', [{ ...s, nome }, ...altri]);
   await refreshAll();
+  await allineaClassificazione();   // i versamenti prendono il nome nuovo
 };
 
 export const impostaChiuso = async (id, chiuso) => {
@@ -341,10 +382,9 @@ export const versa = async ({ strumentoId, contoOrigine, imp, data, saveMoviment
   if (!s || !c) throw new Error('Strumento non trovato');
   if (!(imp > 0)) throw new Error('Inserisci un importo maggiore di zero');
   if (!contoOrigine) throw new Error('Scegli il conto di partenza');
-  const k = (s.chiavi && s.chiavi[0]) || { cat: '', sub: s.nome };
   return saveMovimento({
     tipo: 'trasferimento', data: data || todayISO(), imp,
-    macro: 'Investimenti', cat: k.cat, sub: k.sub || s.nome,
+    ...classificazioneDi(s),
     conto: contoOrigine, contoDest: c.nome, desc: `Versamento ${s.nome}`, strumentoId: s.id,
   });
 };
@@ -433,4 +473,95 @@ export const dopoRipristino = async (dati) => {
     await migraPlusvalenzeSeNecessario();
   }
   await allineaStrumenti();
+};
+
+// ─── classificazione ricavata dallo strumento ───────────────────────────────
+// Decisione pura: quali movimenti e ricorrenze collegati a uno strumento hanno una
+// classificazione diversa da quella che lo strumento impone. Solo quelli si riscrivono.
+export const pianoClassificazione = (records, strumenti) => {
+  const perId = new Map(strumenti.map(s => [s.id, s]));
+  const out = [];
+  for (const r of records) {
+    const s = r.strumentoId && perId.get(r.strumentoId);
+    if (!s || !s.tipologia) continue;
+    const k = classificazioneDi(s);
+    if (r.macro !== k.macro || r.cat !== k.cat || r.sub !== k.sub) out.push({ ...r, ...k });
+  }
+  return out;
+};
+
+// Tiene allineati movimenti e ricorrenze ai loro strumenti (a ogni avvio e dopo ogni
+// rinomina o cambio di tipologia). Idempotente: se è già tutto giusto non scrive nulla.
+export const allineaClassificazione = async () => {
+  const movimenti = pianoClassificazione(state.movimenti, state.strumenti);
+  const ricorrenze = pianoClassificazione(state.ricorrenti, state.strumenti);
+  if (!movimenti.length && !ricorrenze.length) return 0;
+  if (movimenti.length) await dbBulkPut('movimenti', movimenti);
+  if (ricorrenze.length) await dbBulkPut('ricorrenti', ricorrenze);
+  await refreshAll();
+  // i suggerimenti sono una cache dei movimenti: seguono la classificazione nuova
+  if (movimenti.length) await riallineaSuggerimenti();
+  return movimenti.length + ricorrenze.length;
+};
+
+// A ogni avvio: uno strumento SENZA tipologia ne riceve una proposta dal nome, dal conto
+// e dalla vecchia categoria dei suoi versamenti. Quelli che ce l'hanno non si toccano
+// (la tipologia scelta dall'utente vince). Basato sui DATI e non su un flag "fatto":
+// col flag, dopo il ripristino di un backup di prima della 3.51 gli strumenti
+// restavano senza tipologia per sempre (il backup non porta i flag di meta, ma il flag
+// del primo avvio restava). Trovato provando la 3.51 su un backup vero.
+export const migraTipologieSeNecessario = async () => {
+  const senza = state.strumenti.filter(s => !s.tipologia);
+  if (!senza.length) return 0;
+  const agg = [];
+  for (const s of senza) {
+    const vecchia = versamentiDi(s).map(m => m.cat).find(Boolean) || ((s.chiavi || [])[0] || {}).cat || '';
+    const t = tipologiaProposta(s, contoDiStrumento(s), vecchia);
+    if (t) agg.push({ ...s, tipologia: t });
+  }
+  if (!agg.length) return 0;
+  await dbBulkPut('strumenti', agg);
+  await refreshAll();
+  return agg.length;
+};
+
+// Ripartizione del versato per tipologia (gli strumenti aperti e chiusi con versato).
+export const ripartizionePerTipologia = () => {
+  const out = {};
+  for (const s of state.strumenti) {
+    const c = contoDiStrumento(s);
+    if (!c || c.attivo === false) continue;
+    const v = versato(s);
+    if (!v) continue;
+    const t = s.tipologia || 'Da classificare';
+    out[t] = round2((out[t] || 0) + v);
+  }
+  return out;
+};
+
+// L'elenco Categorie, per gli investimenti, rispecchia gli strumenti: una riga
+// Investimenti › <tipologia> › <strumento> per ogni strumento aperto. Le vecchie voci
+// (Azioni/ETF › PAC …) spariscono, perché nessun movimento le usa più.
+export const pianoCategorieInvestimenti = (categorie, strumenti, conti) => {
+  const contiAttivi = new Set(conti.filter(c => c.attivo !== false).map(c => c.id));
+  const volute = new Set(strumenti.filter(s => !s.chiuso && s.tipologia && contiAttivi.has(s.contoId))
+    .map(s => `${s.tipologia}|${s.nome}`));
+  const attuali = categorie.filter(c => c.macro === 'Investimenti');
+  const chiaveDi = (c) => `${c.cat}|${c.sub}`;
+  const daTogliere = attuali.filter(c => !volute.has(chiaveDi(c)));
+  const presenti = new Set(attuali.map(chiaveDi));
+  const daAggiungere = [...volute].filter(k => !presenti.has(k)).map(k => {
+    const [cat, sub] = k.split('|');
+    return { id: uid(), macro: 'Investimenti', cat, sub, attiva: true };
+  });
+  return { daTogliere, daAggiungere };
+};
+
+export const allineaCategorieInvestimenti = async () => {
+  const { daTogliere, daAggiungere } = pianoCategorieInvestimenti(state.categorie, state.strumenti, state.conti);
+  if (!daTogliere.length && !daAggiungere.length) return 0;
+  for (const c of daTogliere) await dbDelete('categorie', c.id);
+  if (daAggiungere.length) await dbBulkPut('categorie', daAggiungere);
+  await refreshAll();
+  return daTogliere.length + daAggiungere.length;
 };

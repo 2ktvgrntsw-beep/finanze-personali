@@ -8,12 +8,12 @@ import { state } from '../core/store.js';
 import { fmtEUR, escapeHtml, nomeMese, toast } from '../core/utils.js';
 import { navigate } from '../core/router.js';
 import { costruisciSparkline, agganciaSparkline } from '../core/sparkline.js';
-import { apriSheet, conferma, rigaContributiFondoHTML } from './shared.js';
+import { apriSheet, conferma, rigaContributiFondoHTML, sceltaTipologiaHTML, agganciaSceltaTipologia } from './shared.js';
 import { eContoFondo, contributiBustePerMese } from '../services/fondoPensioneService.js';
 import { saldoStimato } from '../services/contiService.js';
 import {
   strumentoById, contoDiStrumento, versato, versamentiDi, storiaDi, etichettaRiga, andamentoVersato,
-  strumentiDelConto, rinominaStrumento, impostaChiuso, eliminaStrumento, eliminaEvento,
+  strumentiDelConto, rinominaStrumento, impostaTipologia, impostaChiuso, eliminaStrumento, eliminaEvento,
 } from '../services/strumentiService.js';
 import { apriVersa, apriSposta, apriDisinvesti } from './operazioniInvestimento.js';
 
@@ -128,6 +128,7 @@ const _renderConto = (root, nome) => {
   if (!c) { root.innerHTML = '<div class="empty">Conto non trovato</div>'; return; }
   document.getElementById('view-title').textContent = c.nome;
   const strum = strumentiDelConto(c);
+  const aperti = strum.filter(s => !s.chiuso), chiusi = strum.filter(s => s.chiuso);
   // fondo pensione: anche i contributi delle buste paga, mese per mese
   const fondo = eContoFondo(c);
   const punti = _punti(strum, fondo ? contributiBustePerMese() : null);
@@ -135,15 +136,18 @@ const _renderConto = (root, nome) => {
     <div class="net-card">
       <div class="lbl">${escapeHtml(c.nome)} · ${fondo ? 'fondo pensione' : 'versato'}</div>
       <div class="big num">${fmtEUR(saldoStimato(c))}</div>
-      <div class="sub"><div><span class="lbl2">Strumenti</span><b class="num">${strum.length}</b></div>
+      <div class="sub"><div><span class="lbl2">Strumenti</span><b class="num">${aperti.length}</b></div>
       <div><span class="lbl2">Dal</span><b style="font-size:13px">${punti.length ? punti[0].label : '—'}</b></div></div>
     </div>
     <div class="card spark-card" style="margin-top:14px"><div class="spark-title">Andamento versato nel tempo</div>${_grafico(punti)}</div>
     <div class="section-lbl"><span>${fondo ? 'Da dove arriva' : 'Strumenti'}</span></div>
     <div class="card" style="padding:4px 14px">
       ${rigaContributiFondoHTML(c, '')}
-      ${strum.map(s => `<div class="conto-riga" data-strumento="${s.id}"><div class="conto-nome" ${s.chiuso ? 'style="color:var(--txt-2)"' : ''}>${escapeHtml(s.nome)}${s.chiuso ? ' · chiuso' : ''}</div><div class="conto-saldo num">${fmtEUR(versato(s))}</div><div class="conto-chev">›</div></div>`).join('') || '<div class="empty" style="padding:8px 0">Nessuno strumento</div>'}
-    </div>`;
+      ${aperti.map(s => `<div class="conto-riga" data-strumento="${s.id}"><div class="conto-nome">${escapeHtml(s.nome)}${s.tipologia ? `<div class="meta" style="font-size:11.5px;margin-top:2px">${escapeHtml(s.tipologia)}</div>` : ''}</div><div class="conto-saldo num">${fmtEUR(versato(s))}</div><div class="conto-chev">›</div></div>`).join('') || (fondo ? '' : '<div class="empty" style="padding:8px 0">Nessuno strumento aperto</div>')}
+    </div>
+    ${chiusi.length ? `<details class="card" style="padding:4px 14px;margin-top:12px"><summary class="conto-riga" style="cursor:pointer;list-style:none"><div class="conto-nome" style="color:var(--txt-2)">${chiusi.length === 1 ? '1 strumento chiuso' : chiusi.length + ' strumenti chiusi'}</div><div class="conto-chev">›</div></summary>
+      ${chiusi.map(s => `<div class="conto-riga" data-strumento="${s.id}"><div class="conto-nome" style="color:var(--txt-2)">${escapeHtml(s.nome)}</div><div class="conto-saldo num" style="color:var(--txt-2)">${fmtEUR(versato(s))}</div><div class="conto-chev">›</div></div>`).join('')}
+    </details>` : ''}`;
   root.querySelectorAll('[data-strumento]').forEach(el => el.addEventListener('click', () => navigate('dettaglio-investimento', { strumento: el.dataset.strumento })));
   root.querySelectorAll('[data-fondo-buste]').forEach(el => el.addEventListener('click', () => navigate('stipendi-fondo')));
   agganciaSparkline(root.querySelector('.spark'), fmtEUR);
@@ -158,12 +162,20 @@ export const apriGestioneStrumento = (id, onFatto, onEliminato) => {
     <label class="meta">Nome</label>
     <input id="gs-nome" value="${escapeHtml(s.nome)}" class="sheet-input">
     <button class="btn btn-primary" id="gs-rin" style="margin-bottom:14px">Salva nome</button>
+    ${sceltaTipologiaHTML(s.tipologia || '')}
+    <p class="meta" style="font-size:12px;margin:-6px 0 14px">La categoria dei versamenti segue lo strumento: Investimenti › ${escapeHtml(s.tipologia || 'tipologia')} › ${escapeHtml(s.nome)}.</p>
     <div class="btn-row">
       <button class="btn btn-secondary" id="gs-chiudi">${s.chiuso ? 'Riapri' : 'Chiudi'}</button>
       <button class="btn btn-danger" id="gs-del" ${nMov ? 'style="opacity:.45"' : ''}>Elimina</button>
     </div>
     <p class="meta" style="font-size:12px;margin-top:8px">${nMov ? 'Ha dei movimenti: puoi solo chiuderlo. Resta in "Chiusi" con la sua storia.' : 'Nessun movimento: puoi eliminarlo.'}</p>
   `, (body, chiudi) => {
+    agganciaSceltaTipologia(body, s.tipologia || '');
+    body.querySelectorAll('[data-tipologia]').forEach(el => el.addEventListener('click', async () => {
+      if (el.dataset.tipologia === s.tipologia) return;
+      try { await impostaTipologia(id, el.dataset.tipologia); } catch (e) { toast(e.message); return; }
+      chiudi(); toast(`${s.nome}: ${el.dataset.tipologia}`); if (onFatto) onFatto();
+    }));
     body.querySelector('#gs-rin').addEventListener('click', async () => {
       try { await rinominaStrumento(id, body.querySelector('#gs-nome').value); } catch (e) { toast(e.message); return; }
       chiudi(); toast('Strumento rinominato'); if (onFatto) onFatto();

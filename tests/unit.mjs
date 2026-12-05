@@ -805,6 +805,91 @@ console.log('\nfondo pensione come conto del patrimonio');
   state.conti = []; state.movimenti = []; state.stipendi = []; state.snapshot = []; state._idxContoByNome = {};
 }
 
+console.log('\ninvestimenti: tipologia dello strumento e classificazione ricavata');
+{
+  const ST = await import('../js/services/strumentiService.js');
+  const { classificazioneSuggerimento } = await import('../js/core/seed.js');
+  const conto = (nome, extra = {}) => ({ id: 'c-' + nome, nome, tipo: 'investimenti', attivo: true, ...extra });
+  const prop = (nome, c, vecchia = '') => ST.tipologiaProposta({ nome }, c, vecchia);
+  // le scelte dell'utente sui suoi strumenti
+  ok('PAC Fideuram -> Fondi', prop('PAC Fideuram', conto('Fideuram'), 'Azioni/ETF') === 'Fondi');
+  ok('PAC ETF S&P500 (su Fideuram) -> ETF', prop('PAC ETF S&P500', conto('Fideuram'), 'Azioni/ETF') === 'ETF');
+  ok('MSCI World USD -> ETF', prop('MSCI World USD', conto('Trade Republic')) === 'ETF');
+  ok('Physical Gold USD -> ETF (e\' un ETC, come chiesto)', prop('Physical Gold USD', conto('Trade Republic')) === 'ETF');
+  ok('azioni di un\'azienda -> Azioni', prop('Azioni Acme', conto('Trade Republic')) === 'Azioni' && prop('PAC Azioni Schneider', conto('Uptevia'), 'Azioni/ETF') === 'Azioni');
+  ok('PAC Binance -> Crypto', prop('PAC Binance', conto('Binance'), 'Crypto') === 'Crypto');
+  ok('nel conto del fondo pensione -> Fondo pensione', prop('Versamenti volontari', conto('Cometa', { fondoPensione: true })) === 'Fondo pensione');
+  ok('PAC generico con vecchia categoria Azioni/ETF -> ETF', prop('PAC Revolut', conto('Revolut Investimenti'), 'Azioni/ETF') === 'ETF');
+  ok('senza indizi resta da scegliere', prop('Boh', conto('Broker')) === '');
+  ok('un conto che si chiama Cometa e\' previdenza anche senza il segno di fondo', prop('Versamenti volontari', conto('Cometa')) === 'Fondo pensione');
+
+  const s1 = { id: 's1', nome: 'PAC Fideuram', contoId: 'c-Fideuram', tipologia: 'Fondi' };
+  const s2 = { id: 's2', nome: 'Senza tipo', contoId: 'c-Fideuram' };
+  ok('classificazione ricavata: Investimenti › tipologia › nome', JSON.stringify(ST.classificazioneDi(s1)) === '{"macro":"Investimenti","cat":"Fondi","sub":"PAC Fideuram"}');
+  const movs = [
+    { id: 'm1', tipo: 'trasferimento', strumentoId: 's1', macro: 'Investimenti', cat: 'Azioni/ETF', sub: 'PAC Fideuram', imp: 500 },
+    { id: 'm2', tipo: 'trasferimento', strumentoId: 's1', macro: 'Investimenti', cat: 'Fondi', sub: 'PAC Fideuram', imp: 500 },
+    { id: 'm3', tipo: 'trasferimento', strumentoId: 's1', macro: 'Investimenti', cat: '', sub: '', imp: 2000 },
+    { id: 'm4', tipo: 'trasferimento', strumentoId: 's2', macro: 'Investimenti', cat: '', sub: '', imp: 10 },
+    { id: 'm5', tipo: 'spesa', macro: 'Casa', cat: 'Utenze', sub: '', imp: 50 },
+  ];
+  const piano = ST.pianoClassificazione(movs, [s1, s2]);
+  ok('si riscrivono solo i versamenti con la classificazione sbagliata', piano.map(m => m.id).join() === 'm1,m3');
+  ok('i versamenti senza categoria la ricevono', piano.find(m => m.id === 'm3').cat === 'Fondi');
+  ok('uno strumento senza tipologia non tocca i suoi versamenti', !piano.some(m => m.id === 'm4'));
+  ok('importi e altri campi restano', piano[0].imp === 500 && piano[0].id === 'm1');
+
+  // elenco Categorie degli investimenti: rispecchia gli strumenti aperti
+  const cat = [
+    { id: 'k1', macro: 'Investimenti', cat: 'Azioni/ETF', sub: 'PAC Fideuram' },
+    { id: 'k2', macro: 'Investimenti', cat: 'Fondi', sub: 'PAC Fideuram' },
+    { id: 'k3', macro: 'Casa', cat: 'Utenze', sub: '' },
+  ];
+  const chiuso = { id: 's3', nome: 'PAC chiuso', contoId: 'c-Fideuram', tipologia: 'ETF', chiuso: true };
+  const pc = ST.pianoCategorieInvestimenti(cat, [s1, chiuso], [conto('Fideuram')]);
+  ok('categorie: tolta la vecchia voce Azioni/ETF', pc.daTogliere.map(c => c.id).join() === 'k1');
+  ok('categorie: le altre macro non si toccano', !pc.daTogliere.some(c => c.macro !== 'Investimenti'));
+  ok('categorie: nessuna voce per gli strumenti chiusi', !pc.daAggiungere.length);
+
+  // suggerimenti: un trasferimento ricorda dove vanno i soldi e in quale strumento
+  const sugg = classificazioneSuggerimento({ tipo: 'trasferimento', macro: 'Investimenti', cat: 'Fondi', sub: 'PAC Fideuram', conto: 'Credem', contoDest: 'Fideuram', strumentoId: 's1' });
+  ok('il suggerimento di un trasferimento ricorda destinazione e strumento', sugg.contoDest === 'Fideuram' && sugg.strumentoId === 's1');
+  ok('quello di una spesa no', !('contoDest' in classificazioneSuggerimento({ tipo: 'spesa', macro: 'Casa' })));
+
+  // ripartizione per tipologia
+  state.conti = [conto('Fideuram'), conto('Binance')];
+  state.strumenti = [s1, { id: 's4', nome: 'PAC Binance', contoId: 'c-Binance', tipologia: 'Crypto' }];
+  state.movimenti = [
+    { id: 'v1', tipo: 'trasferimento', strumentoId: 's1', contoDest: 'Fideuram', imp: 1000, data: '2025-01-01' },
+    { id: 'v2', tipo: 'trasferimento', strumentoId: 's4', contoDest: 'Binance', imp: 250, data: '2025-01-01' },
+  ];
+  const rip = ST.ripartizionePerTipologia();
+  ok('ripartizione del versato per tipologia', rip.Fondi === 1000 && rip.Crypto === 250, JSON.stringify(rip));
+  state.conti = []; state.strumenti = []; state.movimenti = [];
+}
+
+console.log('\nconti: si scrive il valore di oggi');
+{
+  const { saldoStimato, saldoInizialePerValore } = await import('../js/services/contiService.js');
+  const c = { id: 'cc', nome: 'Conto', tipo: 'liquidita', saldo_iniziale: 1000, data_saldo: '2026-01-01' };
+  state.conti = [c]; state.strumenti = []; state.stipendi = [];
+  state.movimenti = [
+    { id: 'a', data: '2025-12-31', tipo: 'spesa', conto: 'Conto', imp: 999 },   // prima della data di partenza: non conta
+    { id: 'b', data: '2026-03-10', tipo: 'spesa', conto: 'Conto', imp: 200 },
+    { id: 'c', data: '2026-05-10', tipo: 'entrata', conto: 'Conto', imp: 500 },
+    { id: 'd', data: '2026-06-10', tipo: 'trasferimento', conto: 'Conto', contoDest: 'Altro', imp: 100 },
+  ];
+  ok('saldo dai movimenti', saldoStimato(c) === 1200, `${saldoStimato(c)}`);
+  const nuovo = { ...c, saldo_iniziale: saldoInizialePerValore(c, 1234.56) };
+  ok('scritto il valore di oggi, il saldo e\' esattamente quello', saldoStimato(nuovo) === 1234.56, `${saldoStimato(nuovo)}`);
+  ok('la data di partenza non cambia', nuovo.data_saldo === '2026-01-01');
+  state.conti = [nuovo];
+  state.movimenti.push({ id: 'e', data: '2026-12-06', tipo: 'spesa', conto: 'Conto', imp: 34.56 });
+  ok('...e poi continua ad aggiornarsi coi movimenti', saldoStimato(nuovo) === 1200, `${saldoStimato(nuovo)}`);
+  ok('valore uguale a quello dei movimenti: nulla cambia', saldoInizialePerValore(c, saldoStimato(c)) === c.saldo_iniziale);
+  state.conti = []; state.movimenti = [];
+}
+
 console.log('\nnessun file orfano');
 {
   // Ogni modulo in js/ deve essere raggiungibile da app.js seguendo gli import.

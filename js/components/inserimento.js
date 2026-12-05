@@ -10,8 +10,8 @@ import { safeWrite } from '../core/db.js';
 import { saveMovimento, deleteMovimento } from '../services/movimentiService.js';
 import { saveRicorrente } from '../services/ricorrentiService.js';
 import { suggerisciPerTesto, suggerisciTag } from '../services/suggerimentiService.js';
-import { apriSelettoreCategoria, apriSheet, conferma } from './shared.js';
-import { strumentoById, risolviStrumento, creaStrumento, allineaStrumenti } from '../services/strumentiService.js';
+import { apriSelettoreCategoria, apriSheet, conferma, sceltaTipologiaHTML, agganciaSceltaTipologia } from './shared.js';
+import { strumentoById, risolviStrumento, creaStrumento, allineaStrumenti, classificazioneDi } from '../services/strumentiService.js';
 import { _normDesc } from '../core/seed.js';
 import { toast } from '../core/utils.js';
 
@@ -22,6 +22,17 @@ const nuovaBozza = () => ({
   macro: '', cat: '', sub: '', conto: '', contoDest: '', strumentoId: null,
   desc: '', tag: [], data: todayISO(), ripeti: null,
 });
+
+// L'ultimo trasferimento con la stessa descrizione: è da lì che un nome noto
+// ("Versamento PAC Fideuram") ricava da solo conto di partenza, destinazione e strumento.
+const _ultimoTrasferimentoUguale = (desc) => {
+  const k = _normDesc(desc);
+  if (!k) return null;
+  return state.movimenti.filter(m => m.tipo === 'trasferimento' && m.contoDest && _normDesc(m.desc) === k)
+    .sort((a, b) => b.data.localeCompare(a.data))[0] || null;
+};
+const _strumentoAperto = (id) => { const s = strumentoById(id); return s && !s.chiuso ? s : null; };
+const _etichettaStrumento = (s) => s ? `${s.nome}${s.tipologia ? ' · ' + s.tipologia : ''}` : '';
 
 // conto di destinazione di tipo investimenti? (allora serve lo strumento)
 const _contoInv = (nome) => state.conti.find(c => c.nome === nome && c.tipo === 'investimenti') || null;
@@ -83,7 +94,7 @@ const _render = (root) => {
   const contoRow = isTrasf ? `
     <div class="frow"><div class="fic">${UI_SVG.conto}</div><div class="fval" id="pick-conto">${d.conto ? escapeHtml(d.conto) : '<span class="fph">Da conto</span>'}</div></div>
     <div class="frow"><div class="fic">➡️</div><div class="fval" id="pick-conto-dest">${d.contoDest ? escapeHtml(d.contoDest) : '<span class="fph">A conto</span>'}</div></div>
-    ${_contoInv(d.contoDest) ? `<div class="frow"><div class="fic">${UI_SVG.investimento}</div><div class="fval" id="pick-strumento">${strumentoById(d.strumentoId) ? escapeHtml(strumentoById(d.strumentoId).nome) : '<span class="fph">Strumento</span>'}</div></div>` : ''}
+    ${_contoInv(d.contoDest) ? `<div class="frow"><div class="fic">${UI_SVG.investimento}</div><div class="fval" id="pick-strumento">${strumentoById(d.strumentoId) ? escapeHtml(_etichettaStrumento(strumentoById(d.strumentoId))) : '<span class="fph">Strumento</span>'}</div></div>` : ''}
   ` : `
     <div class="frow"><div class="fic">${UI_SVG.conto}</div><div class="fval" id="pick-conto">${d.conto ? escapeHtml(d.conto) : '<span class="fph">Conto</span>'}</div></div>
     <div class="frow"><div class="fic act">${UI_SVG.tag}</div><div class="fval" id="pick-cat">${d.macro ? escapeHtml(catLabel) : '<span class="fph">Seleziona categoria</span>'}</div>${d.macro ? '<div class="fclear" id="clear-cat">✕</div>' : ''}</div>
@@ -120,6 +131,13 @@ const _render = (root) => {
   // descrizione + tendina
   const fldDesc = root.querySelector('#fld-desc');
   fldDesc.addEventListener('input', () => { d.desc = fldDesc.value; _mostraTendina(root); });
+  // Nome scritto per intero, senza toccare il suggerimento: se è quello di un
+  // trasferimento già fatto, compilo da solo i campi ancora vuoti (conti e strumento).
+  // Aspetto un attimo: se nel frattempo hai toccato un suggerimento, vince quello.
+  fldDesc.addEventListener('change', () => setTimeout(() => {
+    if (!fldDesc.isConnected || !d) return;
+    if (_compilaDaNome()) _render(root);
+  }, 250));
   fldDesc.addEventListener('focus', () => { _chiudiTastierino(root); _mostraTendina(root); });
 
   // data nativa
@@ -179,6 +197,22 @@ const _labelRipeti = (r) => {
   return base + fine;
 };
 
+// Compila i campi VUOTI di un trasferimento dal nome, se è quello di un trasferimento
+// già fatto. Non tocca nulla di ciò che hai già scelto. Ritorna true se ha cambiato qualcosa.
+const _compilaDaNome = () => {
+  if (d.id || d.ricEdit) return false;                       // in modifica non si indovina
+  if (d.tipo !== 'trasferimento' && d.macro) return false;   // spesa/entrata già classificata
+  const u = _ultimoTrasferimentoUguale(d.desc);
+  if (!u) return false;
+  const prima = JSON.stringify([d.tipo, d.conto, d.contoDest, d.strumentoId]);
+  if (d.tipo !== 'trasferimento') { d.tipo = 'trasferimento'; d.macro = 'Investimenti'; d.cat = ''; d.sub = ''; }
+  if (!d.conto) d.conto = u.conto || '';
+  if (!d.contoDest) d.contoDest = u.contoDest;
+  if (!d.strumentoId && d.contoDest === u.contoDest && _strumentoAperto(u.strumentoId)) d.strumentoId = u.strumentoId;
+  if (!d.strumentoId) d.strumentoId = _strumentoProposto();
+  return JSON.stringify([d.tipo, d.conto, d.contoDest, d.strumentoId]) !== prima;
+};
+
 const _mostraTendina = (root) => {
   const dd = root.querySelector('#sugg-dd');
   if (!dd) return;
@@ -189,7 +223,14 @@ const _mostraTendina = (root) => {
   if (formRows) formRows.classList.add('sugg-open');
   dd.innerHTML = sugg.map((s, i) => {
     const c = s.classificazione;
-    const label = [c.macro, c.cat].filter(Boolean).join(':') || c.tipo;
+    let label = [c.macro, c.cat].filter(Boolean).join(':') || c.tipo;
+    if (c.tipo === 'trasferimento') {
+      // per un trasferimento dico DOVE vanno i soldi, non "Investimenti"
+      const u = _ultimoTrasferimentoUguale(s.desc);
+      const dest = c.contoDest || (u && u.contoDest);
+      const st = _strumentoAperto(c.strumentoId) || (u && _strumentoAperto(u.strumentoId));
+      if (dest) label = `→ ${dest}${st ? ' · ' + st.nome : ''}`;
+    }
     return `<div class="sugg-item" data-sugg="${i}"><b>${escapeHtml(s.desc)}</b><span>${escapeHtml(label)}</span></div>`;
   }).join('');
   dd.querySelectorAll('[data-sugg]').forEach(el => el.addEventListener('click', () => {
@@ -197,11 +238,10 @@ const _mostraTendina = (root) => {
     d.desc = s.desc; d.macro = c.macro || d.macro; d.cat = c.cat || ''; d.sub = c.sub || '';
     d.tipo = c.tipo || d.tipo; if (c.conto) d.conto = c.conto;
     if (d.tipo === 'trasferimento') {
-      // la destinazione non è nel suggerimento: la prendo dall'ultimo movimento uguale
-      const k = _normDesc(s.desc);
-      const ultimo = state.movimenti.filter(m => m.tipo === 'trasferimento' && m.contoDest && _normDesc(m.desc) === k)
-        .sort((a, b) => b.data.localeCompare(a.data))[0];
-      if (ultimo) { d.contoDest = ultimo.contoDest; d.strumentoId = ultimo.strumentoId || null; }
+      // destinazione e strumento: dal suggerimento, altrimenti dall'ultimo movimento uguale
+      const ultimo = _ultimoTrasferimentoUguale(s.desc);
+      d.contoDest = c.contoDest || (ultimo && ultimo.contoDest) || d.contoDest;
+      d.strumentoId = (_strumentoAperto(c.strumentoId) && c.strumentoId) || (ultimo && _strumentoAperto(ultimo.strumentoId) && ultimo.strumentoId) || null;
       d.strumentoId = _strumentoProposto();
     }
     _render(root);
@@ -226,14 +266,16 @@ const _pickStrumento = (root) => {
   if (!c) return;
   const lista = state.strumenti.filter(s => s.contoId === c.id && !s.chiuso);
   apriSheet(`Strumento · ${c.nome}`, `
-    ${lista.map(s => `<div class="mov" data-s="${s.id}"><div class="ic">${UI_SVG.investimento}</div><div class="body"><div class="d1">${escapeHtml(s.nome)}</div></div></div>`).join('')}
+    ${lista.map(s => `<div class="mov" data-s="${s.id}"><div class="ic">${UI_SVG.investimento}</div><div class="body"><div class="d1">${escapeHtml(s.nome)}</div><div class="d2">${escapeHtml(s.tipologia || 'tipologia da scegliere')}</div></div></div>`).join('')}
     <label class="meta" style="margin-top:12px">Oppure un nuovo strumento</label>
     <input id="ns-nome" placeholder="Es. PAC ETF World" class="sheet-input" autocomplete="off">
+    ${sceltaTipologiaHTML('')}
     <button class="btn btn-secondary" id="ns-ok">Crea e usa</button>
   `, (body, chiudi) => {
     body.querySelectorAll('[data-s]').forEach(el => el.addEventListener('click', () => { d.strumentoId = el.dataset.s; chiudi(); _render(root); }));
+    const tip = agganciaSceltaTipologia(body);
     body.querySelector('#ns-ok').addEventListener('click', async () => {
-      try { const s = await creaStrumento({ nome: body.querySelector('#ns-nome').value, contoId: c.id }); d.strumentoId = s.id; }
+      try { const s = await creaStrumento({ nome: body.querySelector('#ns-nome').value, contoId: c.id, tipologia: tip() }); d.strumentoId = s.id; }
       catch (e) { toast(e.message); return; }
       chiudi(); _render(root);
     });
@@ -341,8 +383,12 @@ const _salva = async () => {
   if (d.imp <= 0) { toast('Inserisci un importo'); return; }
   if (d.tipo === 'trasferimento' && (!d.conto || !d.contoDest)) { toast('Scegli i conti'); return; }
   if (d.tipo === 'trasferimento' && d.conto === d.contoDest) { toast('I due conti devono essere diversi'); return; }
+  if (d.tipo === 'trasferimento' && _contoInv(d.contoDest) && !strumentoById(d.strumentoId)) _compilaDaNome();
   if (d.tipo === 'trasferimento' && _contoInv(d.contoDest) && !strumentoById(d.strumentoId)) { toast('Scegli lo strumento'); return; }
   const strumentoId = d.tipo === 'trasferimento' && _contoInv(d.contoDest) ? d.strumentoId : null;
+  // la classificazione di un investimento è quella del suo strumento (Investimenti ›
+  // tipologia › nome): niente da scegliere a mano, e niente movimenti senza categoria
+  if (strumentoId) Object.assign(d, classificazioneDi(strumentoById(strumentoId)));
   if (d.tipo !== 'trasferimento' && !d.macro) { toast('Scegli una categoria'); return; }
 
   // ── MODIFICA RICORRENZA: aggiorna solo la ricorrenza, nessun movimento nuovo ──
