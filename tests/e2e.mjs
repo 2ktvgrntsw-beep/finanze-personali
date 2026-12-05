@@ -565,6 +565,21 @@ try {
     await page.waitForSelector('.cat-cell[data-tipo="macro"]');
     const macro = await page.$$eval('.cat-cell[data-tipo="macro"]', els => els.map(e => e.dataset.val));
     ok('il selettore di categoria delle spese non offre Investimenti', !macro.includes('Investimenti') && macro.length > 3, macro.join(', '));
+    await page.click('.sheet-close');   // chiude il selettore: resterebbe sopra le pagine successive
+    // dalla pagina Investimenti, il nome di un conto con piu' righe porta al suo grafico
+    // (Cometa ricollegato come fondo pensione: buste + volontari = un gruppo con titolo)
+    await page.evaluate(async () => {
+      const { state } = await import('./js/core/store.js');
+      const { impostaFondoPensione } = await import('./js/services/fondoPensioneService.js');
+      await impostaFondoPensione(state.conti.find(c => c.nome === 'Cometa').id, true);
+    });
+    await page.goto(BASE + '#/investimenti');
+    await page.waitForSelector('[data-conto-titolo]');
+    const nomeConto = 'Cometa';
+    await page.click('[data-conto-titolo="Cometa"]');
+    await page.waitForFunction(() => location.hash.startsWith('#/dettaglio-investimento'));
+    await page.waitForSelector('.spark-title');
+    ok('in Investimenti il nome del conto apre il suo grafico del versato', /Andamento versato nel tempo/i.test(await page.locator('.spark-title').first().innerText()), nomeConto);
     ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
   }
 
