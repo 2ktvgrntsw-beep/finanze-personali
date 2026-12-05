@@ -9,7 +9,8 @@ import { costruisciSparkline, agganciaSparkline } from '../core/sparkline.js';
 import { fmtEUR, fmtEUR0, escapeHtml, todayISO, nomeMese } from '../core/utils.js';
 import { iconaMacro, UI_SVG } from '../core/icons.js';
 import { navigate } from '../core/router.js';
-import { saldoStimato, saveConto, LABEL_TIPO } from '../services/contiService.js';
+import { saldoStimato, saveConto, LABEL_TIPO, impostaValoreOggi } from '../services/contiService.js';
+import { leggiImporto } from './operazioniInvestimento.js';
 import {
   totaleAttivita, totalePassivita, patrimonioNetto, composizioneAttivita, patrimonioLiquido,
   salvaSnapshotMese, snapshotMeseMancante, serieStoricoPatrimonio,
@@ -298,26 +299,45 @@ const _riordinaConti = (root) => {
   });
 };
 
-// Bottom sheet per modificare un conto (saldo/valore) — sostituisce l'icona matita
+// Bottom sheet per modificare un conto — sostituisce l'icona matita.
+// Conti di liquidità e risparmio: scrivi il VALORE DI OGGI (dalla 3.52; prima si
+// chiedevano saldo iniziale e data di partenza, da ricostruire a mano). Beni: il valore.
+const _fmtIn = (n) => (Math.round(n * 100) / 100).toFixed(2).replace('.', ',');
 const _modificaConto = (root, contoId) => {
   const c = state.conti.find(x => x.id === contoId);
   if (!c) return;
   const isAsset = c.tipo === 'asset';
-  apriSheet(escapeHtml(c.nome), `
-    <p class="meta" style="margin-bottom:14px">${isAsset ? 'Valore attuale del bene (aggiornalo a mano quando cambia).' : 'Saldo di partenza: da qui l’app aggiorna il saldo automaticamente coi movimenti che assegni a questo conto.'}</p>
-    <label class="meta">${isAsset ? 'Valore' : 'Saldo iniziale'} (€)</label>
-    <input type="number" step="0.01" id="c-saldo" value="${c.saldo_iniziale}" style="width:100%;padding:14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);color:var(--txt);font-size:18px;font-weight:700;margin:8px 0 4px">
-    ${!isAsset ? `<label class="meta">Data del saldo</label><input type="date" id="c-data" value="${c.data_saldo}" class="sheet-input">` : ''}
+  const attuale = saldoStimato(c);
+  apriSheet(c.nome, `
+    <p class="meta" style="margin-bottom:14px">${isAsset ? 'Valore attuale del bene (aggiornalo a mano quando cambia).' : 'Scrivi quanto c\u2019è <b>oggi</b> sul conto. Da qui in avanti l\u2019app lo aggiorna da sola con i movimenti che assegni a questo conto.'}</p>
+    <label class="meta" for="c-saldo">${isAsset ? 'Valore' : 'Valore di oggi'} (€)</label>
+    <input type="text" inputmode="decimal" id="c-saldo" value="${_fmtIn(isAsset ? (c.saldo_iniziale || 0) : attuale)}" autocomplete="off" style="width:100%;padding:14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);color:var(--txt);font-size:18px;font-weight:700;margin:8px 0 4px">
+    ${!isAsset ? '<p class="meta" id="c-diff" style="font-size:12px;min-height:16px;margin:4px 0 0"></p>' : ''}
     ${isAsset ? `<label class="meta">Posseduto dal</label><input type="date" id="c-possesso" value="${c.possessoData || c.data_saldo || ''}" class="sheet-input"><p class="meta" style="font-size:11px;margin-bottom:8px">Da questa data il bene compare nel grafico dell'andamento patrimonio.</p>` : ''}
     <button class="btn btn-primary" id="c-ok" style="margin-top:16px">Salva</button>
   `, (body, chiudi) => {
+    const inp = body.querySelector('#c-saldo');
+    const diff = body.querySelector('#c-diff');
+    const mostraDiff = () => {
+      if (!diff) return;
+      const v = leggiImporto(inp.value);
+      const d = Number.isFinite(v) ? Math.round((v - attuale) * 100) / 100 : 0;
+      diff.textContent = Math.abs(d) < 0.005 ? 'Uguale a quanto risulta dai movimenti registrati.'
+        : `${d > 0 ? '+' : '−'}${fmtEUR(Math.abs(d))} rispetto ai movimenti registrati (${fmtEUR(attuale)}).`;
+    };
+    inp.addEventListener('input', mostraDiff);
+    mostraDiff();
     body.querySelector('#c-ok').addEventListener('click', async () => {
-      const nuovo = parseFloat(body.querySelector('#c-saldo').value) || 0;
-      const nuovaData = body.querySelector('#c-data') ? body.querySelector('#c-data').value : c.data_saldo;
-      const possesso = body.querySelector('#c-possesso') ? body.querySelector('#c-possesso').value : c.possessoData;
-      const ok = await safeWrite(() => saveConto({ ...c, saldo_iniziale: nuovo, data_saldo: nuovaData, possessoData: possesso }), 'Valore non aggiornato');
+      const valore = leggiImporto(inp.value);
+      if (!Number.isFinite(valore)) { toast('Inserisci un importo'); return; }
+      let differenza = 0;
+      const ok = isAsset
+        ? await safeWrite(() => saveConto({ ...c, saldo_iniziale: valore, possessoData: body.querySelector('#c-possesso').value || c.possessoData }), 'Valore non aggiornato')
+        : await safeWrite(async () => { differenza = await impostaValoreOggi(c, valore); }, 'Saldo non aggiornato');
       if (!ok) return;
-      chiudi(); toast('Aggiornato'); renderPatrimonio(root);
+      chiudi();
+      toast(isAsset || Math.abs(differenza) < 0.005 ? 'Aggiornato' : `Aggiornato · ${differenza > 0 ? '+' : '−'}${fmtEUR(Math.abs(differenza))} rispetto ai movimenti`);
+      renderPatrimonio(root);
     });
   });
 };

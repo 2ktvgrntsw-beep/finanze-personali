@@ -515,6 +515,38 @@ try {
     ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
   }
 
+  console.log('\npatrimonio: toccando un conto si scrive il valore di oggi');
+  {
+    errori.length = 0;
+    await page.goto(BASE + '#/patrimonio');
+    await page.waitForSelector('.gruppo-head[data-gruppo="liquidita"]');
+    const riga = () => page.locator('.conto-riga[data-conto]', { hasText: 'Conto Corrente CREDEM' }).first();
+    if (!(await riga().isVisible())) await page.click('.gruppo-head[data-gruppo="liquidita"]');
+    await riga().click();
+    await page.waitForSelector('#c-saldo');
+    const etichetta = await page.locator('label[for="c-saldo"]').innerText();
+    ok('la scheda chiede il valore di oggi, non il saldo iniziale', /Valore di oggi/.test(etichetta) && !(await page.$('#c-data')), etichetta);
+    await page.fill('#c-saldo', '1234,56');
+    ok('mentre scrivi dice la differenza coi movimenti', /rispetto ai movimenti registrati/.test(await page.locator('#c-diff').innerText()));
+    await page.click('#c-ok');
+    await page.waitForFunction(() => !document.querySelector('.sheet'));
+    await page.reload();
+    await attendiAvvio(page);
+    const saldo = () => page.evaluate(async () => {
+      const { state } = await import('./js/core/store.js');
+      const { saldoStimato } = await import('./js/services/contiService.js');
+      return saldoStimato(state.conti.find(c => c.nome === 'Conto Corrente CREDEM'));
+    });
+    ok('dopo il riavvio il conto vale esattamente quanto scritto', (await saldo()) === 1234.56, `${await saldo()}`);
+    await page.evaluate(async () => {
+      const { saveMovimento } = await import('./js/services/movimentiService.js');
+      const { todayISO } = await import('./js/core/utils.js');
+      await saveMovimento({ tipo: 'spesa', macro: 'Casa', cat: 'Utenze', conto: 'Conto Corrente CREDEM', imp: 34.56, data: todayISO(), desc: 'Prova' });
+    });
+    ok('e poi continua ad aggiornarsi coi movimenti', (await saldo()) === 1200, `${await saldo()}`);
+    ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
+  }
+
   console.log('\nfunziona offline');
   {
     await page.goto(BASE + '#/spese');

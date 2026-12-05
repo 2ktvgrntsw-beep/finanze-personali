@@ -868,6 +868,28 @@ console.log('\ninvestimenti: tipologia dello strumento e classificazione ricavat
   state.conti = []; state.strumenti = []; state.movimenti = [];
 }
 
+console.log('\nconti: si scrive il valore di oggi');
+{
+  const { saldoStimato, saldoInizialePerValore } = await import('../js/services/contiService.js');
+  const c = { id: 'cc', nome: 'Conto', tipo: 'liquidita', saldo_iniziale: 1000, data_saldo: '2026-01-01' };
+  state.conti = [c]; state.strumenti = []; state.stipendi = [];
+  state.movimenti = [
+    { id: 'a', data: '2025-12-31', tipo: 'spesa', conto: 'Conto', imp: 999 },   // prima della data di partenza: non conta
+    { id: 'b', data: '2026-03-10', tipo: 'spesa', conto: 'Conto', imp: 200 },
+    { id: 'c', data: '2026-05-10', tipo: 'entrata', conto: 'Conto', imp: 500 },
+    { id: 'd', data: '2026-06-10', tipo: 'trasferimento', conto: 'Conto', contoDest: 'Altro', imp: 100 },
+  ];
+  ok('saldo dai movimenti', saldoStimato(c) === 1200, `${saldoStimato(c)}`);
+  const nuovo = { ...c, saldo_iniziale: saldoInizialePerValore(c, 1234.56) };
+  ok('scritto il valore di oggi, il saldo e\' esattamente quello', saldoStimato(nuovo) === 1234.56, `${saldoStimato(nuovo)}`);
+  ok('la data di partenza non cambia', nuovo.data_saldo === '2026-01-01');
+  state.conti = [nuovo];
+  state.movimenti.push({ id: 'e', data: '2026-12-06', tipo: 'spesa', conto: 'Conto', imp: 34.56 });
+  ok('...e poi continua ad aggiornarsi coi movimenti', saldoStimato(nuovo) === 1200, `${saldoStimato(nuovo)}`);
+  ok('valore uguale a quello dei movimenti: nulla cambia', saldoInizialePerValore(c, saldoStimato(c)) === c.saldo_iniziale);
+  state.conti = []; state.movimenti = [];
+}
+
 console.log('\nnessun file orfano');
 {
   // Ogni modulo in js/ deve essere raggiungibile da app.js seguendo gli import.
