@@ -15,6 +15,7 @@ import { safeWrite } from '../core/db.js';
 import { toast } from '../core/utils.js';
 import { macroDiSpesa, naturaCategoria, eccezioneSub, impostaNaturaCategoria, alternaEccezioneSub } from '../services/naturaService.js';
 import { scegliNatura } from './bisogni.js';
+import { MACRO_INVESTIMENTI } from '../services/strumentiService.js';
 
 // etichetta bisogno/desiderio (solo per le macro di spesa)
 const _pill = (v, attrs) => {
@@ -38,15 +39,19 @@ export const renderCategorie = async (root) => {
     ${macros.map(macro => {
       const cats = categorieDi(macro);
       const aperta = _aperte.has(macro);
+      // Investimenti: sola lettura. Rispecchia gli strumenti (tipologia › nome) e si
+      // gestisce dalla pagina Investimenti: modificarlo qui verrebbe annullato al riavvio.
+      const inv = macro === MACRO_INVESTIMENTI;
       return `
         <div class="cat-accordion">
           <div class="cat-acc-head" data-macro="${escapeHtml(macro)}">
             <div class="cat-acc-title">${escapeHtml(macro)}</div>
             <div class="cat-acc-meta">${cats.length} categorie</div>
-            <div class="cat-gest" data-gest-macro="${escapeHtml(macro)}" role="button" aria-label="Gestisci ${escapeHtml(macro)}">${UI_SVG.matita}</div>
+            ${inv ? '' : `<div class="cat-gest" data-gest-macro="${escapeHtml(macro)}" role="button" aria-label="Gestisci ${escapeHtml(macro)}">${UI_SVG.matita}</div>`}
             <div class="cat-acc-chev">${aperta ? '⌄' : '›'}</div>
           </div>
           ${aperta ? `<div class="cat-acc-body">
+            ${inv ? `<div class="meta" style="padding:10px 16px">Le categorie degli investimenti le scrive l'app, dalla tipologia e dal nome di ogni strumento. Si gestiscono dalla pagina <button type="button" class="link-inv" data-vai-investimenti style="background:none;border:0;padding:0;color:var(--accent-2);font:inherit;cursor:pointer;text-decoration:underline">Investimenti</button>.</div>` : ''}
             ${cats.length ? cats.map(cat => {
               const subs = sottocategorieDi(macro, cat);
               const kCat = macro + '|' + cat;
@@ -55,7 +60,7 @@ export const renderCategorie = async (root) => {
                 <div class="cat-riga" data-togglecat="${escapeHtml(kCat)}">
                   <div class="cat-riga-nome" style="flex:1">${escapeHtml(cat)}${subs.length ? ` <span class="meta">· ${subs.length} sub</span>` : ''}</div>
                   ${macroDiSpesa(macro) ? _pill(naturaCategoria(macro, cat), `data-nat-cat="${escapeHtml(kCat)}"`) : ''}
-                  <div class="cat-gest" data-gest-cat="${escapeHtml(kCat)}" role="button" aria-label="Gestisci categoria">${UI_SVG.matita}</div>
+                  ${inv ? '' : `<div class="cat-gest" data-gest-cat="${escapeHtml(kCat)}" role="button" aria-label="Gestisci categoria">${UI_SVG.matita}</div>`}
                   ${subs.length ? `<div class="cat-acc-chev">${catAperta ? '⌄' : '›'}</div>` : '<div class="cat-acc-chev" style="opacity:.25">·</div>'}
                 </div>
                 ${catAperta && subs.length ? subs.map(s => `
@@ -64,7 +69,7 @@ export const renderCategorie = async (root) => {
                     ${macroDiSpesa(macro) && naturaCategoria(macro, cat) ? (eccezioneSub(macro, cat, s)
                       ? _pill(eccezioneSub(macro, cat, s), `data-nat-sub="${escapeHtml(macro)}|${escapeHtml(cat)}|${escapeHtml(s)}"`)
                       : `<span class="natura-pill meta" data-nat-sub="${escapeHtml(macro)}|${escapeHtml(cat)}|${escapeHtml(s)}" role="button" style="font-size:11px;cursor:pointer;white-space:nowrap">come categoria</span>`) : ''}
-                    <div class="cat-gest" data-gest-sub="${escapeHtml(macro)}|${escapeHtml(cat)}|${escapeHtml(s)}" role="button" aria-label="Gestisci sottocategoria">${UI_SVG.matita}</div>
+                    ${inv ? '' : `<div class="cat-gest" data-gest-sub="${escapeHtml(macro)}|${escapeHtml(cat)}|${escapeHtml(s)}" role="button" aria-label="Gestisci sottocategoria">${UI_SVG.matita}</div>`}
                     <div class="cat-acc-chev" style="opacity:0">·</div>
                   </div>`).join('') : ''}`;
             }).join('') : '<div class="meta" style="padding:12px 16px">Nessuna categoria</div>'}
@@ -93,7 +98,8 @@ export const renderCategorie = async (root) => {
   root.querySelectorAll('[data-gest-sub]').forEach(el => el.addEventListener('click', (e) => {
     e.stopPropagation(); const [ma, ca, su] = el.dataset.gestSub.split('|'); _gestisciNodo(root, 'sub', ma, ca, su);
   }));
-  root.querySelector('#nuova').addEventListener('click', () => _nuovaCategoria(root, macros));
+  root.querySelector('#nuova').addEventListener('click', () => _nuovaCategoria(root, macros.filter(m => m !== MACRO_INVESTIMENTI)));
+  root.querySelectorAll('[data-vai-investimenti]').forEach(el => el.addEventListener('click', (e) => { e.stopPropagation(); navigate('investimenti'); }));
   // bisogno/desiderio: categoria (alterna, o sceglie se da classificare) ed eccezioni
   root.querySelectorAll('[data-nat-cat]').forEach(el => el.addEventListener('click', async (e) => {
     e.stopPropagation();
@@ -226,6 +232,7 @@ const _nuovaCategoria = (root, macros) => {
       const cat = inCat.value.trim();
       const sub = body.querySelector('#nc-sub').value.trim();
       if (!macro) { toast('Inserisci la macrocategoria'); return; }
+      if (macro.toLowerCase() === MACRO_INVESTIMENTI.toLowerCase()) { toast('Gli investimenti si gestiscono da Investimenti: crea lì uno strumento'); return; }
       const chiedeNatura = serveNatura();
       if (chiedeNatura && !natura) { toast('Scegli se è un bisogno o un desiderio'); return; }
       const ok = await safeWrite(async () => {

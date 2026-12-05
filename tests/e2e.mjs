@@ -527,7 +527,7 @@ try {
     const etichetta = await page.locator('label[for="c-saldo"]').innerText();
     ok('la scheda chiede il valore di oggi, non il saldo iniziale', /Valore di oggi/.test(etichetta) && !(await page.$('#c-data')), etichetta);
     await page.fill('#c-saldo', '1234,56');
-    ok('mentre scrivi dice la differenza coi movimenti', /rispetto ai movimenti registrati/.test(await page.locator('#c-diff').innerText()));
+    ok('nessuna riga di differenza coi movimenti (3.53)', !(await page.$('#c-diff')));
     await page.click('#c-ok');
     await page.waitForFunction(() => !document.querySelector('.sheet'));
     await page.reload();
@@ -544,6 +544,27 @@ try {
       await saveMovimento({ tipo: 'spesa', macro: 'Casa', cat: 'Utenze', conto: 'Conto Corrente CREDEM', imp: 34.56, data: todayISO(), desc: 'Prova' });
     });
     ok('e poi continua ad aggiornarsi coi movimenti', (await saldo()) === 1200, `${await saldo()}`);
+    ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
+  }
+
+  console.log('\ninvestimenti: si gestiscono solo dagli strumenti');
+  {
+    errori.length = 0;
+    await page.goto(BASE + '#/categorie');
+    await page.waitForSelector('.cat-acc-head[data-macro="Investimenti"]');
+    ok('Categorie: Investimenti senza matita', !(await page.$('[data-gest-macro="Investimenti"]')));
+    await page.click('.cat-acc-head[data-macro="Investimenti"]');
+    await page.waitForSelector('[data-vai-investimenti]');
+    ok('...e senza matite sulle sue categorie', !(await page.$('[data-gest-cat^="Investimenti|"]')) && !(await page.$('[data-gest-sub^="Investimenti|"]')));
+    await page.click('[data-vai-investimenti]');
+    await page.waitForFunction(() => location.hash.startsWith('#/investimenti'));
+    ok('...e porta alla pagina Investimenti', true);
+    await page.goto(BASE + '#/nuovo');
+    await page.waitForSelector('#pick-cat');
+    await page.click('#pick-cat');
+    await page.waitForSelector('.cat-cell[data-tipo="macro"]');
+    const macro = await page.$$eval('.cat-cell[data-tipo="macro"]', els => els.map(e => e.dataset.val));
+    ok('il selettore di categoria delle spese non offre Investimenti', !macro.includes('Investimenti') && macro.length > 3, macro.join(', '));
     ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
   }
 

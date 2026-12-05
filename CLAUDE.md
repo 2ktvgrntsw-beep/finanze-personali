@@ -81,7 +81,9 @@ Moduli condivisi da riusare prima di scrivere codice nuovo: `core/utils.js`
 (formati e date), `components/shared.js` (UI comune), e le "fonti uniche" dichiarate
 nei service, ad es. `strumentiService.js` (il versato; dalla 3.51 anche la TIPOLOGIA
 dello strumento e la categoria dei versamenti, RICAVATA: Investimenti › tipologia ›
-nome, mai scelta a mano; `allineaClassificazione` la riallinea a ogni avvio),
+nome, mai scelta a mano; `allineaClassificazione` la riallinea a ogni avvio. La macro
+`MACRO_INVESTIMENTI` non compare nel selettore di categoria ed è di sola lettura
+nell'elenco Categorie: gli investimenti si gestiscono solo dagli strumenti),
 `attribuzioneInvestimenti.js` (attribuzione dei trasferimenti di investimento),
 `naturaService.js` (bisogni/desideri), `bilancioService.js` (tasso di risparmio),
 `ritmoService.js` (ritmo di spesa del mese e dell'anno: grafico e percentuale della
