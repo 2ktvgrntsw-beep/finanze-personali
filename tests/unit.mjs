@@ -835,7 +835,7 @@ console.log('\ninvestimenti: tipologia dello strumento e classificazione ricavat
   ];
   const piano = ST.pianoClassificazione(movs, [s1, s2]);
   ok('si riscrivono solo i versamenti con la classificazione sbagliata', piano.map(m => m.id).join() === 'm1,m3');
-  ok('i versamenti senza categoria (come Anthropic e Cometa) la ricevono', piano.find(m => m.id === 'm3').cat === 'Fondi');
+  ok('i versamenti senza categoria la ricevono', piano.find(m => m.id === 'm3').cat === 'Fondi');
   ok('uno strumento senza tipologia non tocca i suoi versamenti', !piano.some(m => m.id === 'm4'));
   ok('importi e altri campi restano', piano[0].imp === 500 && piano[0].id === 'm1');
 
