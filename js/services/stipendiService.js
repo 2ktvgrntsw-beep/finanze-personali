@@ -208,9 +208,13 @@ export const serieNetto = () => stipendiOrdinati().slice().reverse().map(b => ({
 // (auto uso privato, mensa, ticket). Quelli sono spese, non minor stipendio.
 export const nettoGuadagnato = (b) => round2((b.netto || 0) + (b.addebiti_netti || 0));
 
-// la tredicesima a parte vale una mensilità sua; quella inclusa aggiunge 1 alla busta
+// La tredicesima a parte vale una mensilità, o la sua frazione se l'anno è stato
+// lavorato in parte (frazione_mensilita, dalle ore: 7/12 da fine maggio). Quella dentro
+// la busta del mese aggiunge 1, o la quota dei soli ratei (quota_tredicesima: 5/12 nella
+// busta di cessazione di maggio).
 export const mensilitaDi = (buste) => round2(
-  buste.reduce((t, b) => t + (eTredicesima(b) ? 1 : (b.frazione_mensilita || 1) + (b.tredicesima_inclusa ? 1 : 0)), 0));
+  buste.reduce((t, b) => t + (eTredicesima(b) ? (b.frazione_mensilita || 1)
+    : (b.frazione_mensilita || 1) + (b.quota_tredicesima ?? (b.tredicesima_inclusa ? 1 : 0))), 0));
 
 // Confronto DATORI: netto totale, mesi, netto medio, periodo. Ordinato per periodo.
 export const confrontoDatori = () => {
@@ -618,6 +622,8 @@ export const salvaStipendio = async (b) => {
     rimborso_730: round2(b.rimborso_730 || 0),
     rimborso_730_anno: b.rimborso_730_anno || null,
     tredicesima_inclusa: !tredicesima && !!b.tredicesima_inclusa,
+    // frazione di mensilità: mese parziale, o tredicesima parziale (dal PDF o dal record)
+    ...((b.frazione_mensilita ?? base.frazione_mensilita) ? { frazione_mensilita: b.frazione_mensilita ?? base.frazione_mensilita } : {}),
     cessazione: !!b.cessazione,
     manuale: true,   // inserita/modificata da te: il seed non la tocca
     voci_notevoli: b.voci_notevoli || base.voci_notevoli || [],

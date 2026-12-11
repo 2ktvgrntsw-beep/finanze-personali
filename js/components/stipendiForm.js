@@ -217,6 +217,7 @@ const _salva = async (root) => {
     ...facoltativi,
     tredicesima_inclusa: d.tredicesima_inclusa, cessazione: d.cessazione,
     tipo: d.tipo, idPrecedente: d.id || null,
+    frazione_mensilita: d.frazione_mensilita || null,
   }), 'Busta non salvata');
   if (!ok) return;
   toast(d.id ? 'Busta aggiornata' : 'Busta salvata');

@@ -260,8 +260,18 @@ export const parseBusta = (testo, totaliPos = null) => {
   const voce13 = /13\s*(?:\^|ma|a)?\s*mensilit|tredicesima|gratifica\s*natalizia/i.test(piatto);
   const aggiuntiva = new RegExp(`\\b(${MESI.join('|')})\\s+\\d{4}\\s+AGG\\b`, 'i').test(piatto);
   const ordinaria = /Retribuzione\s*Ordinaria/i.test(piatto);
-  if (voce13 && (aggiuntiva || !ordinaria)) r.tipo = 'tredicesima';
-  else if (voce13) r.tredicesima_inclusa = true;
+  if (voce13 && (aggiuntiva || !ordinaria)) {
+    r.tipo = 'tredicesima';
+    // Tredicesima PARZIALE (anno lavorato in parte): la voce riporta le ore maturate,
+    // "100,91666 ORE" su 173 di una mensilità piena = 7/12. Senza, la 13ª di chi
+    // arriva a maggio conterebbe come una mensilità intera e abbasserebbe la media.
+    const riga13 = righe.find(x => /13\s*(?:\^|ma|a)?\s*mensilit|tredicesima|gratifica\s*natalizia/i.test(x)) || '';
+    const ore = riga13.match(/(\d{1,3},\d+)\s+ORE/i);
+    if (ore) {
+      const fr = Math.round(numIt(ore[1]) / 173 * 1000) / 1000;
+      if (fr > 0 && fr < 0.995) r.frazione_mensilita = fr;
+    }
+  } else if (voce13) r.tredicesima_inclusa = true;
 
   // ── CONTROLLI DI PLAUSIBILITÀ: svuoto ciò che non regge, non lo aggiusto ──
   const fuori = (v, lo, hi) => v == null || v < lo || v > hi;
