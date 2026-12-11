@@ -49,8 +49,19 @@ export const anniDisponibili = () => {
 };
 
 // Buste di un anno, in ordine cronologico crescente (mese).
+// TREDICESIMA A PARTE (dalla 3.55). Quando il datore la paga con un cedolino suo
+// (Schneider: "Dicembre AGG."), è una busta a sé, accanto a quella del mese, con
+// tipo 'tredicesima' e un id suo (…-13): prima l'id anno-mese-datore era unico e una
+// delle due sovrascriveva l'altra, per questo nello storico erano state accorpate.
+// Le buste che la contengono dentro restano "tredicesima_inclusa".
+export const eTredicesima = (b) => !!b && b.tipo === 'tredicesima';
+export const idBusta = (anno, mese, datore, tipo = null) =>
+  `${anno}-${String(mese).padStart(2, '0')}-${datore}${tipo === 'tredicesima' ? '-13' : ''}`;
+export const etichettaBusta = (b) => (eTredicesima(b) ? 'Tredicesima' : MESI_ESTESI[b.mese - 1]) + ` ${b.anno}`;
+
 export const stipendiAnno = (anno) =>
-  state.stipendi.filter(s => String(s.anno) === String(anno)).sort((a, b) => a.mese - b.mese);
+  state.stipendi.filter(s => String(s.anno) === String(anno))
+    .sort((a, b) => (a.mese - b.mese) || (eTredicesima(a) - eTredicesima(b)));
 
 // NIENTE PIÙ ESCLUSIONI. Il lordo delle buste è già DEPURATO delle partite di giro
 // Zucchetti (Recupero Anticipo, Assenze Retribuite, Assenza assunti/dimessi), quindi
@@ -137,7 +148,7 @@ export const composizioneLordoAnnuale = () => {
 // Netto mese per mese di un anno, colorato per datore (barre del riepilogo anno).
 export const nettoMensile = (anno) => {
   return stipendiAnno(anno).map(b => ({
-    mese: b.mese, label: MESI3[b.mese - 1], netto: nettoGuadagnato(b), datore: b.datore,
+    mese: b.mese, label: eTredicesima(b) ? '13ª' : MESI3[b.mese - 1], netto: nettoGuadagnato(b), datore: b.datore,
     valori: { [b.datore]: nettoGuadagnato(b) }, tot: nettoGuadagnato(b),
   }));
 };
@@ -145,7 +156,7 @@ export const nettoMensile = (anno) => {
 // Scomposizione del lordo MESE PER MESE di un anno (stessa struttura della barra annuale).
 export const composizioneLordoMensile = (anno) => {
   return stipendiAnno(anno).map(b => ({
-    mese: b.mese, label: MESI3[b.mese - 1], ...composizioneDi([b]),
+    mese: b.mese, label: eTredicesima(b) ? '13ª' : MESI3[b.mese - 1], ...composizioneDi([b]),
   }));
 };
 
@@ -197,8 +208,9 @@ export const serieNetto = () => stipendiOrdinati().slice().reverse().map(b => ({
 // (auto uso privato, mensa, ticket). Quelli sono spese, non minor stipendio.
 export const nettoGuadagnato = (b) => round2((b.netto || 0) + (b.addebiti_netti || 0));
 
+// la tredicesima a parte vale una mensilità sua; quella inclusa aggiunge 1 alla busta
 export const mensilitaDi = (buste) => round2(
-  buste.reduce((t, b) => t + (b.frazione_mensilita || 1) + (b.tredicesima_inclusa ? 1 : 0), 0));
+  buste.reduce((t, b) => t + (eTredicesima(b) ? 1 : (b.frazione_mensilita || 1) + (b.tredicesima_inclusa ? 1 : 0)), 0));
 
 // Confronto DATORI: netto totale, mesi, netto medio, periodo. Ordinato per periodo.
 export const confrontoDatori = () => {
@@ -584,9 +596,12 @@ export const salvaStipendio = async (b) => {
   // annuale, fonte…) prima si perdevano al primo "Salva". Ora restano.
   const base = b.base ? { ...b.base } : {};
   delete base.manuale;
+  delete base.tipo;
+  const tredicesima = b.tipo === 'tredicesima';
   const rec = {
     ...base,
-    id: `${anno}-${String(mese).padStart(2, '0')}-${b.datore}`,
+    id: idBusta(anno, mese, b.datore, tredicesima ? 'tredicesima' : null),
+    ...(tredicesima ? { tipo: 'tredicesima' } : {}),
     periodoId: `${anno}-${String(mese).padStart(2, '0')}`,
     anno, mese, datore: b.datore,
     periodo: `${MESI_ESTESI[mese - 1]} ${anno}`,
@@ -602,7 +617,7 @@ export const salvaStipendio = async (b) => {
     // rimborso 730: credito accreditato in busta, tenuto fuori da netto e lordo
     rimborso_730: round2(b.rimborso_730 || 0),
     rimborso_730_anno: b.rimborso_730_anno || null,
-    tredicesima_inclusa: !!b.tredicesima_inclusa,
+    tredicesima_inclusa: !tredicesima && !!b.tredicesima_inclusa,
     cessazione: !!b.cessazione,
     manuale: true,   // inserita/modificata da te: il seed non la tocca
     voci_notevoli: b.voci_notevoli || base.voci_notevoli || [],
@@ -615,6 +630,10 @@ export const salvaStipendio = async (b) => {
   // "Altre (mensa, ticket, auto…)" nel dettaglio trattenute: se hai corretto gli
   // addebiti a mano, il vecchio valore del seed non vale più
   if (b.base && round2(b.base.addebiti_netti || 0) !== rec.addebiti_netti) delete rec.altre_trattenute;
+  // l'id dipende da anno, mese, datore e tipo: se modificando una busta ne cambi uno,
+  // quella col vecchio id va tolta, altrimenti resta come doppione (succedeva fino
+  // alla 3.54 cambiando il mese, e succederebbe segnando una busta come tredicesima)
+  if (b.idPrecedente && b.idPrecedente !== rec.id) await dbDelete('stipendi', b.idPrecedente);
   await dbAdd('stipendi', rec);
   await refreshAll();
   return rec;

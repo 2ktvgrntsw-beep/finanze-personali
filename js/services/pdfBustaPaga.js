@@ -95,6 +95,23 @@ const sommaPerEtichetta = (righe, regex) => {
   return trovate ? Math.round(tot * 100) / 100 : null;
 };
 
+// Come sommaPerEtichetta ma CON IL SEGNO dell'ultimo importo di ogni riga: i
+// conguagli Zucchetti si stampano negativi ("Contributo IVS agg. -8.388,00 CNG -83,88").
+// numIt toglie il segno (va bene per i totali), qui serve tenerlo.
+const sommaConSegno = (righe, regex) => {
+  let tot = 0, trovate = 0;
+  for (const r of righe) {
+    if (!regex.test(r)) continue;
+    const m = String(r).match(/-?\d{1,3}(?:\.\d{3})*,\d{2}/g);
+    if (!m) continue;
+    const ultimo = m[m.length - 1];
+    const v = numIt(ultimo);
+    if (v == null) continue;
+    tot += ultimo.startsWith('-') ? -v : v; trovate++;
+  }
+  return trovate ? Math.round(tot * 100) / 100 : null;
+};
+
 const primoPerEtichetta = (righe, regex) => {
   for (const r of righe) if (regex.test(r)) { const v = ultimoImporto(r); if (v != null) return v; }
   return null;
@@ -135,7 +152,9 @@ export const parseBusta = (testo, totaliPos = null) => {
   }
 
   // datore (dalla ragione sociale in testa al cedolino)
-  if (/SCHNEIDER/i.test(piatto)) r.datore = 'Schneider Electric';
+  // il nome deve essere quello dell'elenco DATORI dell'app: fino alla 3.54 era
+  // 'Schneider Electric', il form non lo riconosceva e il datore andava scelto a mano
+  if (/SCHNEIDER/i.test(piatto)) r.datore = 'Schneider';
   else if (/BONFIGLIOLI/i.test(piatto)) r.datore = 'Bonfiglioli';
   else if (/SASIB|COESIA/i.test(piatto)) r.datore = 'SASIB';
   else if (/MARPOSS/i.test(piatto)) r.datore = 'Marposs';
@@ -190,12 +209,19 @@ export const parseBusta = (testo, totaliPos = null) => {
 
   // fisco e contributi
   const ivs = primoPerEtichetta(righe, /Contributo\s*IVS(?!\s*agg)/i);
-  const ivsAgg = primoPerEtichetta(righe, /Contributo\s*IVS\s*agg/i);
+  // IVS aggiuntivo: TUTTE le righe, col segno. Fino alla 3.54 si prendeva solo la
+  // prima e senza segno: a dicembre 2025 il conguaglio -83,88 diventava +83,88 e la
+  // riga +77,94 spariva (INPS letto 472,59 invece di 382,77).
+  const ivsAgg = sommaConSegno(righe, /Contributo\s*IVS\s*agg/i);
   const cigs = primoPerEtichetta(righe, /Contributo\s*CIGS/i);
   if (ivs != null || cigs != null) {
     r.contributi_inps = Math.round(((ivs || 0) + (ivsAgg || 0) + (cigs || 0)) * 100) / 100;
   }
-  r.irpef_netta = primoPerEtichetta(righe, /Ritenute\s*IRPEF/i);
+  // IRPEF trattenuta = ritenute del mese + l'eventuale conguaglio ("F09100 IRPEF netta
+  // Cong. 13,44"), che fino alla 3.54 si perdeva.
+  const ritenute = primoPerEtichetta(righe, /Ritenute\s*IRPEF/i);
+  const congIrpef = sommaConSegno(righe, /IRPEF\s*netta\s*Cong/i);
+  r.irpef_netta = ritenute != null ? Math.round((ritenute + (congIrpef || 0)) * 100) / 100 : null;
 
   // IMPONIBILI E IMPOSTA del mese. Sul cedolino Zucchetti stanno fra le voci fiscali:
   //   "Z00000 Contributo IVS 4.179,00 % 9,19000 384,05"  → la BASE (primo importo) è
@@ -225,7 +251,17 @@ export const parseBusta = (testo, totaliPos = null) => {
   if (/Data\s*Cessazione\s*\d{2}-\d{2}-\d{4}/i.test(piatto) || /Liquidazione\s*T\.?F\.?R/i.test(piatto)) {
     r.cessazione = true;
   }
-  if (/tredicesima|13\^?\s*mensilit/i.test(piatto)) r.tredicesima_inclusa = true;
+  // TREDICESIMA. Due casi diversi:
+  //  · cedolino A PARTE (Schneider): periodo "Dicembre 2025 AGG." (aggiuntivo) e voce
+  //    "Z50000 13ma Mensilita'" al posto della Retribuzione Ordinaria → tipo
+  //    'tredicesima', si salva come busta separata accanto a quella del mese;
+  //  · 13ª dentro la busta del mese (Bonfiglioli, Marposs) → tredicesima_inclusa.
+  // Fino alla 3.54 la regex cercava "13 mensilità" e non riconosceva "13ma Mensilita'".
+  const voce13 = /13\s*(?:\^|ma|a)?\s*mensilit|tredicesima|gratifica\s*natalizia/i.test(piatto);
+  const aggiuntiva = new RegExp(`\\b(${MESI.join('|')})\\s+\\d{4}\\s+AGG\\b`, 'i').test(piatto);
+  const ordinaria = /Retribuzione\s*Ordinaria/i.test(piatto);
+  if (voce13 && (aggiuntiva || !ordinaria)) r.tipo = 'tredicesima';
+  else if (voce13) r.tredicesima_inclusa = true;
 
   // ── CONTROLLI DI PLAUSIBILITÀ: svuoto ciò che non regge, non lo aggiusto ──
   const fuori = (v, lo, hi) => v == null || v < lo || v > hi;
