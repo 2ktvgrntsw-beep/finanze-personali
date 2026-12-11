@@ -9,7 +9,7 @@ import { navigate } from '../core/router.js';
 import { safeWrite } from '../core/db.js';
 import { conferma } from './shared.js';
 import { estraiBustaDaPDF } from '../services/pdfBustaPaga.js';
-import { salvaStipendio, eliminaStipendio, DATORI, MESI_ESTESI, CAMPI_FISCALI_FACOLTATIVI } from '../services/stipendiService.js';
+import { salvaStipendio, eliminaStipendio, DATORI, MESI_ESTESI, CAMPI_FISCALI_FACOLTATIVI, eTredicesima } from '../services/stipendiService.js';
 
 let d = null;
 let _base = null;   // la busta com'era prima della modifica: i campi che il form non mostra restano
@@ -24,6 +24,7 @@ const bozza = () => {
     imponibile_inps: '', imponibile_irpef: '', irpef_lorda: '', detrazioni: '',
     premi_detassati: '', imposta_sostitutiva: '',
     addebiti_netti: '', rimborso_730: '', partite_di_giro: 0, tredicesima_inclusa: false, cessazione: false,
+    tipo: null,   // 'tredicesima' = cedolino della 13ª a parte (dalla 3.55)
   };
 };
 
@@ -115,8 +116,10 @@ const _render = (root) => {
     </div>
 
     <div class="card bp-card">
-      <label class="bp-campo"><span class="bp-lbl">Include la tredicesima</span>
-        <input type="checkbox" id="f-13" ${d.tredicesima_inclusa ? 'checked' : ''}></label>
+      <label class="bp-campo"><span class="bp-lbl">È la tredicesima<small>cedolino a parte: si salva accanto alla busta del mese</small></span>
+        <input type="checkbox" id="f-13sep" ${d.tipo === 'tredicesima' ? 'checked' : ''}></label>
+      ${d.tipo === 'tredicesima' ? '' : `<label class="bp-campo"><span class="bp-lbl">Include la tredicesima<small>13ª pagata dentro la busta del mese</small></span>
+        <input type="checkbox" id="f-13" ${d.tredicesima_inclusa ? 'checked' : ''}></label>`}
       <label class="bp-campo"><span class="bp-lbl">Busta di fine rapporto</span>
         <input type="checkbox" id="f-cess" ${d.cessazione ? 'checked' : ''}></label>
     </div>
@@ -132,7 +135,13 @@ const _render = (root) => {
   root.querySelector('#f-mese').addEventListener('change', e => { d.mese = +e.target.value; });
   root.querySelector('#f-anno').addEventListener('change', e => { d.anno = +e.target.value; });
   root.querySelector('#f-datore').addEventListener('change', e => { d.datore = e.target.value; });
-  root.querySelector('#f-13').addEventListener('change', e => { d.tredicesima_inclusa = e.target.checked; });
+  const f13 = root.querySelector('#f-13');
+  if (f13) f13.addEventListener('change', e => { d.tredicesima_inclusa = e.target.checked; });
+  root.querySelector('#f-13sep').addEventListener('change', e => {
+    d.tipo = e.target.checked ? 'tredicesima' : null;
+    if (d.tipo) d.tredicesima_inclusa = false;
+    _render(root);
+  });
   root.querySelector('#f-cess').addEventListener('change', e => { d.cessazione = e.target.checked; });
 
   const file = root.querySelector('#pdf-file');
@@ -167,11 +176,13 @@ const _importa = async (root, file) => {
       if (k === 'datore') { if (DATORI.some(x => x.nome === v)) { d.datore = v; letti.push('datore'); } continue; }
       if (k === 'lordo') continue;                        // il lordo si ricava da netto+trattenute
       if (typeof v === 'boolean') { d[k] = v; continue; }
+      if (k === 'tipo') { d.tipo = v; continue; }
       d[k] = v; _daPdf.add(k); letti.push(k.replace(/_/g, ' '));
     }
     _render(root);
     const e2 = root.querySelector('#pdf-esito');
-    e2.innerHTML = `Letti dal PDF: <b>${letti.length} campi</b> (${escapeHtml(letti.slice(0, 6).join(', '))}${letti.length > 6 ? '…' : ''}).
+    e2.innerHTML = (d.tipo === 'tredicesima' ? `<b>È la busta della tredicesima</b>: la salvo a parte, accanto a quella di ${MESI_ESTESI[d.mese - 1].toLowerCase()}.<br>` : '')
+      + `Letti dal PDF: <b>${letti.length} campi</b> (${escapeHtml(letti.slice(0, 6).join(', '))}${letti.length > 6 ? '…' : ''}).
       I campi letti sono evidenziati: controllali prima di salvare. Quello che non ho letto con certezza è rimasto vuoto e puoi scriverlo tu.`;
     toast('PDF letto');
   } catch (err) {
@@ -182,10 +193,11 @@ const _importa = async (root, file) => {
 const _salva = async (root) => {
   if (!d.datore) { toast('Scegli il datore'); return; }
   if (_n(d.netto) <= 0) { toast('Inserisci il netto della busta'); return; }
+  // stesso mese, stesso datore E stesso tipo: la tredicesima non è un doppione di dicembre
   const doppione = state.stipendi.find(s =>
-    s.anno === +d.anno && s.mese === +d.mese && s.datore === d.datore && s.id !== d.id);
+    s.anno === +d.anno && s.mese === +d.mese && s.datore === d.datore && eTredicesima(s) === (d.tipo === 'tredicesima') && s.id !== d.id);
   if (doppione && !(await conferma(
-    `Esiste già una busta di ${MESI_ESTESI[d.mese - 1]} ${d.anno} per ${d.datore}. Vuoi sostituirla?`,
+    `Esiste già ${d.tipo === 'tredicesima' ? 'la tredicesima' : 'una busta'} di ${MESI_ESTESI[d.mese - 1]} ${d.anno} per ${d.datore}. Vuoi sostituirla?`,
     { ok: 'Sostituisci' }))) return;
 
   const facoltativi = {};
@@ -204,6 +216,7 @@ const _salva = async (root) => {
     premi_detassati: _n(d.premi_detassati),
     ...facoltativi,
     tredicesima_inclusa: d.tredicesima_inclusa, cessazione: d.cessazione,
+    tipo: d.tipo, idPrecedente: d.id || null,
   }), 'Busta non salvata');
   if (!ok) return;
   toast(d.id ? 'Busta aggiornata' : 'Busta salvata');

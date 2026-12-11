@@ -583,6 +583,38 @@ try {
     ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
   }
 
+  console.log('\nstipendi: la tredicesima e\' una busta a parte');
+  {
+    errori.length = 0;
+    await page.goto(BASE + '#/stipendi-storico');
+    await page.waitForSelector('#app-root .eboll-nm');
+    ok('nello storico la tredicesima 2025 e\' una busta sua', await page.evaluate(() => [...document.querySelectorAll('.eboll-nm')].some(e => e.innerText.trim() === 'Tredicesima 2025')));
+
+    // dal modulo: prima la tredicesima di dicembre 2026, poi la busta di dicembre
+    const salva = async ({ tredicesima, netto }) => {
+      await page.goto(BASE + '#/stipendio-nuovo');
+      await page.waitForSelector('#f-13sep');
+      await page.selectOption('#f-mese', '12');
+      await page.selectOption('#f-anno', '2026');
+      await page.selectOption('#f-datore', 'Schneider');
+      if (tredicesima) { await page.check('#f-13sep'); await page.waitForFunction(() => !document.querySelector('#f-13')); }
+      await page.fill('[data-k="netto"]', netto);
+      await page.fill('[data-k="trattenute"]', '1000');
+      await page.click('#f-salva');
+      // attenzione: anche '#/stipendio-nuovo' comincia con '#/stipendi'
+      await page.waitForFunction(() => !location.hash.startsWith('#/stipendio-nuovo'));
+    };
+    await salva({ tredicesima: true, netto: '2000' });
+    await salva({ tredicesima: false, netto: '2500' });
+    const dic = await page.evaluate(async () => {
+      const { dbAll } = await import('./js/core/db.js');
+      return (await dbAll('stipendi')).filter(b => b.anno === 2026 && b.mese === 12).map(b => ({ id: b.id, tipo: b.tipo || null, netto: b.netto }));
+    });
+    ok('dicembre e tredicesima convivono, nessuna sovrascrive l\'altra', dic.length === 2 && dic.some(b => b.id === '2026-12-Schneider-13' && b.tipo === 'tredicesima' && b.netto === 2000) && dic.some(b => b.id === '2026-12-Schneider' && b.netto === 2500), JSON.stringify(dic));
+    ok('nessuna domanda "esiste gia\'" fra le due', !(await page.$('#cf-si')));
+    ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
+  }
+
   console.log('\nfunziona offline');
   {
     await page.goto(BASE + '#/spese');

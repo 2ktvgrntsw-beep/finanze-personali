@@ -217,5 +217,10 @@ suite Playwright.
   dal primo avvio anche quando il ripristino riporta dati vecchi: è successo con le
   tipologie degli strumenti (3.51), trovato solo provando con un backup vero.
 - **Scaglioni IRPEF storici:** ogni anno usa i suoi (`scaglioniDi(anno)`).
+- **Buste paga: una per (anno, mese, datore, tipo).** La tredicesima pagata con un
+  cedolino a parte ("Dicembre AGG.") è una busta sua: `tipo: 'tredicesima'`, id
+  `…-13` (`idBusta`, `eTredicesima` in `stipendiService.js`), vale una mensilità. Quella
+  pagata dentro la busta del mese resta `tredicesima_inclusa`. Il lettore PDF legge gli
+  importi senza segno (`numIt`): i conguagli negativi vanno letti con `sommaConSegno`.
 - **Cache del service worker:** cache-first sugli asset locali; senza bump di
   `CACHE_VERSION` nessuna modifica arriva sul telefono.

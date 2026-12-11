@@ -890,6 +890,65 @@ console.log('\nconti: si scrive il valore di oggi');
   state.conti = []; state.movimenti = [];
 }
 
+console.log('\ntredicesima in busta separata e lettore PDF (3.55)');
+{
+  const { parseBusta } = await import('../js/services/pdfBustaPaga.js');
+  const S = await import('../js/services/stipendiService.js');
+  const { pianoSeed } = await import('../js/core/seedStipendi.js');
+  // struttura vera dei cedolini Zucchetti, importi inventati
+  const tredicesima = parseBusta([
+    'SCHNEIDER ELECTRIC S.P.A.', 'Dicembre 2026 AGG.',
+    "* * Z50000 13ma Mensilita' 20,00000 173,00000 ORE 3.460,00",
+    '* Z00000 Contributo IVS 3.460,00 % 9,19000 317,97',
+    'F03020 Ritenute IRPEF 1.000,00',
+  ].join('\n'));
+  ok('cedolino "AGG." con la 13ma Mensilita\' = tredicesima a parte', tredicesima.tipo === 'tredicesima' && !tredicesima.tredicesima_inclusa);
+  ok('il datore e\' quello dell\'elenco dell\'app (Schneider)', tredicesima.datore === 'Schneider');
+  const dicembre = parseBusta([
+    'SCHNEIDER ELECTRIC S.P.A.', 'Dicembre 2026', 'Variabili di 11/2026',
+    '* * Z00020 Retribuzione Ordinaria MP 20,00000 173,00000 ORE 3.460,00',
+    '* Z00000 Contributo IVS 3.500,00 % 9,19000 321,65',
+    '* Z00010 Contributo IVS agg. -8.000,00 CNG -80,00',
+    '* Z00010 Contributo IVS agg. 7.500,00 % 1,00000 75,00',
+    '* Z00071 Contributo CIGS 3.500,00 % 0,30000 10,50',
+    'F03020 Ritenute IRPEF 700,00',
+    'F09100 IRPEF netta Cong. 12,34',
+  ].join('\n'));
+  ok('la busta del mese non e\' presa per tredicesima', !dicembre.tipo && !dicembre.tredicesima_inclusa);
+  // regressione: il conguaglio negativo diventava positivo e la seconda riga si perdeva
+  ok('contributi INPS col conguaglio negativo: 321,65 - 80 + 75 + 10,50', dicembre.contributi_inps === 327.15, `${dicembre.contributi_inps}`);
+  ok('IRPEF trattenuta comprende il conguaglio', dicembre.irpef_netta === 712.34, `${dicembre.irpef_netta}`);
+  const inclusa = parseBusta([
+    'BONFIGLIOLI', 'Dicembre 2023',
+    '* * Z00020 Retribuzione Ordinaria 3.000,00',
+    "* * Z50000 13ma Mensilita' 3.000,00",
+  ].join('\n'));
+  ok('13ª pagata dentro la busta del mese = "inclusa"', inclusa.tredicesima_inclusa === true && !inclusa.tipo);
+
+  ok('la tredicesima ha un id suo, accanto al mese', S.idBusta(2026, 12, 'Schneider', 'tredicesima') === '2026-12-Schneider-13' && S.idBusta(2026, 12, 'Schneider') === '2026-12-Schneider');
+  const anno = Array.from({ length: 12 }, (_, i) => ({ anno: 2026, mese: i + 1, datore: 'Schneider' }));
+  ok('anno pieno con la tredicesima a parte = 13 mensilita\'', S.mensilitaDi([...anno, { anno: 2026, mese: 12, tipo: 'tredicesima' }]) === 13);
+  ok('...come con la tredicesima inclusa', S.mensilitaDi(anno.map(b => b.mese === 12 ? { ...b, tredicesima_inclusa: true } : b)) === 13);
+  ok('etichetta della busta', S.etichettaBusta({ anno: 2026, mese: 12, tipo: 'tredicesima' }) === 'Tredicesima 2026' && S.etichettaBusta({ anno: 2026, mese: 12 }) === 'Dicembre 2026');
+  state.stipendi = [{ id: '2026-12-Schneider-13', anno: 2026, mese: 12, tipo: 'tredicesima' }, { id: '2026-12-Schneider', anno: 2026, mese: 12 }, { id: '2026-11-Schneider', anno: 2026, mese: 11 }];
+  ok('nell\'anno la tredicesima viene dopo dicembre', S.stipendiAnno(2026).map(b => b.id).join() === '2026-11-Schneider,2026-12-Schneider,2026-12-Schneider-13');
+  ok('nel grafico mese per mese ha l\'etichetta 13ª', S.nettoMensile(2026).map(x => x.label).join() === 'Nov,Dic,13ª');
+  state.stipendi = [];
+
+  // storico 2025: dicembre e tredicesima separati, la somma e' la busta accorpata di prima
+  const { STIPENDI_SEED } = await import('../js/core/stipendiSeedData.js');
+  const dic25 = STIPENDI_SEED.filter(b => b.anno === 2025 && b.mese === 12 && b.datore === 'Schneider');
+  ok('storico: dicembre 2025 e la sua tredicesima sono due buste', dic25.length === 2 && dic25.some(S.eTredicesima));
+  ok('...la cui somma e\' la busta accorpata di prima', Math.round(dic25.reduce((s, b) => s + b.netto, 0) * 100) / 100 === 4767.87);
+  ok('...ognuna con lordo = netto + trattenute', dic25.every(b => Math.abs(b.netto + b.trattenute - b.lordo) < 0.01));
+
+  // protezione: busta del mese corretta a mano che contiene ancora la 13ª
+  const seed = [{ id: '2025-12-X', anno: 2025, mese: 12, datore: 'X', netto: 1 }, { id: '2025-12-X-13', anno: 2025, mese: 12, datore: 'X', netto: 1, tipo: 'tredicesima' }];
+  const p = pianoSeed([{ id: '2025-12-X', anno: 2025, mese: 12, datore: 'X', netto: 2, manuale: true, tredicesima_inclusa: true }], seed);
+  ok('busta corretta a mano con la 13ª dentro: la 13ª separata non si aggiunge', !p.daSeminare.some(b => b.id === '2025-12-X-13'));
+  ok('senza correzione a mano invece si aggiunge', pianoSeed([], seed).daSeminare.length === 2);
+}
+
 console.log('\nnessun file orfano');
 {
   // Ogni modulo in js/ deve essere raggiungibile da app.js seguendo gli import.

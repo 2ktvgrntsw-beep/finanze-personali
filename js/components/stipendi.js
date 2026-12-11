@@ -21,7 +21,12 @@ import {
   dettaglioFondoAnnuale, dettaglioFondoPerDatore,
   dettaglioTrattenute, SEG_LORDO, nettoGuadagnato, plafondFondo,
   mese3, MESI3,
+  eTredicesima, etichettaBusta,
 } from '../services/stipendiService.js';
+
+// etichetta "13ª": la busta della tredicesima a parte, o una busta che la contiene
+const _badge13 = (b) => eTredicesima(b) ? '<span class="ebadge">13ª</span>'
+  : b.tredicesima_inclusa ? '<span class="ebadge">13ª inclusa</span>' : '';
 
 const BUSTA = '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 9h16M8 13h5"/></svg>';
 
@@ -62,8 +67,8 @@ export const renderStipendi = async (root) => {
     <!-- HERO ultima busta -->
     <div class="net-card energia-hero" style="border-top:3px solid ${colU}">
       <div class="net-row">
-        <div class="ehero-forn"><span class="stip-dot" style="background:${colU}"></span> Ultima busta · <b>${escapeHtml(u.datore)}</b><br><span class="meta">${escapeHtml(u.periodo)}</span></div>
-        ${u.tredicesima_inclusa ? `<span class="ebadge">13ª inclusa</span>` : ''}
+        <div class="ehero-forn"><span class="stip-dot" style="background:${colU}"></span> Ultima busta · <b>${escapeHtml(u.datore)}</b><br><span class="meta">${escapeHtml(etichettaBusta(u))}</span></div>
+        ${_badge13(u)}
       </div>
       <div class="ehero-imp num">${fmtEUR(nettoGuadagnato(u))}</div>
       <div class="ehero-meta">
@@ -413,7 +418,7 @@ export const renderStipendioDettaglio = async (root, params) => {
   const b = stipendioById(params.id);
   if (!b) { root.innerHTML = '<div class="empty" style="padding:40px 0">Busta non trovata.</div>'; return; }
   const col = coloreDatore(b.datore);
-  document.getElementById('view-title').textContent = b.periodo;
+  document.getElementById('view-title').textContent = etichettaBusta(b);
 
   const cometa = b.cometa_dipendente || 0;
   const fisco = Math.max(0, (b.trattenute || 0) - cometa - (b.addebiti_netti || 0));
@@ -446,8 +451,8 @@ export const renderStipendioDettaglio = async (root, params) => {
   root.innerHTML = `
     <div class="net-card" style="border-top:3px solid ${col}">
       <div class="net-row">
-        <div><span class="stip-dot" style="background:${col}"></span> <b>${escapeHtml(b.datore)}</b> · <span class="meta">${escapeHtml(b.periodo)}</span></div>
-        ${b.tredicesima_inclusa ? `<span class="ebadge">13ª inclusa</span>` : ''}
+        <div><span class="stip-dot" style="background:${col}"></span> <b>${escapeHtml(b.datore)}</b> · <span class="meta">${escapeHtml(etichettaBusta(b))}</span></div>
+        ${_badge13(b)}
       </div>
       <div class="ehero-imp num" style="margin-top:6px">${fmtEUR(nettoGuadagnato(b))}</div>
       <div class="meta" style="margin-top:2px">netto guadagnato${b.addebiti_netti ? ` · ${fmtEUR(b.addebiti_netti)} di addebiti in busta` : ''}</div>
@@ -533,8 +538,8 @@ const _rigaStipendioHTML = (b) => {
   return `<div class="eboll" data-stip="${escapeHtml(b.id)}">
     <div class="eboll-ic" style="color:${col}">${BUSTA}</div>
     <div class="eboll-body">
-      <div class="eboll-r1"><span class="eboll-nm">${escapeHtml(b.periodo)}</span><span class="eboll-imp num">${fmtEUR(nettoGuadagnato(b))}</span></div>
-      <div class="eboll-r2"><span class="eboll-sub"><span class="stip-dot" style="background:${col}"></span> ${escapeHtml(b.datore)}${b.tredicesima_inclusa ? ' · 13ª' : ''}</span><span class="eboll-kwh num">lordo ${fmtEUR(b.lordo)}</span></div>
+      <div class="eboll-r1"><span class="eboll-nm">${escapeHtml(etichettaBusta(b))}</span><span class="eboll-imp num">${fmtEUR(nettoGuadagnato(b))}</span></div>
+      <div class="eboll-r2"><span class="eboll-sub"><span class="stip-dot" style="background:${col}"></span> ${escapeHtml(b.datore)}${eTredicesima(b) ? ' · 13ª' : b.tredicesima_inclusa ? ' · 13ª inclusa' : ''}</span><span class="eboll-kwh num">lordo ${fmtEUR(b.lordo)}</span></div>
     </div>
     <div class="eboll-chev">›</div>
   </div>`;

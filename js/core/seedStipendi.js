@@ -39,7 +39,12 @@ export const improntaDi = (buste) => {
 export const pianoSeed = (presenti, seed) => {
   // le buste corrette a mano non si toccano: né si riscrivono, né entrano nei confronti
   const manuali = new Set(presenti.filter(b => b.manuale).map(b => b.id));
-  const daSeminare = seed.filter(b => !manuali.has(b.id));
+  // Tredicesima a parte nel seed (dalla 3.55) ma busta del mese corretta a mano che la
+  // contiene ancora: la 13ª separata non si aggiunge, sarebbe contata due volte.
+  const periodo = (b) => `${b.anno}-${b.mese}-${b.datore}`;
+  const conTredicesimaManuale = new Set(presenti.filter(b => b.manuale && b.tredicesima_inclusa).map(periodo));
+  const daSeminare = seed.filter(b => !manuali.has(b.id)
+    && !(b.tipo === 'tredicesima' && conTredicesimaManuale.has(periodo(b))));
   const attesa = improntaDi(daSeminare);
 
   const idSeed = new Set(daSeminare.map(b => b.id));
