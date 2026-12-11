@@ -616,6 +616,40 @@ try {
     ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
   }
 
+  console.log('\ncerca: i filtri per categoria funzionano');
+  {
+    errori.length = 0;
+    await page.goto(BASE + '#/ricerca');
+    await page.waitForSelector('#toggle-filtri');
+    await page.click('#toggle-filtri');
+    const macro = await page.$$eval('#f-macro option', o => o.map(x => x.value).filter(Boolean));
+    const scelta = macro.includes('Casa') ? 'Casa' : macro[0];
+    await page.selectOption('#f-macro', scelta);
+    await page.waitForFunction(() => !document.querySelector('#f-cat').disabled, null, { timeout: 3000 }).catch(() => {});
+    const leggi = () => page.evaluate(() => ({
+      aperto: getComputedStyle(document.querySelector('#pannello-filtri')).display !== 'none',
+      macro: document.querySelector('#f-macro').value,
+      cat: document.querySelector('#f-cat').value,
+      categorie: [...document.querySelectorAll('#f-cat option')].map(o => o.value).filter(Boolean),
+      btn: document.querySelector('#toggle-filtri').textContent.trim(),
+      righe: [...document.querySelectorAll('#ris [data-mov] .cls')].map(e => e.textContent),
+    }));
+    const dopoMacro = await leggi();
+    ok('scelta la macro il pannello resta aperto e la tiene', dopoMacro.aperto && dopoMacro.macro === scelta && dopoMacro.btn === 'Filtri · 1', JSON.stringify({ ...dopoMacro, righe: dopoMacro.righe.length }));
+    ok('...e mostra solo i movimenti di quella macro', dopoMacro.righe.length > 0 && dopoMacro.righe.every(c => c.startsWith(scelta)), String(dopoMacro.righe.length));
+    if (dopoMacro.categorie.length) {
+      await page.selectOption('#f-cat', dopoMacro.categorie[0]);
+      await page.waitForFunction(() => !document.querySelector('#f-sub').disabled, null, { timeout: 3000 }).catch(() => {});
+      const dopoCat = await leggi();
+      ok('scelta la categoria il pannello resta aperto e la tiene', dopoCat.aperto && dopoCat.cat === dopoMacro.categorie[0] && dopoCat.btn === 'Filtri · 2', JSON.stringify({ ...dopoCat, righe: dopoCat.righe.length }));
+      ok('...e mostra solo quella categoria', dopoCat.righe.length > 0 && dopoCat.righe.every(c => c.startsWith(scelta + ' › ' + dopoMacro.categorie[0])), String(dopoCat.righe.length));
+    }
+    await page.click('#f-reset');
+    const dopoReset = await leggi();
+    ok('Azzera filtri svuota i filtri ma lascia il pannello aperto', dopoReset.aperto && dopoReset.btn === 'Filtri' && dopoReset.macro === '', JSON.stringify({ ...dopoReset, righe: dopoReset.righe.length }));
+    ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
+  }
+
   console.log('\nfunziona offline');
   {
     await page.goto(BASE + '#/spese');

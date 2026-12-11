@@ -223,17 +223,21 @@ export const renderRicerca = async (root, params = {}) => {
     const el = root.querySelector(sel);
     if (el) el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => { _filtri[campo] = el.value; esegui(); });
   };
+  // ridisegno DALL'INTERNO della pagina (menu a cascata, Azzera filtri): NON è un
+  // nuovo ingresso, quindi filtri, query e pannello aperto restano come sono.
+  // Senza _preserva il render senza parametri li azzerava e chiudeva il pannello.
+  const ridisegna = () => { _preserva = true; renderRicerca(root); };
   // macro: cambia -> azzera cat/sub e ri-renderizza (per popolare i menu a cascata)
   const elMacro = root.querySelector('#f-macro');
   if (elMacro) elMacro.addEventListener('change', () => {
     _filtri.macro = elMacro.value; _filtri.cat = ''; _filtri.sub = '';
-    renderRicerca(root);
+    ridisegna();
   });
   // cat: cambia -> azzera sub e ri-renderizza
   const elCat = root.querySelector('#f-cat');
   if (elCat) elCat.addEventListener('change', () => {
     _filtri.cat = elCat.value; _filtri.sub = '';
-    renderRicerca(root);
+    ridisegna();
   });
   bindFiltro('#f-sub', 'sub'); bindFiltro('#f-conto', 'conto');
   bindFiltro('#f-da', 'da'); bindFiltro('#f-a', 'a');
@@ -252,7 +256,7 @@ export const renderRicerca = async (root, params = {}) => {
   bindFiltro('#f-min', 'min'); bindFiltro('#f-max', 'max');
   root.querySelector('#f-reset').addEventListener('click', () => {
     _filtri = { tipo: '', macro: '', cat: '', sub: '', conto: '', da: '', a: '', min: '', max: '' };
-    renderRicerca(root);
+    ridisegna();
   });
 
   esegui();
