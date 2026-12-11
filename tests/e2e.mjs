@@ -588,7 +588,8 @@ try {
     errori.length = 0;
     await page.goto(BASE + '#/stipendi-storico');
     await page.waitForSelector('#app-root .eboll-nm');
-    ok('nello storico la tredicesima 2025 e\' una busta sua', await page.evaluate(() => [...document.querySelectorAll('.eboll-nm')].some(e => e.innerText.trim() === 'Tredicesima 2025')));
+    const nomi = await page.evaluate(() => [...document.querySelectorAll('.eboll-nm')].map(e => e.innerText.trim()));
+    ok('nello storico le tredicesime 2022-2025 sono buste loro', ['2022', '2023', '2024', '2025'].every(a => nomi.includes('Tredicesima ' + a)), nomi.filter(n => /Tredicesima/.test(n)).join(', '));
 
     // dal modulo: prima la tredicesima di dicembre 2026, poi la busta di dicembre
     const salva = async ({ tredicesima, netto }) => {

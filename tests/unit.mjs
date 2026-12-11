@@ -949,6 +949,35 @@ console.log('\ntredicesima in busta separata e lettore PDF (3.55)');
   ok('senza correzione a mano invece si aggiunge', pianoSeed([], seed).daSeminare.length === 2);
 }
 
+console.log('\ntredicesime 2022-2024 separate, tredicesime parziali e ratei (3.56)');
+{
+  const { parseBusta } = await import('../js/services/pdfBustaPaga.js');
+  const S = await import('../js/services/stipendiService.js');
+  const { STIPENDI_SEED } = await import('../js/core/stipendiSeedData.js');
+  // struttura vera, importi inventati: 13ª parziale (assunzione a fine maggio = 7/12)
+  const parz = parseBusta(['Dicembre 2026 AGG.', "* * Z50000 13ma Mensilita' 20,00000 100,91666 ORE 2.018,33"].join('\n'));
+  ok('tredicesima parziale: frazione dalle ore (100,92 su 173 = 7/12)', parz.tipo === 'tredicesima' && parz.frazione_mensilita === 0.583, `${parz.frazione_mensilita}`);
+  const piena = parseBusta(['Dicembre 2026 AGG.', '* * 000250 GRATIFICA NATALIZIA 20,00000 173,00000 ORE 3.460,00'].join('\n'));
+  ok('tredicesima piena (anche come "GRATIFICA NATALIZIA"): nessuna frazione', piena.tipo === 'tredicesima' && piena.frazione_mensilita == null);
+  ok('mensilita\': tredicesima parziale = la sua frazione', S.mensilitaDi([{ tipo: 'tredicesima', frazione_mensilita: 0.583 }]) === 0.58);
+  ok('mensilita\': ratei di tredicesima nella busta di cessazione = la loro quota', S.mensilitaDi([{ frazione_mensilita: 0.613, tredicesima_inclusa: true, quota_tredicesima: 0.417 }]) === 1.03);
+
+  // storico: dicembre e tredicesima separati; la somma e' la busta accorpata di prima
+  const accorpate = { 2022: ['Bonfiglioli', 4033.58], 2023: ['Bonfiglioli', 3972.87], 2024: ['Schneider', 3499.8] };
+  for (const [anno, [datore, netto]] of Object.entries(accorpate)) {
+    const dic = STIPENDI_SEED.filter(b => b.anno === +anno && b.mese === 12 && b.datore === datore);
+    ok(`storico ${anno}: dicembre e tredicesima separati, somma uguale a prima`,
+      dic.length === 2 && dic.some(S.eTredicesima) && Math.round(dic.reduce((s, b) => s + b.netto, 0) * 100) / 100 === netto && dic.every(b => Math.abs(b.netto + b.trattenute - b.lordo) < 0.01));
+  }
+  const t24 = STIPENDI_SEED.find(b => b.id === '2024-12-Schneider-13');
+  ok('la tredicesima Schneider 2024 vale 7/12', t24 && t24.frazione_mensilita === 0.583);
+  const mag24 = STIPENDI_SEED.find(b => b.id === '2024-05-Bonfiglioli');
+  ok('maggio 2024 Bonfiglioli: ratei di tredicesima (5/12)', mag24.tredicesima_inclusa === true && mag24.quota_tredicesima === 0.417);
+  state.stipendi = STIPENDI_SEED;
+  for (const anno of ['2023', '2024', '2025']) ok(`${anno}: 13 mensilita\'`, S.mensilitaDi(S.stipendiAnno(anno)) === 13, `${S.mensilitaDi(S.stipendiAnno(anno))}`);
+  state.stipendi = [];
+}
+
 console.log('\nnessun file orfano');
 {
   // Ogni modulo in js/ deve essere raggiungibile da app.js seguendo gli import.

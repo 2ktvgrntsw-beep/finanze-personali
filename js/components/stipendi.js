@@ -26,7 +26,7 @@ import {
 
 // etichetta "13ª": la busta della tredicesima a parte, o una busta che la contiene
 const _badge13 = (b) => eTredicesima(b) ? '<span class="ebadge">13ª</span>'
-  : b.tredicesima_inclusa ? '<span class="ebadge">13ª inclusa</span>' : '';
+  : b.tredicesima_inclusa ? `<span class="ebadge">${b.quota_tredicesima != null && b.quota_tredicesima < 1 ? '13ª (ratei)' : '13ª inclusa'}</span>` : '';
 
 const BUSTA = '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 9h16M8 13h5"/></svg>';
 

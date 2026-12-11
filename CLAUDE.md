@@ -220,7 +220,9 @@ suite Playwright.
 - **Buste paga: una per (anno, mese, datore, tipo).** La tredicesima pagata con un
   cedolino a parte ("Dicembre AGG.") è una busta sua: `tipo: 'tredicesima'`, id
   `…-13` (`idBusta`, `eTredicesima` in `stipendiService.js`), vale una mensilità. Quella
-  pagata dentro la busta del mese resta `tredicesima_inclusa`. Il lettore PDF legge gli
+  pagata dentro la busta del mese resta `tredicesima_inclusa`. Tredicesima parziale:
+  `frazione_mensilita` dalle ore (100,92 su 173 = 7/12); ratei di 13ª nella busta di
+  cessazione: `quota_tredicesima` (5/12). `mensilitaDi` ne tiene conto. Il lettore PDF legge gli
   importi senza segno (`numIt`): i conguagli negativi vanno letti con `sommaConSegno`.
 - **Cache del service worker:** cache-first sugli asset locali; senza bump di
   `CACHE_VERSION` nessuna modifica arriva sul telefono.
