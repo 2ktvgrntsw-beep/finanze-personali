@@ -66,6 +66,11 @@ export const registraBackupExcelFatto = async () => {
   await dbAdd('meta', { chiave: CHIAVE_ULTIMO_EXCEL, valore: new Date().toISOString() });
 };
 
+// Dopo quanti giorni senza un backup esportato l'app lo ricorda (Spese e
+// Impostazioni): una regola sola, 3.61. Funzione pura, testata.
+export const GIORNI_PROMEMORIA_BACKUP = 14;
+export const backupDaFare = (giorni) => giorni === null || giorni > GIORNI_PROMEMORIA_BACKUP;
+
 // Giorni dall'ultimo backup Excel (null se mai fatto).
 export const giorniDaUltimoBackupExcel = async () => {
   const rec = await dbGet('meta', CHIAVE_ULTIMO_EXCEL);

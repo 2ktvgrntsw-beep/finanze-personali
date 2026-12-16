@@ -22,8 +22,8 @@
 
   <nav class="bottom-nav" id="bottom-nav"></nav>
 
-  <!-- SheetJS per backup/import Excel (caricato da CDN; l'app resta offline per il resto) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <!-- SheetJS (Excel) non si carica qui: excelService.caricaXlsx() la chiede solo
+       quando serve; il service worker la tiene in cache per l'uso offline. -->
 
   <!-- App (moduli ES) -->
   <script type="module" src="./js/app.js"></script>

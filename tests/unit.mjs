@@ -1201,5 +1201,40 @@ console.log('\nnessun file orfano');
   state.movimenti = salva;
 }
 
+
+// ── 3.61: pulizia grafica, prestazioni, promemoria backup ──
+{
+  const { backupDaFare, GIORNI_PROMEMORIA_BACKUP } = await import('../js/services/backupService.js');
+  ok('backup: mai fatto → promemoria', backupDaFare(null) === true);
+  ok('backup: entro la soglia → niente promemoria', backupDaFare(GIORNI_PROMEMORIA_BACKUP) === false);
+  ok('backup: oltre la soglia → promemoria', backupDaFare(GIORNI_PROMEMORIA_BACKUP + 1) === true);
+
+  const leggi = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  const sw = leggi('service-worker.js'), excel = leggi('js/services/excelService.js');
+  const url = (src) => (src.match(/URL_XLSX = '([^']+)'/) || [])[1];
+  ok('la libreria Excel: stessa URL in excelService e nel service worker', url(sw) && url(sw) === url(excel), `${url(sw)} / ${url(excel)}`);
+  ok('index.html non carica la libreria Excel all\'avvio', !/xlsx/i.test(leggi('index.html').replace(/<!--[\s\S]*?-->/g, '')));
+  ok('lo storico si importa solo al primo avvio (import dinamico)', !/^import .*storico\.js/m.test(leggi('js/core/seed.js')) && /import\('\.\.\/\.\.\/data\/storico\.js'\)/.test(leggi('js/core/seed.js')));
+
+  // contrasto: il grigio delle scritte secondarie deve leggersi su ogni sfondo (WCAG AA 4,5:1)
+  const css = leggi('css/styles.css');
+  const colore = (n) => (css.match(new RegExp('--' + n + ':\\s*(#[0-9A-Fa-f]{6})')) || [])[1];
+  const lum = (h) => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const contrasto = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  for (const sf of ['bg', 'surface', 'surface-2']) {
+    const r = contrasto(colore('txt-3'), colore(sf));
+    ok(`contrasto del grigio secondario su --${sf} ≥ 4,5:1`, r >= 4.5, r.toFixed(2));
+  }
+  // CSS: ogni classe definita è usata da qualche parte (niente regole morte)
+  const sorgenti = [...(function* tutti(d) { for (const e of readdirSync(d, { withFileTypes: true })) { const u = new URL(e.name + (e.isDirectory() ? '/' : ''), d); if (e.isDirectory()) yield* tutti(u); else if (e.name.endsWith('.js')) yield readFileSync(u, 'utf8'); } })(new URL('../js/', import.meta.url))].join('\n') + leggi('index.html');
+  const classi = new Set([...css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@import[^;]*;|url\([^)]*\)/g, '').matchAll(/\.([a-zA-Z][\w-]*)/g)].map(m => m[1]));
+  const GENERATE = ['tipo-spesa', 'tipo-entrata', 'tipo-trasferimento'];   // `tipo-${m.tipo}`
+  const morte = [...classi].filter(c => !sorgenti.includes(c) && !GENERATE.includes(c));
+  ok('CSS: nessuna classe definita e mai usata', morte.length === 0, morte.join(', '));
+  // gli stili scritti dentro le schermate non devono tornare a crescere
+  const inline = [...sorgenti.matchAll(/style="(?![^"]*\$\{)[^"]*"/g)].length;
+  ok('stili inline statici sotto controllo (≤ 200)', inline <= 200, String(inline));
+}
+
 console.log(`\n${passati} passati, ${falliti} falliti\n`);
 process.exit(falliti ? 1 : 0);

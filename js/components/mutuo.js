@@ -9,7 +9,7 @@ import { toast } from '../core/utils.js';
 export const renderMutuo = async (root) => {
   document.getElementById('view-title').textContent = 'Mutuo';
   const m = state.mutuo;
-  if (!m || !m.importo_iniziale) { root.innerHTML = '<div class="empty">Nessun mutuo configurato</div><div style="margin-top:16px"><button class="btn btn-primary" id="setup">Configura mutuo</button></div>'; root.querySelector('#setup').addEventListener('click', () => _edit(root)); return; }
+  if (!m || !m.importo_iniziale) { root.innerHTML = '<div class="empty">Nessun mutuo configurato</div><div class="u-mt-16"><button class="btn btn-primary" id="setup">Configura mutuo</button></div>'; root.querySelector('#setup').addEventListener('click', () => _edit(root)); return; }
 
   const s = statoPrestito(m, state.eventiMutuo);
   const eventi = eventiMutuo();
@@ -19,15 +19,15 @@ export const renderMutuo = async (root) => {
       <div class="lbl">Debito residuo${m.quota_utente < 100 ? ` (tua quota ${m.quota_utente}%)` : ''}</div>
       <div class="big num">${fmtEUR(s.residuo * (m.quota_utente || 100) / 100)}</div>
       <div class="progress-big"><span style="width:${s.pctCompletamento}%"></span></div>
-      <div class="delta" style="color:var(--up)">${s.pctCompletamento}% restituito · ${fmtEUR(s.restituito * (m.quota_utente || 100) / 100)} di ${fmtEUR(m.importo_iniziale * (m.quota_utente || 100) / 100)}</div>
+      <div class="delta u-c-up">${s.pctCompletamento}% restituito · ${fmtEUR(s.restituito * (m.quota_utente || 100) / 100)} di ${fmtEUR(m.importo_iniziale * (m.quota_utente || 100) / 100)}</div>
       <div class="sub">
         <div><span class="lbl2">Rata</span><b class="num">${fmtEUR(s.quotaUtente)}</b></div>
         <div><span class="lbl2">Rate</span><b class="num">${s.ratePagate}/${s.rateTotali}</b></div>
-        <div><span class="lbl2">Fine</span><b style="font-size:13px">${fmtData(s.dataFine)}</b></div>
+        <div><span class="lbl2">Fine</span><b class="u-fs-13">${fmtData(s.dataFine)}</b></div>
       </div>
     </div>
 
-    <div class="section-lbl"><span>Dettagli</span><span style="color:var(--accent);font-size:11px;cursor:pointer" id="edit">Modifica</span></div>
+    <div class="section-lbl"><span>Dettagli</span><span class="u-c-accent u-fs-11 u-cur-pointer" id="edit">Modifica</span></div>
     <div class="card">
       <div style="display:flex;justify-content:space-between;padding:6px 0"><span class="meta">Importo iniziale</span><span class="num">${fmtEUR(m.importo_iniziale)}</span></div>
       <div style="display:flex;justify-content:space-between;padding:6px 0"><span class="meta">Tasso annuo</span><span class="num">${m.tasso}%</span></div>
@@ -36,10 +36,10 @@ export const renderMutuo = async (root) => {
       ${m.banca ? `<div style="display:flex;justify-content:space-between;padding:6px 0"><span class="meta">Banca</span><span>${escapeHtml(m.banca)}</span></div>` : ''}
     </div>
 
-    <div class="section-lbl"><span>Eventi</span><span style="color:var(--accent);font-size:11px;cursor:pointer" id="add-ev">+ Estinzione parziale</span></div>
+    <div class="section-lbl"><span>Eventi</span><span class="u-c-accent u-fs-11 u-cur-pointer" id="add-ev">+ Estinzione parziale</span></div>
     ${eventi.length ? eventi.map(e => `<div class="recrow" data-ev="${e.id}"><div class="ic" style="background:var(--up-bg)">💸</div><div class="body"><div class="d1">${e.tipo === 'estinzione_parziale' ? 'Estinzione parziale' : e.tipo}</div><div class="d2">${fmtData(e.data)}</div></div><div class="amt num">−${fmtEUR(e.importo)}</div></div>`).join('') : '<div class="meta" style="padding:4px">Nessun evento straordinario</div>'}
 
-    <div class="section-lbl"><span>Piano di ammortamento</span><span style="color:var(--accent);font-size:11px;cursor:pointer" id="toggle-piano">Mostra piano</span></div>
+    <div class="section-lbl"><span>Piano di ammortamento</span><span class="u-c-accent u-fs-11 u-cur-pointer" id="toggle-piano">Mostra piano</span></div>
     <div id="piano-mount"></div>
   `;
 
@@ -57,7 +57,7 @@ export const renderMutuo = async (root) => {
       ${s.piano.filter((_, i) => i < 360).map(r => `
         <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);opacity:${r.pagata ? '.5' : '1'}">
           <span class="meta">${r.n}. ${fmtData(r.data)}</span>
-          <span style="font-size:12px" class="num">C ${fmtEUR(r.quotaCapitale)} · I ${fmtEUR(r.quotaInteressi)}</span>
+          <span class="num u-fs-12">C ${fmtEUR(r.quotaCapitale)} · I ${fmtEUR(r.quotaInteressi)}</span>
         </div>`).join('')}
     </div>`;
   });
@@ -76,18 +76,18 @@ const _edit = (root) => {
     ${txtInput('Tasso annuo (%)', 'm-tasso', vals.tasso)}
     ${txtInput('Durata (mesi)', 'm-durata', vals.durata)}
     ${txtInput('Rata (€)', 'm-rata', vals.rata)}
-    <label class="meta">Data inizio</label><button type="button" id="m-data-btn" class="sheet-input" style="text-align:left;cursor:pointer">${_fmtDMutuo(tmp.data_inizio)}</button>
+    <label class="meta">Data inizio</label><button type="button" id="m-data-btn" class="sheet-input u-ta-left u-cur-pointer">${_fmtDMutuo(tmp.data_inizio)}</button>
     ${txtInput('Tua quota (%)', 'm-quota', vals.quota)}
     <label class="meta">Banca</label><input id="m-banca" value="${escapeHtml(m.banca || '')}" class="sheet-input">
     <div class="divider" style="margin:14px 0"></div>
     <label class="meta">Conto da cui esce la rata</label>
     <select id="m-conto" class="sheet-input">${conti.map(c => `<option ${c === m.conto ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}</select>
     <label class="meta">Classificazione delle rate generate</label>
-    <button type="button" id="m-cat-btn" class="sheet-input" style="text-align:left;cursor:pointer">${[tmp.macro, tmp.cat, tmp.sub].filter(Boolean).join(' › ') || 'Scegli'}</button>
+    <button type="button" id="m-cat-btn" class="sheet-input u-ta-left u-cur-pointer">${[tmp.macro, tmp.cat, tmp.sub].filter(Boolean).join(' › ') || 'Scegli'}</button>
     <label class="meta">Descrizione delle rate generate</label>
     <input id="m-descmov" value="${escapeHtml(m.descMovimento || '')}" placeholder="Vuota = come le rate storiche (solo classificazione)" class="sheet-input">
     <p class="meta" style="font-size:11px;margin:4px 0 12px;opacity:.8">Le rate future compariranno tra le spese con questa classificazione e descrizione, dalla prossima scadenza in avanti (le rate passate restano quelle già nello storico). Per cambiare anche le passate usa la modifica massiva dal Cerca.</p>
-    <button class="btn btn-primary" id="m-ok" style="margin-top:8px">Salva</button>
+    <button class="btn btn-primary u-mt-8" id="m-ok">Salva</button>
   `, (body, chiudi) => {
     body.querySelector('#m-data-btn').addEventListener('click', () => apriDataNativa(tmp.data_inizio, (nd) => { tmp.data_inizio = nd; body.querySelector('#m-data-btn').textContent = _fmtDMutuo(nd); }));
     body.querySelector('#m-cat-btn').addEventListener('click', () => apriSelettoreCategoria(sel => { tmp.macro = sel.macro; tmp.cat = sel.cat; tmp.sub = sel.sub; body.querySelector('#m-cat-btn').textContent = [sel.macro, sel.cat, sel.sub].filter(Boolean).join(' › '); }));
@@ -115,8 +115,8 @@ const _addEvento = (root) => {
     <label class="meta">Importo estinto (€)</label>
     <input type="text" inputmode="decimal" id="e-imp" value="" placeholder="0,00" class="sheet-input">
     <label class="meta">Data</label>
-    <button type="button" id="e-data-btn" class="sheet-input" style="text-align:left;cursor:pointer">${_fmtDMutuo(tmp.data)}</button>
-    <button class="btn btn-primary" id="e-ok" style="margin-top:8px">Registra</button>
+    <button type="button" id="e-data-btn" class="sheet-input u-ta-left u-cur-pointer">${_fmtDMutuo(tmp.data)}</button>
+    <button class="btn btn-primary u-mt-8" id="e-ok">Registra</button>
   `, (body, chiudi) => {
     body.querySelector('#e-data-btn').addEventListener('click', () => apriDataNativa(tmp.data, (nd) => { tmp.data = nd; body.querySelector('#e-data-btn').textContent = _fmtDMutuo(nd); }));
     body.querySelector('#e-ok').addEventListener('click', async () => {

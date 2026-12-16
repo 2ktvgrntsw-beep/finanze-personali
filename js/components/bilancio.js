@@ -73,7 +73,7 @@ export const renderBilancio = async (root) => {
     <div class="card" id="bil-det">
       <div class="bil-nav">
         <button class="hbtn" data-nav="1" ${idx === righe.length - 1 ? 'disabled' : ''} aria-label="Anno precedente">‹</button>
-        <div style="text-align:center"><div style="font-size:17px;font-weight:700">${r.anno}${r.parziale ? ' · in corso' : ''}</div>
+        <div class="u-ta-center"><div style="font-size:17px;font-weight:700">${r.anno}${r.parziale ? ' · in corso' : ''}</div>
           <div class="meta">${r.parziale ? 'gennaio–' + nomeMese(r.finoAlMese - 1).toLowerCase() : 'anno completo'}</div></div>
         <button class="hbtn" data-nav="-1" ${idx === 0 ? 'disabled' : ''} aria-label="Anno successivo">›</button>
       </div>
@@ -93,8 +93,8 @@ export const renderBilancio = async (root) => {
         : `Hai messo da parte più di quanto hai risparmiato: ${fmtEUR(Math.abs(r.rimasto))} sono usciti dalla liquidità che avevi già.`}</div>` : ''}
 
       <p class="meta" style="margin:10px 0 0;line-height:1.5">Bisogni e desideri senza la quota capitale del mutuo: quella non è spesa, riduce il debito, e la trovi qui sopra. Tocca "Desideri" per aprire quell'anno in Bisogni e desideri.</p>
-      ${r.rateDebito ? `<div class="fr-sub" style="margin:6px 0 0">Rate del mutuo registrate: ${fmtEUR(r.rateDebito)}, di cui ${fmtEUR(r.interessiDebito)} di interessi (spesa) e ${fmtEUR(r.capitaleDebito)} di capitale.</div>` : ''}
-      ${r.rateMancanti ? `<div class="fr-sub" style="margin:6px 0 0;color:var(--warn)">Il piano prevede ${r.rateMancanti} ${r.rateMancanti > 1 ? 'rate' : 'rata'} in più di quante ne trovo fra i movimenti: ${r.rateMancanti === 1 ? 'non compare' : 'non compaiono'} qui.</div>` : ''}
+      ${r.rateDebito ? `<div class="fr-sub u-m-6-0-0">Rate del mutuo registrate: ${fmtEUR(r.rateDebito)}, di cui ${fmtEUR(r.interessiDebito)} di interessi (spesa) e ${fmtEUR(r.capitaleDebito)} di capitale.</div>` : ''}
+      ${r.rateMancanti ? `<div class="fr-sub u-m-6-0-0 u-c-warn">Il piano prevede ${r.rateMancanti} ${r.rateMancanti > 1 ? 'rate' : 'rata'} in più di quante ne trovo fra i movimenti: ${r.rateMancanti === 1 ? 'non compare' : 'non compaiono'} qui.</div>` : ''}
       ${r.straordinari.length ? `
         <div class="fr-sub" style="margin:8px 0 2px"><b>Una tantum di quest'anno</b></div>
         ${r.straordinari.map(x => `<div class="fr-sub" style="margin:0 0 4px">${x.data} · ${escapeHtml(x.desc || '(senza descrizione)')} · <b style="color:var(--${x.tipo === 'entrata' ? 'up' : 'down'})">${fmtEUR(x.imp)}</b></div>`).join('')}` : ''}
@@ -103,23 +103,23 @@ export const renderBilancio = async (root) => {
         const fuori = r.riscontroFuori;
         return `<div class="eprice-note" style="margin:8px 0 0">
           <b>Riscontro con le buste paga</b>: ${fuori.length ? 'qualche mese non torna.' : `i ${r.mesiConCedolino} mesi con cedolino tornano (scarto entro ${SOGLIA_SCARTO_MESE} €).`}
-          ${fuori.map(g => `<div style="margin-top:4px">${g.mesi.map(nomeM).join('–')}: registrati ${fmtEUR(g.registrato)} · cedolino ${fmtEUR(g.cedolino)} · <b style="color:var(--warn)">${g.scarto > 0 ? '+' : '−'}${fmtEUR(Math.abs(g.scarto))}</b>${g.mesi.length > 1 ? ' <span style="color:var(--txt-3)">(accredito a cavallo dei mesi)</span>' : ''}</div>`).join('')}
-          <div style="margin-top:6px;color:var(--txt-3)">Cedolino = netto + addebiti in busta. ${r.extraStipendio ? `Buoni pasto e welfare (${fmtEUR(r.extraStipendio)}) non sono nel netto e restano fuori dal confronto.` : ''}</div>
+          ${fuori.map(g => `<div class="u-mt-4">${g.mesi.map(nomeM).join('–')}: registrati ${fmtEUR(g.registrato)} · cedolino ${fmtEUR(g.cedolino)} · <b class="u-c-warn">${g.scarto > 0 ? '+' : '−'}${fmtEUR(Math.abs(g.scarto))}</b>${g.mesi.length > 1 ? ' <span class="u-c-txtm3">(accredito a cavallo dei mesi)</span>' : ''}</div>`).join('')}
+          <div class="u-mt-6 u-c-txtm3">Cedolino = netto + addebiti in busta. ${r.extraStipendio ? `Buoni pasto e welfare (${fmtEUR(r.extraStipendio)}) non sono nel netto e restano fuori dal confronto.` : ''}</div>
         </div>`;
       })() : ''}
     </div>`;
 
   root.innerHTML = `
-    ${tot ? `<div class="net-card" style="margin-top:8px">
+    ${tot ? `<div class="net-card u-mt-8">
       <div class="lbl2">Risparmiato in ${tot.anni} anni completi</div>
-      <div class="num" style="font-size:30px;font-weight:750">${fmtEUR0(tot.risparmiato)}</div>
-      <div class="meta" style="margin-top:4px">${Math.round(tot.tasso)}% di quanto è entrato · ${tot.dal}-${tot.al}</div>
+      <div class="num u-fs-30 u-fw-750">${fmtEUR0(tot.risparmiato)}</div>
+      <div class="meta u-mt-4">${Math.round(tot.tasso)}% di quanto è entrato · ${tot.dal}-${tot.al}</div>
     </div>` : ''}
     ${grafico}
     ${tabella}
     ${dettaglio}
 
-    <button class="btn btn-ghost" id="bil-ut" style="width:100%">Una tantum ${r.anno}: ${r.straordinari.length} segnat${r.straordinari.length === 1 ? 'a' : 'e'} ›</button>
+    <button class="btn btn-ghost u-w-100pc" id="bil-ut">Una tantum ${r.anno}: ${r.straordinari.length} segnat${r.straordinari.length === 1 ? 'a' : 'e'} ›</button>
   `;
 
   const scorriAlDettaglio = () => { const d = root.querySelector('#bil-det'); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' }); };

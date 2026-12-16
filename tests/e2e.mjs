@@ -189,7 +189,9 @@ try {
           history.replaceState(null, '', h);
           try { await renderCurrent(); } catch (e) { return { errore: e && (e.stack || e.message || String(e)) }; }
           const root = document.getElementById('app-root');
-          return { figli: root.children.length, testo: root.innerText };
+          // 3.61: nessuna pagina deve scorrere di lato (su iPhone la pagina "balla")
+          return { figli: root.children.length, testo: root.innerText,
+            largo: document.documentElement.scrollWidth > window.innerWidth ? document.documentElement.scrollWidth : 0 };
         }, hash);
         await page.waitForTimeout(50);   // lascia sfogare eventuali errori asincroni
         const problemi = [...errori];
@@ -197,6 +199,7 @@ try {
         else {
           if (!esito.figli && rotta !== 'paniere') problemi.push('schermata vuota');
           if (/\bNaN\b|\bundefined\b/.test(esito.testo)) problemi.push('testo con NaN/undefined');
+          if (esito.largo) problemi.push(`la pagina scorre di lato (${esito.largo}px su ${await page.evaluate(() => window.innerWidth)})`);
         }
         ok(hash, problemi.length === 0, problemi.join(' | '));
       }
@@ -813,6 +816,27 @@ try {
     if (riga) {
       await riga.click(); await aspettaR('#/modifica');
       ok('toccando un movimento si apre la modifica', true);
+    }
+    ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
+  }
+
+  console.log('\nprestazioni e promemoria (3.61)');
+  {
+    errori.length = 0;
+    await page.goto(BASE + '#/spese'); await attendiAvvio(page);
+    const stato = await page.evaluate(() => ({
+      xlsx: !!window.XLSX,
+      script: [...document.scripts].some(s => /xlsx/.test(s.src)),
+      storico: performance.getEntriesByType('resource').some(r => /data\/storico\.js/.test(r.name)),
+    }));
+    ok('la libreria Excel non si carica all\'avvio', !stato.xlsx && !stato.script, JSON.stringify(stato));
+    ok('lo storico (1 MB) non si rilegge agli avvii successivi', !stato.storico, JSON.stringify(stato));
+    const avviso = await page.$('#avviso-backup');
+    ok('senza backup esportato la pagina Spese lo ricorda', !!avviso);
+    if (avviso) {
+      await avviso.click();
+      await page.waitForFunction(() => (document.body.dataset.rotta || '') === '#/impostazioni');
+      ok('...e il promemoria porta a Impostazioni', true);
     }
     ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
   }

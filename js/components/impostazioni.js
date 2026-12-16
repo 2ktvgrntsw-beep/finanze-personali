@@ -5,8 +5,8 @@ import { state, refreshAll } from '../core/store.js';
 import { APP_VERSION } from '../core/version.js';
 import { escapeHtml, fmtEUR, fmtDataEstesa, fmtDataEstesaAnno } from '../core/utils.js';
 import { navigate } from '../core/router.js';
-import { esportaBackup, importaBackup } from '../services/excelService.js';
-import { registraBackupExcelFatto, giorniDaUltimoBackupExcel, esportaJSON, importaJSON } from '../services/backupService.js';
+import { esportaBackup, importaBackup, caricaXlsx } from '../services/excelService.js';
+import { registraBackupExcelFatto, giorniDaUltimoBackupExcel, esportaJSON, importaJSON, backupDaFare } from '../services/backupService.js';
 import { DICHIARAZIONI } from '../core/dichiarazioni.js';
 import { applicaTagBulk, cercaMovimenti } from '../services/movimentiService.js';
 import { elencoTag } from '../services/tagService.js';
@@ -24,43 +24,43 @@ export const renderImpostazioni = async (root) => {
 
   const giorniBackup = await giorniDaUltimoBackupExcel();
   const promemoriaBackup = giorniBackup === null
-    ? '<span style="color:var(--down)">Non hai ancora mai esportato un backup.</span>'
-    : giorniBackup > 7
-      ? `<span style="color:var(--down)">Ultimo backup: ${giorniBackup} giorni fa — è ora di rifarlo.</span>`
+    ? '<span class="u-c-down">Non hai ancora mai esportato un backup.</span>'
+    : backupDaFare(giorniBackup)
+      ? `<span class="u-c-down">Ultimo backup: ${giorniBackup} giorni fa — è ora di rifarlo.</span>`
       : `Ultimo backup: ${giorniBackup === 0 ? 'oggi' : giorniBackup + ' giorni fa'} ✓`;
 
   root.innerHTML = `
     <div class="section-lbl"><span>Backup e ripristino</span></div>
     <div class="card">
-      <p class="meta" style="margin-bottom:8px">I tuoi dati vivono solo su questo dispositivo. L'app fa un <b>backup automatico interno</b> a ogni avvio, ma per essere davvero al sicuro esporta ogni tanto un file: è l'unico che sopravvive se iOS libera spazio.</p>
-      <p class="meta" style="margin-bottom:14px">${promemoriaBackup}</p>
-      <button class="btn btn-primary" id="export-json" style="margin-bottom:10px">Backup completo (JSON) — consigliato</button>
-      <button class="btn btn-secondary" id="export" style="margin-bottom:10px">Esporta Excel (per consultazione)</button>
+      <p class="meta u-mb-8">I tuoi dati vivono solo su questo dispositivo. L'app fa un <b>backup automatico interno</b> a ogni avvio, ma per essere davvero al sicuro esporta ogni tanto un file: è l'unico che sopravvive se iOS libera spazio.</p>
+      <p class="meta u-mb-14">${promemoriaBackup}</p>
+      <button class="btn btn-primary u-mb-10" id="export-json">Backup completo (JSON) — consigliato</button>
+      <button class="btn btn-secondary u-mb-10" id="export">Esporta Excel (per consultazione)</button>
       <button class="btn btn-secondary" id="import-btn">Ripristina da backup (.json o .xlsx)</button>
       <input type="file" id="import-file" accept=".json,.xlsx,.xls" style="display:none">
     </div>
 
     <div class="section-lbl"><span>Tag</span></div>
     <div class="card">
-      <p class="meta" style="margin-bottom:14px">Rinomina, unisci o elimina i tag: la modifica arriva su tutti i movimenti che li hanno. Oppure applica un tag in blocco a più movimenti passati (es. tutte le spese di un viaggio).</p>
-      <button class="btn btn-primary" id="gestisci-tag" style="margin-bottom:10px">Gestisci tag${nTag ? ` (${nTag})` : ''}</button>
+      <p class="meta u-mb-14">Rinomina, unisci o elimina i tag: la modifica arriva su tutti i movimenti che li hanno. Oppure applica un tag in blocco a più movimenti passati (es. tutte le spese di un viaggio).</p>
+      <button class="btn btn-primary u-mb-10" id="gestisci-tag">Gestisci tag${nTag ? ` (${nTag})` : ''}</button>
       <button class="btn btn-secondary" id="bulk-tag">Applica tag in blocco</button>
     </div>
 
     <div class="section-lbl"><span>Sezioni</span></div>
-    <div class="card" style="padding:0">
-      <div class="patrow" id="go-energia" style="cursor:pointer"><div class="icon" style="background:var(--surface-2)">${UI_SVG.fulmine}</div><div class="body"><div class="row1"><span class="name">Energia</span><span class="meta num">${state.bollette.length}</span></div></div><div class="chev">›</div></div>
+    <div class="card u-p-0">
+      <div class="patrow u-cur-pointer" id="go-energia"><div class="icon u-bg-surfacem2">${UI_SVG.fulmine}</div><div class="body"><div class="row1"><span class="name">Energia</span><span class="meta num">${state.bollette.length}</span></div></div><div class="chev">›</div></div>
       <div class="divider"></div>
-      <div class="patrow" id="go-stipendi" style="cursor:pointer"><div class="icon" style="background:var(--surface-2)">${UI_SVG.busta}</div><div class="body"><div class="row1"><span class="name">Stipendi</span><span class="meta num">${state.stipendi.length}</span></div></div><div class="chev">›</div></div>
+      <div class="patrow u-cur-pointer" id="go-stipendi"><div class="icon u-bg-surfacem2">${UI_SVG.busta}</div><div class="body"><div class="row1"><span class="name">Stipendi</span><span class="meta num">${state.stipendi.length}</span></div></div><div class="chev">›</div></div>
       <div class="divider"></div>
-      <div class="patrow" id="go-fisco" style="cursor:pointer"><div class="icon" style="background:var(--surface-2)">${UI_SVG.busta}</div><div class="body"><div class="row1"><span class="name">Fisco</span><span class="meta num">${DICHIARAZIONI.length}</span></div></div><div class="chev">›</div></div>
+      <div class="patrow u-cur-pointer" id="go-fisco"><div class="icon u-bg-surfacem2">${UI_SVG.busta}</div><div class="body"><div class="row1"><span class="name">Fisco</span><span class="meta num">${DICHIARAZIONI.length}</span></div></div><div class="chev">›</div></div>
     </div>
 
     <div class="section-lbl"><span>Gestione</span></div>
-    <div class="card" style="padding:0">
-      <div class="patrow" id="go-conti" style="cursor:pointer"><div class="icon">${UI_SVG.conto}</div><div class="body"><div class="row1"><span class="name">Conti e strumenti</span><span class="meta num">${nConti}</span></div></div><div class="chev">›</div></div>
+    <div class="card u-p-0">
+      <div class="patrow u-cur-pointer" id="go-conti"><div class="icon">${UI_SVG.conto}</div><div class="body"><div class="row1"><span class="name">Conti e strumenti</span><span class="meta num">${nConti}</span></div></div><div class="chev">›</div></div>
       <div class="divider"></div>
-      <div class="patrow" id="go-cat" style="cursor:pointer"><div class="icon" style="background:var(--surface-2)">${UI_SVG.tag}</div><div class="body"><div class="row1"><span class="name">Categorie</span><span class="meta num">${state.categorie.length}</span></div></div><div class="chev">›</div></div>
+      <div class="patrow u-cur-pointer" id="go-cat"><div class="icon u-bg-surfacem2">${UI_SVG.tag}</div><div class="body"><div class="row1"><span class="name">Categorie</span><span class="meta num">${state.categorie.length}</span></div></div><div class="chev">›</div></div>
     </div>
 
     <div class="section-lbl"><span>Informazioni</span></div>
@@ -70,7 +70,7 @@ export const renderImpostazioni = async (root) => {
       <div style="display:flex;justify-content:space-between;padding:5px 0"><span class="meta">Versione</span><span>${APP_VERSION}</span></div>
     </div>
 
-    <div style="margin-top:20px"><button class="btn btn-danger" id="reset">Azzera tutti i dati</button></div>
+    <div class="u-mt-20"><button class="btn btn-danger" id="reset">Azzera tutti i dati</button></div>
     <p class="meta" style="text-align:center;margin-top:16px;opacity:.6">Finanze Personali · offline · nessun dato lascia il dispositivo</p>
   `;
 
@@ -86,7 +86,7 @@ export const renderImpostazioni = async (root) => {
   // export Excel (per consultazione; richiede la libreria dal CDN la prima volta online)
   root.querySelector('#export').addEventListener('click', async () => {
     try {
-      if (!window.XLSX) { toast('Libreria Excel non disponibile offline: usa il backup JSON, oppure riapri l\u2019app con connessione.'); return; }
+      try { await caricaXlsx(); } catch { toast('Libreria Excel non disponibile offline: usa il backup JSON, oppure riprova con connessione.'); return; }
       await esportaBackup();
       await registraBackupExcelFatto();
       toast('Backup Excel esportato ✓');
@@ -105,7 +105,9 @@ export const renderImpostazioni = async (root) => {
     try {
       const file = fileInp.files[0];
       const isJSON = file.name.toLowerCase().endsWith('.json');
-      if (!isJSON && !window.XLSX) { toast('Per i file Excel serve la connessione la prima volta. Usa un backup .json.'); fileInp.value = ''; return; }
+      if (!isJSON) {
+        try { await caricaXlsx(); } catch { toast('Per i file Excel serve la connessione la prima volta. Usa un backup .json.'); fileInp.value = ''; return; }
+      }
       const r = isJSON ? await importaJSON(file) : await importaBackup(file);
       let msg = `Ripristinati ${r.movimenti} movimenti`;
       if (r.preservati && r.preservati.length) {
@@ -159,7 +161,7 @@ const _bulkTag = (root) => {
       const { risultati } = cercaMovimenti(q.value);
       if (!q.value.trim()) { ris.innerHTML = '<div class="meta" style="padding:8px">Scrivi per cercare</div>'; return; }
       ris.innerHTML = risultati.slice(0, 100).map(m => `
-        <div class="mov" data-id="${m.id}" style="cursor:pointer">
+        <div class="mov u-cur-pointer" data-id="${m.id}">
           <div class="ic" style="font-size:14px">${selezionati.has(m.id) ? '✅' : '⬜'}</div>
           <div class="body"><div class="d1">${escapeHtml(m.desc || m.cat)}</div><div class="d2">${fmtDataEstesaAnno(m.data)} · ${fmtEUR(m.imp)}</div></div>
         </div>`).join('');

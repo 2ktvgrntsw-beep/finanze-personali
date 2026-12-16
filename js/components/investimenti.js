@@ -40,7 +40,7 @@ export const renderInvestimenti = async (root) => {
     const sub = [s.tipologia, ultima ? `ultimo ${fmtDataBreve(ultima.data)}/${ultima.data.slice(2, 4)} · ${_segno(ultima.v)}` : 'nessun movimento'].filter(Boolean).join(' · ');
     return `
       <div class="conto-riga strumento-riga" data-strumento="${s.id}">
-        <div class="conto-nome">${escapeHtml(s.nome)}<div class="meta" style="font-size:11.5px;margin-top:2px">${sub}</div></div>
+        <div class="conto-nome">${escapeHtml(s.nome)}<div class="meta u-fs-11_5 u-mt-2">${sub}</div></div>
         <div class="conto-saldo num">${fmtEUR(versato(s))}</div>
         <div class="conto-chev">›</div>
       </div>`;
@@ -69,34 +69,34 @@ export const renderInvestimenti = async (root) => {
       // un conto con un solo strumento (e niente buste) e' una riga sola: il livello
       // "strumento" li' non aggiunge nulla
       if (!aperti.length && !eContoFondo(c)) {
-        return `<div class="card" style="padding:4px 14px;margin-top:10px">
+        return `<div class="card u-p-4-14 u-mt-10">
           <div class="conto-riga" data-conto-vuoto="${escapeHtml(c.nome)}">
-            <div class="conto-nome">${escapeHtml(c.nome)}<div class="meta" style="font-size:11.5px;margin-top:2px">nessuno strumento aperto</div></div>
+            <div class="conto-nome">${escapeHtml(c.nome)}<div class="meta u-fs-11_5 u-mt-2">nessuno strumento aperto</div></div>
             <div class="conto-saldo num">${fmtEUR(saldoStimato(c))}</div>
             <div class="conto-chev">›</div>
           </div></div>`;
       }
       if (aperti.length === 1 && !eContoFondo(c)) {
         const s = aperti[0];
-        return `<div class="card" style="padding:4px 14px;margin-top:10px">
+        return `<div class="card u-p-4-14 u-mt-10">
           <div class="conto-riga strumento-riga" data-strumento="${s.id}">
-            <div class="conto-nome">${escapeHtml(c.nome)}<div class="meta" style="font-size:11.5px;margin-top:2px">${escapeHtml(s.nome)}${s.tipologia ? ' · ' + escapeHtml(s.tipologia) : ''}</div></div>
+            <div class="conto-nome">${escapeHtml(c.nome)}<div class="meta u-fs-11_5 u-mt-2">${escapeHtml(s.nome)}${s.tipologia ? ' · ' + escapeHtml(s.tipologia) : ''}</div></div>
             <div class="conto-saldo num">${fmtEUR(saldoStimato(c))}</div>
             <div class="conto-chev">›</div>
           </div></div>`;
       }
       return `
       <button type="button" class="section-lbl" data-conto-titolo="${escapeHtml(c.nome)}" aria-label="Apri ${escapeHtml(c.nome)}: andamento del versato" style="width:100%;background:none;border:0;cursor:pointer;font:inherit;color:inherit;text-align:left"><span>${escapeHtml(c.nome)} ›</span><span class="num">${fmtEUR(saldoStimato(c))}</span></button>
-      <div class="card" style="padding:4px 14px">
+      <div class="card u-p-4-14">
         ${rigaContributiFondoHTML(c, '')}
         ${aperti.map(rigaStrumento).join('')}
       </div>`;
     }).join('') || '<div class="empty">Nessun conto di investimento</div>'}
 
     <div class="section-lbl"><span>Risultato realizzato</span></div>
-    <div class="card" style="padding:4px 14px">
+    <div class="card u-p-4-14">
       <div class="conto-riga" data-realizzato="1">
-        <div class="conto-nome">${anno}<div class="meta" style="font-size:11.5px;margin-top:2px">${nOpAnno} ${nOpAnno === 1 ? 'operazione' : 'operazioni'}</div></div>
+        <div class="conto-nome">${anno}<div class="meta u-fs-11_5 u-mt-2">${nOpAnno} ${nOpAnno === 1 ? 'operazione' : 'operazioni'}</div></div>
         <div class="conto-saldo num">${_segno(realAnno)}</div><div class="conto-chev">›</div>
       </div>
       <div class="conto-riga" data-realizzato="1">
@@ -106,27 +106,27 @@ export const renderInvestimenti = async (root) => {
     </div>
 
     ${chiusi.length || vuoti.length ? `
-      <details class="card archivio-inv" style="padding:4px 14px;margin-top:16px">
+      <details class="card archivio-inv u-p-4-14 u-mt-16">
         <summary class="conto-riga" style="cursor:pointer;list-style:none">
-          <div class="conto-nome" style="color:var(--txt-2)">Archivio<div class="meta" style="font-size:11.5px;margin-top:2px">${[chiusi.length ? `${chiusi.length} ${chiusi.length === 1 ? 'strumento chiuso' : 'strumenti chiusi'}` : '', vuoti.length ? `${vuoti.length} ${vuoti.length === 1 ? 'conto vuoto' : 'conti vuoti'}` : ''].filter(Boolean).join(' · ')}</div></div>
+          <div class="conto-nome u-c-txtm2">Archivio<div class="meta u-fs-11_5 u-mt-2">${[chiusi.length ? `${chiusi.length} ${chiusi.length === 1 ? 'strumento chiuso' : 'strumenti chiusi'}` : '', vuoti.length ? `${vuoti.length} ${vuoti.length === 1 ? 'conto vuoto' : 'conti vuoti'}` : ''].filter(Boolean).join(' · ')}</div></div>
           <div class="conto-chev">›</div>
         </summary>
         ${chiusi.map(s => `
           <div class="conto-riga strumento-riga" data-strumento="${s.id}">
-            <div class="conto-nome" style="color:var(--txt-2)">${escapeHtml(s.nome)}<div class="meta" style="font-size:11.5px;margin-top:2px">${escapeHtml(contoDiStrumento(s).nome)} · chiuso</div></div>
-            <div class="conto-saldo num" style="color:var(--txt-2)">${fmtEUR(versato(s))}</div><div class="conto-chev">›</div>
+            <div class="conto-nome u-c-txtm2">${escapeHtml(s.nome)}<div class="meta u-fs-11_5 u-mt-2">${escapeHtml(contoDiStrumento(s).nome)} · chiuso</div></div>
+            <div class="conto-saldo num u-c-txtm2">${fmtEUR(versato(s))}</div><div class="conto-chev">›</div>
           </div>`).join('')}
         ${vuoti.map(c => `
           <div class="conto-riga" data-conto-vuoto="${escapeHtml(c.nome)}">
-            <div class="conto-nome" style="color:var(--txt-2)">${escapeHtml(c.nome)}<div class="meta" style="font-size:11.5px;margin-top:2px">nessuno strumento aperto · si archivia da Conti e strumenti</div></div>
-            <div class="conto-saldo num" style="color:var(--txt-2)">${fmtEUR(saldoStimato(c))}</div><div class="conto-chev">›</div>
+            <div class="conto-nome u-c-txtm2">${escapeHtml(c.nome)}<div class="meta u-fs-11_5 u-mt-2">nessuno strumento aperto · si archivia da Conti e strumenti</div></div>
+            <div class="conto-saldo num u-c-txtm2">${fmtEUR(saldoStimato(c))}</div><div class="conto-chev">›</div>
           </div>`).join('')}
       </details>` : ''}
 
-    <p class="meta" style="margin:12px 4px">Qui vedi quanto hai <b>versato</b>. Il valore di mercato aggiornato lo trovi nelle app delle piattaforme.</p>
-    <div class="btn-row" style="flex-wrap:wrap">
-      <button class="btn btn-secondary" id="go-gestione" style="flex:1 1 45%">Conti e strumenti</button>
-      <button class="btn btn-secondary" id="go-analisi" style="flex:1 1 45%">Investito nel tempo</button>
+    <p class="meta u-m-12-4">Qui vedi quanto hai <b>versato</b>. Il valore di mercato aggiornato lo trovi nelle app delle piattaforme.</p>
+    <div class="btn-row u-fwr-wrap">
+      <button class="btn btn-secondary u-f-1-1-45pc" id="go-gestione">Conti e strumenti</button>
+      <button class="btn btn-secondary u-f-1-1-45pc" id="go-analisi">Investito nel tempo</button>
     </div>
   `;
 
@@ -172,11 +172,11 @@ export const apriRealizzato = () => {
   const lista = risultatiRealizzati();
   apriSheet('Risultato realizzato', `
     ${lista.length ? lista.map(r => `
-      <div class="mov" style="cursor:default">
+      <div class="mov u-cur-default">
         <div class="ic">${UI_SVG.investimento}</div>
         <div class="body"><div class="d1">${escapeHtml(r.desc)}${r.strumento ? ` · ${escapeHtml(r.strumento)}` : ''}</div><div class="d2">${r.data.split('-').reverse().join('/')}</div></div>
         <div class="amt num" style="color:${r.ris >= 0 ? 'var(--up)' : 'var(--down)'}">${_segno(r.ris)}</div>
       </div>`).join('') : '<div class="empty">Nessuna operazione</div>'}
-    <p class="meta" style="margin-top:12px;line-height:1.5">Nasce da solo da <b>Sposta</b> e <b>Disinvesti</b>: è la differenza tra quanto arriva o incassi e il versato che esce. Non è un'entrata: il patrimonio sale perché la liquidità cresce più di quanto cala il versato.</p>
+    <p class="meta u-mt-12 u-lh-1_5">Nasce da solo da <b>Sposta</b> e <b>Disinvesti</b>: è la differenza tra quanto arriva o incassi e il versato che esce. Non è un'entrata: il patrimonio sale perché la liquidità cresce più di quanto cala il versato.</p>
   `);
 };

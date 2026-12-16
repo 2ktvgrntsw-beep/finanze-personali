@@ -93,8 +93,8 @@ const _disegna = (root) => {
     const delta = Math.round(v.imp - p);
     const colDelta = delta > 0 ? 'var(--down)' : delta < 0 ? 'var(--up)' : 'var(--txt-3)';
     return `<div class="conto-riga" data-voce="${escapeHtml(v.chiave)}">
-      <div class="conto-nome">${escapeHtml(v.etichetta)}<div class="meta" style="font-size:11.5px;margin-top:2px">${escapeHtml(v.macro)} · ${_eur0(v.imp / P.nMesi)}/mese</div></div>
-      <div class="conto-saldo num" style="text-align:right">${_eur0(v.imp)}<div class="num" style="font-size:11.5px;font-weight:600;color:${colDelta}">${delta > 0 ? '+' : delta < 0 ? '−' : ''}${delta ? _eur0(Math.abs(delta)) : '='}</div></div>
+      <div class="conto-nome">${escapeHtml(v.etichetta)}<div class="meta u-fs-11_5 u-mt-2">${escapeHtml(v.macro)} · ${_eur0(v.imp / P.nMesi)}/mese</div></div>
+      <div class="conto-saldo num u-ta-right">${_eur0(v.imp)}<div class="num" style="font-size:11.5px;font-weight:600;color:${colDelta}">${delta > 0 ? '+' : delta < 0 ? '−' : ''}${delta ? _eur0(Math.abs(delta)) : '='}</div></div>
     </div>`;
   };
   const blocco = (nat, titolo) => {
@@ -103,9 +103,9 @@ const _disegna = (root) => {
     const mostra = _aperte[nat] ? voci : voci.slice(0, 5);
     return `
       <div class="section-lbl"><span>${titolo}</span><span>vs ${escapeHtml(P.etichettaPrima)}</span></div>
-      <div class="card" style="padding:4px 14px">
+      <div class="card u-p-4-14">
         ${mostra.map(rigaVoce).join('')}
-        ${voci.length > 5 ? `<div class="conto-riga" data-apri="${nat}"><div class="conto-nome" style="color:var(--accent)">${_aperte[nat] ? 'Mostra meno' : `Mostra tutte le ${voci.length} voci`}</div></div>` : ''}
+        ${voci.length > 5 ? `<div class="conto-riga" data-apri="${nat}"><div class="conto-nome u-c-accent">${_aperte[nat] ? 'Mostra meno' : `Mostra tutte le ${voci.length} voci`}</div></div>` : ''}
       </div>`;
   };
 
@@ -123,7 +123,7 @@ const _disegna = (root) => {
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:baseline">
         <span class="meta">Desideri sulle entrate · ${escapeHtml(P.etichetta)}</span>
-        <span class="act" id="tetto-mod" style="color:var(--accent);font-size:12px;cursor:pointer">${tetto ? 'Modifica tetto' : 'Imposta tetto'}</span>
+        <span class="act u-c-accent u-fs-12 u-cur-pointer" id="tetto-mod">${tetto ? 'Modifica tetto' : 'Imposta tetto'}</span>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:6px">
         <span class="num" style="font-size:24px;font-weight:700;color:${sopra ? 'var(--down)' : 'var(--txt)'}">${pq == null ? '—' : Math.round(pq) + '%'}</span>
@@ -133,18 +133,18 @@ const _disegna = (root) => {
         <div style="width:${pq ? Math.min(100, pq / scala * 100) : 0}%;height:100%;background:var(--desideri)"></div>
         ${tetto ? `<div style="position:absolute;top:0;bottom:0;left:${tetto / scala * 100}%;width:2px;background:var(--txt)"></div>` : ''}
       </div>
-      <div class="meta">${_eur0(quota.desideri)} di desideri su ${_eur0(quota.entrate)} di entrate${tetto ? (sopra ? ` · <span style="color:var(--down)">${_eur0(quota.desideri - quota.entrate * tetto / 100)} sopra il tetto</span>` : ` · margine ${_eur0(quota.entrate * tetto / 100 - quota.desideri)}`) : ''}</div>
+      <div class="meta">${_eur0(quota.desideri)} di desideri su ${_eur0(quota.entrate)} di entrate${tetto ? (sopra ? ` · <span class="u-c-down">${_eur0(quota.desideri - quota.entrate * tetto / 100)} sopra il tetto</span>` : ` · margine ${_eur0(quota.entrate * tetto / 100 - quota.desideri)}`) : ''}</div>
       <div class="meta" style="font-size:11px;margin-top:4px;opacity:.8">Entrate senza le una tantum (le vendite e simili marcate nel Bilancio).</div>
       <div class="meta" style="margin:16px 0 10px">Desideri negli anni · % delle entrate</div>
       <div style="position:relative;display:flex;align-items:flex-end;gap:5px;height:120px">
         ${tetto ? `<div style="position:absolute;left:0;right:0;bottom:${tetto / maxQ * 100}%;border-top:1.5px dashed var(--txt-2)"></div>` : ''}
         ${quote.map(q => `<div data-anno="${q.anno}" style="flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;cursor:pointer">
-          <span class="num" style="font-size:10px;color:${tetto && q.pct > tetto ? 'var(--down)' : 'var(--txt-2)'}">${Math.round(q.pct)}</span>
+          <span class="num" style="font-size:11px;color:${tetto && q.pct > tetto ? 'var(--down)' : 'var(--txt-2)'}">${Math.round(q.pct)}</span>
           <div style="width:100%;height:${q.pct / maxQ * 100}%;background:var(--desideri);border-radius:3px 3px 0 0;opacity:${q.parziale ? .5 : 1};${_periodo === q.anno ? 'outline:1.5px solid var(--txt);outline-offset:1px;' : ''}"></div>
         </div>`).join('')}
       </div>
-      <div style="display:flex;gap:5px;margin-top:4px">${quote.map(q => `<span class="meta" style="flex:1;text-align:center;font-size:10px">${q.anno.slice(2)}</span>`).join('')}</div>
-      <div class="meta" style="margin-top:8px">${tetto ? 'La linea tratteggiata è il tetto. ' : ''}Più chiari gli anni parziali. Tocca un anno per aprirlo.</div>
+      <div style="display:flex;gap:5px;margin-top:4px">${quote.map(q => `<span class="meta" style="flex:1;text-align:center;font-size:11px">${q.anno.slice(2)}</span>`).join('')}</div>
+      <div class="meta u-mt-8">${tetto ? 'La linea tratteggiata è il tetto. ' : ''}Più chiari gli anni parziali. Tocca un anno per aprirlo.</div>
     </div>`;
 
   const daClass = daClassificare();
@@ -169,8 +169,8 @@ const _disegna = (root) => {
           <div class="num" style="font-size:21px;font-weight:700">${_eur0(D)}</div>
           <div class="meta">${pct(D)}%${sel === null ? ` · ${_eur0(D / P.nMesi)}/mese` : ''}</div></div>
       </div>
-      ${N ? `<div class="meta" style="margin-top:10px">Da classificare: <b class="num">${_eur0(N)}</b></div>` : ''}
-      <div class="meta" style="margin-top:16px">Per mese · tocca una barra${sel !== null ? ', di nuovo per tornare al periodo' : ''}</div>
+      ${N ? `<div class="meta u-mt-10">Da classificare: <b class="num">${_eur0(N)}</b></div>` : ''}
+      <div class="meta u-mt-16">Per mese · tocca una barra${sel !== null ? ', di nuovo per tornare al periodo' : ''}</div>
       <div style="display:flex;align-items:flex-end;gap:4px;height:120px;margin-top:10px">
         ${P.mesi.map((am, i) => `<div data-bar="${i}" style="flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;cursor:pointer;border-radius:3px;${sel === i ? 'outline:1.5px solid var(--accent);outline-offset:2px;' : ''}">
           <div style="height:${agg.N[i] / max * 100}%;background:var(--txt-3)"></div>
@@ -178,7 +178,7 @@ const _disegna = (root) => {
           <div style="height:${agg.B[i] / max * 100}%;background:var(--bisogni)"></div>
         </div>`).join('')}
       </div>
-      <div style="display:flex;gap:4px;margin-top:4px">${P.mesi.map(am => `<span class="meta" style="flex:1;text-align:center;font-size:10.5px">${nomeMese(+am.slice(5) - 1).slice(0, 1).toUpperCase()}</span>`).join('')}</div>
+      <div style="display:flex;gap:4px;margin-top:4px">${P.mesi.map(am => `<span class="meta u-f-1 u-ta-center u-fs-11">${nomeMese(+am.slice(5) - 1).slice(0, 1).toUpperCase()}</span>`).join('')}</div>
     </div>
 
     ${cardTetto}
@@ -187,13 +187,13 @@ const _disegna = (root) => {
 
     ${daClass.length ? `
       <div class="section-lbl"><span>Da classificare</span></div>
-      <div class="card" style="padding:4px 14px">
-        ${daClass.map(c => `<div class="conto-riga" data-classifica="${escapeHtml(c.macro)}${SEP}${escapeHtml(c.cat)}"><div class="conto-nome">${escapeHtml(c.cat)}<div class="meta" style="font-size:11.5px;margin-top:2px">${escapeHtml(c.macro)}</div></div><div class="conto-saldo num">${_eur0(c.imp)}</div><div class="conto-chev">›</div></div>`).join('')}
+      <div class="card u-p-4-14">
+        ${daClass.map(c => `<div class="conto-riga" data-classifica="${escapeHtml(c.macro)}${SEP}${escapeHtml(c.cat)}"><div class="conto-nome">${escapeHtml(c.cat)}<div class="meta u-fs-11_5 u-mt-2">${escapeHtml(c.macro)}</div></div><div class="conto-saldo num">${_eur0(c.imp)}</div><div class="conto-chev">›</div></div>`).join('')}
       </div>` : ''}
 
     ${blocco('D', 'Dove tagliare')}
 
-    <p class="meta" style="margin:10px 4px;line-height:1.5">Qui la rata del mutuo conta intera, perché è quello che esce dal conto. Nel Bilancio la sua quota capitale è risparmio e sta a parte, per questo i bisogni lì risultano più bassi.</p>
+    <p class="meta u-m-10-4 u-lh-1_5">Qui la rata del mutuo conta intera, perché è quello che esce dal conto. Nel Bilancio la sua quota capitale è risparmio e sta a parte, per questo i bisogni lì risultano più bassi.</p>
     <button class="btn btn-secondary" id="vai-categorie">Cambia le etichette in Categorie</button>
   `;
 
@@ -217,7 +217,7 @@ const _disegna = (root) => {
 const _apriTetto = (dopo) => {
   const t = tettoDesideri();
   apriSheet('Tetto dei desideri', `
-    <p class="meta" style="margin-bottom:10px;line-height:1.5">Quanta parte delle entrate vuoi al massimo spendere in desideri? Le entrate si contano senza le una tantum.</p>
+    <p class="meta u-mb-10 u-lh-1_5">Quanta parte delle entrate vuoi al massimo spendere in desideri? Le entrate si contano senza le una tantum.</p>
     <label class="meta">Tetto (% delle entrate)</label>
     <input type="text" inputmode="decimal" id="tt-val" value="${t ? String(t).replace('.', ',') : ''}" placeholder="Es. 30" class="sheet-input">
     <div class="btn-row">
@@ -238,7 +238,7 @@ const _apriTetto = (dopo) => {
 // Sheet di scelta Bisogno / Desiderio (usato anche da Categorie)
 export const scegliNatura = (titolo, onScelta) => {
   apriSheet(titolo, `
-    <p class="meta" style="margin-bottom:12px">È un bisogno o un desiderio? Vale per tutte le spese della categoria.</p>
+    <p class="meta u-mb-12">È un bisogno o un desiderio? Vale per tutte le spese della categoria.</p>
     <div class="btn-row">
       <button class="btn btn-secondary" data-n="B" style="border-color:var(--bisogni)">Bisogno</button>
       <button class="btn btn-secondary" data-n="D" style="border-color:var(--desideri)">Desiderio</button>

@@ -27,7 +27,7 @@ export const panieriSezioneHTML = () => {
   return `
     <div class="section-lbl"><span>Panieri (somme mirate)</span><span class="act" id="nuovo-paniere">+ Nuovo</span></div>
     <div class="card" style="padding:${state.panieri.length ? '2px 14px' : '14px'}">
-      ${state.panieri.length ? righe : '<div class="empty" style="padding:8px 0">Raggruppa più voci (es. carburante + assicurazione + bollo) e segui il totale negli anni.</div>'}
+      ${state.panieri.length ? righe : '<div class="empty u-p-8-0">Raggruppa più voci (es. carburante + assicurazione + bollo) e segui il totale negli anni.</div>'}
     </div>`;
 };
 
@@ -62,10 +62,10 @@ export const renderPaniere = async (root) => {
   }).join('');
 
   root.innerHTML = `
-    <div class="card" style="margin-top:4px">
+    <div class="card u-mt-4">
       <div class="lbl2" style="margin-bottom:4px">Totale ${anno}</div>
       <div class="num" style="font-size:26px;font-weight:750">${fmtEUR(attuale ? attuale.tot : 0)}</div>
-      <div class="meta" style="margin-top:6px">${p.voci.map(v => escapeHtml(etichettaVoce(v))).join(' · ')}</div>
+      <div class="meta u-mt-6">${p.voci.map(v => escapeHtml(etichettaVoce(v))).join(' · ')}</div>
     </div>
 
     <div class="section-lbl"><span>Andamento negli anni</span></div>
@@ -75,9 +75,9 @@ export const renderPaniere = async (root) => {
     </div>
 
     <div class="section-lbl"><span>Totali per anno</span></div>
-    <div class="card" style="padding:4px 14px">${righeAnni || '<div class="empty">Nessuna spesa trovata</div>'}</div>
+    <div class="card u-p-4-14">${righeAnni || '<div class="empty">Nessuna spesa trovata</div>'}</div>
 
-    <div class="btn-row" style="margin-top:16px">
+    <div class="btn-row u-mt-16">
       <button class="btn btn-danger" id="pan-del">Elimina</button>
       <button class="btn btn-secondary" id="pan-mod">Modifica</button>
     </div>
@@ -140,10 +140,10 @@ const _sheetPaniere = (esistente, onDone) => {
   apriSheet(esistente ? 'Modifica paniere' : 'Nuovo paniere', `
     <label class="meta">Nome</label>
     <input id="pan-nome" class="sheet-input" placeholder="Es. Auto, Casa, Vacanze…" value="${esistente ? escapeHtml(esistente.nome) : ''}">
-    <label class="meta" style="margin-top:12px;display:block">Voci del paniere <span style="color:var(--txt-3)">(tocca ▾ per scendere)</span></label>
+    <label class="meta" style="margin-top:12px;display:block">Voci del paniere <span class="u-c-txtm3">(tocca ▾ per scendere)</span></label>
     <div class="pv-albero">${vociHTML()}</div>
     <div class="pv-conta" id="pan-conta"></div>
-    <button class="btn btn-primary" id="pan-salva" style="margin-top:12px">Salva paniere</button>
+    <button class="btn btn-primary u-mt-12" id="pan-salva">Salva paniere</button>
   `, (body, chiudi) => {
     const aggiornaConta = () => {
       body.querySelector('#pan-conta').textContent = sel.size ? (sel.size === 1 ? '1 voce selezionata' : `${sel.size} voci selezionate`) : '';

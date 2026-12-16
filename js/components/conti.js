@@ -25,12 +25,12 @@ export const renderConti = async (root, params = {}) => {
   const rerender = () => renderConti(root, params);
   const tipi = params.tipo ? [params.tipo] : TIPI_VISIBILI;
 
-  let html = '<p class="meta" style="margin:12px 4px">Tocca un conto o uno strumento per rinominarlo, archiviarlo o eliminarlo. Le rinomine aggiornano anche i movimenti.</p>';
+  let html = '<p class="meta u-m-12-4">Tocca un conto o uno strumento per rinominarlo, archiviarlo o eliminarlo. Le rinomine aggiornano anche i movimenti.</p>';
   for (const tipo of tipi) {
     const conti = state.conti.filter(c => c.attivo !== false && c.tipo === tipo)
       .sort((a, b) => (a.ordine ?? 999) - (b.ordine ?? 999));
     if (!conti.length) continue;
-    html += `<div class="section-lbl"><span>${LABEL_TIPO[tipo]}</span></div><div class="card" style="padding:4px 14px">`;
+    html += `<div class="section-lbl"><span>${LABEL_TIPO[tipo]}</span></div><div class="card u-p-4-14">`;
     for (const c of conti) {
       html += `
         <div class="conto-riga" data-conto="${c.id}">
@@ -44,26 +44,26 @@ export const renderConti = async (root, params = {}) => {
         for (const s of strumentiDelConto(c, { anche_chiusi: false })) {
           html += `
             <div class="conto-riga strumento-riga" data-strumento="${s.id}" style="padding-left:16px">
-              <div class="conto-nome" style="color:var(--txt-2)">${escapeHtml(s.nome)}${s.tipologia ? `<div class="meta" style="font-size:11.5px;margin-top:2px">${escapeHtml(s.tipologia)}</div>` : ''}</div>
-              <div class="conto-saldo num" style="color:var(--txt-2)">${fmtEUR(versato(s))}</div>
+              <div class="conto-nome u-c-txtm2">${escapeHtml(s.nome)}${s.tipologia ? `<div class="meta u-fs-11_5 u-mt-2">${escapeHtml(s.tipologia)}</div>` : ''}</div>
+              <div class="conto-saldo num u-c-txtm2">${fmtEUR(versato(s))}</div>
               <div class="conto-chev">›</div>
             </div>`;
         }
-        html += `<div class="conto-riga" data-nuovo-strumento="${c.id}" style="padding-left:16px"><div class="conto-nome" style="color:var(--accent)">+ Aggiungi strumento</div></div>`;
+        html += `<div class="conto-riga" data-nuovo-strumento="${c.id}" style="padding-left:16px"><div class="conto-nome u-c-accent">+ Aggiungi strumento</div></div>`;
       }
     }
     html += '</div>';
   }
   const archiviati = state.conti.filter(c => c.attivo === false && (!params.tipo || c.tipo === params.tipo));
   if (archiviati.length) {
-    html += `<div class="section-lbl"><span>Archiviati</span></div><div class="card" style="padding:4px 14px">${archiviati.map(c => `
+    html += `<div class="section-lbl"><span>Archiviati</span></div><div class="card u-p-4-14">${archiviati.map(c => `
       <div class="conto-riga" data-conto="${c.id}">
-        <div class="conto-nome" style="color:var(--txt-2)">${escapeHtml(c.nome)}<div class="meta" style="font-size:11.5px;margin-top:2px">${LABEL_TIPO[c.tipo] || c.tipo} · storico conservato</div></div>
+        <div class="conto-nome u-c-txtm2">${escapeHtml(c.nome)}<div class="meta u-fs-11_5 u-mt-2">${LABEL_TIPO[c.tipo] || c.tipo} · storico conservato</div></div>
         <div class="conto-chev">›</div>
       </div>`).join('')}</div>`;
   }
 
-  root.innerHTML = html + `<div style="margin-top:20px"><button class="btn btn-primary" id="nuovo-conto">Nuovo conto</button></div>`;
+  root.innerHTML = html + `<div class="u-mt-20"><button class="btn btn-primary" id="nuovo-conto">Nuovo conto</button></div>`;
 
   root.querySelectorAll('[data-conto]').forEach(el => el.addEventListener('click', () => _gestisciConto(el.dataset.conto, rerender)));
   root.querySelectorAll('[data-strumento]').forEach(el => el.addEventListener('click', () => apriGestioneStrumento(el.dataset.strumento, rerender)));
@@ -80,22 +80,22 @@ const _gestisciConto = (id, onFatto) => {
   const archOk = archiviato || puoArchiviare(c);
   const delOk = puoEliminare(c);
   apriSheet(c.nome, `
-    <p class="meta" style="margin-bottom:12px">${LABEL_TIPO[c.tipo] || c.tipo} · ${nMov} movimenti · ${c.tipo === 'investimenti' ? 'versato' : 'saldo'} ${fmtEUR(saldoStimato(c))}</p>
+    <p class="meta u-mb-12">${LABEL_TIPO[c.tipo] || c.tipo} · ${nMov} movimenti · ${c.tipo === 'investimenti' ? 'versato' : 'saldo'} ${fmtEUR(saldoStimato(c))}</p>
     <label class="meta">Nome</label>
     <input id="gc-nome" value="${escapeHtml(c.nome)}" class="sheet-input">
     <button class="btn btn-primary" id="gc-rin" style="margin-bottom:6px">Salva nome</button>
-    <p class="meta" style="font-size:12px;margin-bottom:14px">Rinominando, i ${nMov} movimenti restano collegati al conto.</p>
+    <p class="meta u-fs-12 u-mb-14">Rinominando, i ${nMov} movimenti restano collegati al conto.</p>
     ${c.tipo === 'investimenti' ? `
     <label class="net-filtro-riga" style="padding:10px 0;margin-bottom:4px">
       <span>È il mio fondo pensione</span>
       <input type="checkbox" id="gc-fondo" ${c.fondoPensione ? 'checked' : ''}>
     </label>
-    <p class="meta" style="font-size:12px;margin-bottom:14px">Il conto vale i contributi delle buste paga (TFR, quota tua e del datore) più i tuoi versamenti volontari, e lo storico del patrimonio li segue mese per mese. Resta fuori dal patrimonio liquido.</p>` : ''}
+    <p class="meta u-fs-12 u-mb-14">Il conto vale i contributi delle buste paga (TFR, quota tua e del datore) più i tuoi versamenti volontari, e lo storico del patrimonio li segue mese per mese. Resta fuori dal patrimonio liquido.</p>` : ''}
     <div class="btn-row">
       <button class="btn btn-secondary" id="gc-arc" ${archOk ? '' : 'style="opacity:.45"'}>${archiviato ? 'Ripristina' : 'Archivia'}</button>
       <button class="btn btn-danger" id="gc-del" ${delOk ? '' : 'style="opacity:.45"'}>Elimina</button>
     </div>
-    <p class="meta" style="font-size:12px;margin-top:8px">${delOk ? 'Nessun movimento lo usa: puoi eliminarlo.'
+    <p class="meta u-fs-12 u-mt-8">${delOk ? 'Nessun movimento lo usa: puoi eliminarlo.'
       : archOk ? 'È usato da movimenti: puoi solo archiviarlo. Esce dalle liste, lo storico resta.'
       : 'Per archiviarlo porta prima il saldo a zero: un conto archiviato esce dal patrimonio.'}</p>
   `, (body, chiudi) => {
@@ -129,7 +129,7 @@ const _nuovoStrumento = (contoId, onFatto) => {
     <label class="meta">Nome</label>
     <input id="ns-nome" placeholder="Es. PAC ETF World" class="sheet-input" autocomplete="off">
     ${sceltaTipologiaHTML(c && c.fondoPensione ? 'Fondo pensione' : '')}
-    <p class="meta" style="font-size:12px;margin-bottom:12px">Il versato parte da zero: lo alimenti con Versa o con uno spostamento.</p>
+    <p class="meta u-fs-12 u-mb-12">Il versato parte da zero: lo alimenti con Versa o con uno spostamento.</p>
     <button class="btn btn-primary" id="ns-ok">Crea strumento</button>
   `, (body, chiudi) => {
     const tipNuovo = agganciaSceltaTipologia(body, c && c.fondoPensione ? 'Fondo pensione' : '');
@@ -154,14 +154,14 @@ const _nuovoConto = (onFatto, tipoPre) => {
       <label class="meta">Saldo / Valore iniziale (€)</label>
       <input type="text" inputmode="decimal" id="c-saldo" value="0" class="sheet-input">
       <label class="meta">Data del saldo</label>
-      <button type="button" id="c-data-btn" class="sheet-input" style="text-align:left;cursor:pointer">${_fmtD(tmp.data_saldo)}</button>
+      <button type="button" id="c-data-btn" class="sheet-input u-ta-left u-cur-pointer">${_fmtD(tmp.data_saldo)}</button>
     </div>
     <p class="meta" id="c-inv-nota" style="font-size:12px;display:none">Il versato di un conto investimento nasce dai suoi strumenti: dopo averlo creato aggiungi uno strumento e usa Versa.</p>
     <div id="c-possesso-wrap" style="display:none">
       <label class="meta">Posseduto dal (per il grafico patrimonio)</label>
-      <button type="button" id="c-possesso-btn" class="sheet-input" style="text-align:left;cursor:pointer">Non impostato</button>
+      <button type="button" id="c-possesso-btn" class="sheet-input u-ta-left u-cur-pointer">Non impostato</button>
     </div>
-    <button class="btn btn-primary" id="c-ok" style="margin-top:8px">Crea conto</button>
+    <button class="btn btn-primary u-mt-8" id="c-ok">Crea conto</button>
   `, (body, chiudi) => {
     const tipoSel = body.querySelector('#c-tipo');
     const aggiorna = () => {

@@ -87,7 +87,7 @@ const _apriModificaMassiva = (sel, refresh) => {
   const n = sel.size();
   const finito = (msg) => { toast(msg); sel.esci(); };
   apriSheet(`Modifica ${n} operazioni`, `
-    <p class="conferma-testo" style="margin-bottom:14px">Scegli cosa modificare sulle operazioni selezionate.</p>
+    <p class="conferma-testo u-mb-14">Scegli cosa modificare sulle operazioni selezionate.</p>
     <button class="btn btn-secondary mm-btn" id="mm-cat">${UI_SVG.tag} Categoria</button>
     <button class="btn btn-secondary mm-btn" id="mm-conto">${UI_SVG.conto} Conto</button>
     <button class="btn btn-secondary mm-btn" id="mm-desc">${UI_SVG.descrizione} Descrizione</button>
@@ -114,7 +114,7 @@ const _apriModificaMassiva = (sel, refresh) => {
 
     body.querySelector('#mm-desc').addEventListener('click', () => {
       chiudi();
-      apriSheet('Nuova descrizione', `<input id="mm-desc-inp" placeholder="Descrizione" class="sheet-input"><button class="btn btn-primary" id="mm-desc-ok" style="margin-top:10px">Applica</button>`, (b2, c2) => {
+      apriSheet('Nuova descrizione', `<input id="mm-desc-inp" placeholder="Descrizione" class="sheet-input"><button class="btn btn-primary u-mt-10" id="mm-desc-ok">Applica</button>`, (b2, c2) => {
         b2.querySelector('#mm-desc-ok').addEventListener('click', async () => {
           const desc = b2.querySelector('#mm-desc-inp').value.trim();
           if (!desc) return;
@@ -126,7 +126,7 @@ const _apriModificaMassiva = (sel, refresh) => {
 
     body.querySelector('#mm-tag').addEventListener('click', () => {
       chiudi();
-      apriSheet('Aggiungi tag', `<input id="mm-tag-inp" placeholder="Nome tag" class="sheet-input"><button class="btn btn-primary" id="mm-tag-ok" style="margin-top:10px">Applica</button>`, (b2, c2) => {
+      apriSheet('Aggiungi tag', `<input id="mm-tag-inp" placeholder="Nome tag" class="sheet-input"><button class="btn btn-primary u-mt-10" id="mm-tag-ok">Applica</button>`, (b2, c2) => {
         b2.querySelector('#mm-tag-ok').addEventListener('click', async () => {
           const tag = b2.querySelector('#mm-tag-inp').value.trim();
           if (!tag) return;

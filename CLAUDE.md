@@ -11,9 +11,11 @@ come file statici (GitHub Pages, branch `main`, cartella root). Tutti i dati
 dell'utente vivono in **IndexedDB** sul dispositivo (uso principale: iPhone,
 "Aggiungi a Home"). Lingua del codice, dei commenti e dell'interfaccia: italiano.
 
-Dipendenze esterne: solo **SheetJS** (`xlsx 0.18.5`) da cdnjs, caricato in
-`index.html` per backup/import Excel e messo in cache dal service worker
-(stale-while-revalidate, cache `<CACHE_VERSION>-cdn`). Il parsing dei PDF
+Dipendenze esterne: solo **SheetJS** (`xlsx 0.18.5`) da cdnjs, per backup/import Excel.
+Dalla 3.61 NON è più in `index.html`: si carica solo quando serve con `caricaXlsx()` di
+`excelService.js` (URL unico `URL_XLSX`, lo stesso nel service worker, che la mette in cache
+all'installazione nella cache `<CACHE_VERSION>-cdn`, stale-while-revalidate). Anche lo storico
+(`data/storico.js`, ~1 MB) si importa con `import()` dinamico solo al primo seed. Il parsing dei PDF
 (bollette, buste paga) è fatto in casa, senza librerie.
 
 ## Architettura
@@ -55,13 +57,22 @@ nei componenti: usare `indietro()`. Rotta sconosciuta
 `ROTTE_PRINCIPALI` e `senzaPiu`): una nuova schermata va registrata in
 `registraRotte()` in `app.js` e, se serve, aggiunta a quelle liste.
 
+Stili (dalla 3.61): niente nuovi `style="…"` statici nei componenti. Usare le classi di
+`css/styles.css` o le utilità `u-*` (sezione "UTILITÀ" in fondo). Un test conta gli stili
+inline statici (tetto 200) e uno fallisce se resta una classe CSS definita e mai usata.
+Testi ≥ 11px (eccetto etichette dei grafici), griglie con `minmax(0,1fr)` e figli flex con
+`min-width:0`: la suite Playwright fallisce se una pagina scorre di lato. Il grigio
+secondario `--txt-3` deve restare ≥ 4,5:1 di contrasto (test).
+Promemoria backup: `backupDaFare(giorni)` di `backupService.js` (oltre 14 giorni), usato
+sia dall'avviso in Spese sia da Impostazioni.
+
 Scritture su DB: usare `safeWrite(op, messaggio)` di `db.js` per le scritture
 avviate dall'utente (una scrittura fallita in silenzio è il bug peggiore).
 
 ## Struttura delle cartelle
 
 ```
-index.html            entry point (carica SheetJS da CDN e js/app.js come modulo)
+index.html            entry point (carica js/app.js come modulo)
 manifest.json         manifest PWA (icone con ?v=216)
 service-worker.js     cache offline: CACHE_VERSION + array ASSETS
 css/styles.css        tema unico

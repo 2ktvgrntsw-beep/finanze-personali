@@ -24,7 +24,7 @@ export const renderDeduzione = async (root, params = {}) => {
   if (_anno == null || !anni.includes(_anno)) _anno = anni[0];
 
   root.innerHTML = `
-    <div class="section-lbl" style="margin-top:4px">
+    <div class="section-lbl u-mt-4">
       <span>Anno d'imposta</span>
       <div class="eyear" id="ded2-year">
         <button id="ded2-prev" aria-label="Anno precedente">‹</button>
@@ -45,10 +45,10 @@ export const renderDeduzione = async (root, params = {}) => {
     const margineTot = Math.max(0, scala - r.dedotto);
 
     root.querySelector('#ded2-body').innerHTML = `
-      <div class="net-card" style="margin-top:2px">
+      <div class="net-card u-mt-2">
         <div class="lbl2">${r.dichiarato ? `Dedotto nel ${r.anno}` : `Versato finora nel ${r.anno}`}</div>
-        <div class="num" style="font-size:30px;font-weight:750">${fmtEUR(r.dedotto)}</div>
-        <div class="meta" style="margin-top:4px">${r.dichiarato
+        <div class="num u-fs-30 u-fw-750">${fmtEUR(r.dedotto)}</div>
+        <div class="meta u-mt-4">${r.dichiarato
     ? `${r.quota}% del tetto ordinario di ${fmtEUR(r.tetto)}`
     : `da buste paga · ${r.quota}% del tetto di ${fmtEUR(r.tetto)}`}</div>
       </div>
@@ -64,7 +64,7 @@ export const renderDeduzione = async (root, params = {}) => {
           <span>tetto ${fmtEUR(r.tetto)}</span>
           <span>con recupero ${fmtEUR(scala)}</span>
         </div>
-        <div class="fr-sub" style="margin-top:10px">Il pieno arriva al <b>tetto ordinario</b> dell'anno. La parte tratteggiata è il <b>recupero da prima occupazione</b>: esiste per legge, ma solo se lo chiedi nel 730.</div>
+        <div class="fr-sub u-mt-10">Il pieno arriva al <b>tetto ordinario</b> dell'anno. La parte tratteggiata è il <b>recupero da prima occupazione</b>: esiste per legge, ma solo se lo chiedi nel 730.</div>
       </div>
 
       <div class="section-lbl"><span>Quanto puoi ancora dedurre</span></div>
@@ -79,7 +79,7 @@ export const renderDeduzione = async (root, params = {}) => {
         <div class="fr-row">
           <div class="fr-head">
             <span class="fr-nome">Margine con il recupero</span>
-            <span class="fr-val num" style="color:var(--up)">${fmtEUR(margineTot)}</span>
+            <span class="fr-val num u-c-up">${fmtEUR(margineTot)}</span>
           </div>
           <div class="fr-sub">Tetto massimo ${fmtEUR(scala)} = ${fmtEUR(r.tetto)} ordinario + ${fmtEUR(pf.incrementoAnnuo)} di recupero</div>
         </div>
@@ -88,29 +88,29 @@ export const renderDeduzione = async (root, params = {}) => {
       <div class="section-lbl"><span>Plafond arretrato da prima occupazione</span></div>
       <div class="card">
         <div class="fr-head">
-          <span class="fr-nome" style="font-weight:700">Ancora disponibile</span>
+          <span class="fr-nome u-fw-700">Ancora disponibile</span>
           <span class="fr-val num" style="font-size:19px;font-weight:750;color:var(--up)">${fmtEUR(pf.residuo)}</span>
         </div>
-        <div class="fr-sub" style="margin-top:8px">
+        <div class="fr-sub u-mt-8">
           Nei primi cinque anni di adesione a Cometa (${pf.primiCinqueAnni[0]}-${pf.primiCinqueAnni[4]}) hai dedotto
           <b>${fmtEUR(pf.dedottoNeiPrimiCinque)}</b> sui ${fmtEUR(5164.57 * 5)} possibili. La differenza non è persa:
           si recupera dal sesto al venticinquesimo anno di adesione, cioè fino al <b>${pf.scadenza}</b>, al massimo
           ${fmtEUR(pf.incrementoAnnuo)} l'anno.
         </div>
-        <div class="fr-sub" style="margin-top:6px;color:var(--warn)">
+        <div class="fr-sub u-mt-6 u-c-warn">
           Finora non è mai stato chiesto: dal ${pf.primiCinqueAnni[4] + 1} in poi il rigo E28 del 730 è vuoto${pf.usatoNellaFinestra ? ` (usati ${fmtEUR(pf.usatoNellaFinestra)})` : ''}.
         </div>
       </div>
 
       <div class="section-lbl"><span>Contributi dedotti · anno per anno</span></div>
-      <div class="card" style="padding:4px 14px" data-noline>
+      <div class="card u-p-4-14" data-noline>
         ${pf.serie.slice().reverse().map(x => `
           <div class="paniere-anno-riga ${x.anno === _anno ? 'sel' : ''}">
             <span class="num anno">${x.anno}</span>
             <b class="num">${fmtEUR(x.dedotto)}</b>
-            <span class="delta num" style="color:var(--txt-3)">${x.quota}% di ${fmtEUR(x.tetto)}</span>
+            <span class="delta num u-c-txtm3">${x.quota}% di ${fmtEUR(x.tetto)}</span>
           </div>
-          ${x.primaOccupazione ? `<div class="fr-sub" style="margin:-4px 0 8px">di cui ${fmtEUR(x.primaOccupazione)} chiesti come prima occupazione</div>` : ''}
+          ${x.primaOccupazione ? `<div class="fr-sub u-m-m4-0-8">di cui ${fmtEUR(x.primaOccupazione)} chiesti come prima occupazione</div>` : ''}
         `).join('')}
       </div>
 

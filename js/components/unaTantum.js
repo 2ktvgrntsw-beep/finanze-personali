@@ -26,7 +26,7 @@ export const renderUnaTantum = (root, params = {}) => {
     </div>`;
 
   root.innerHTML = `
-    <div class="month-nav" style="margin:8px 0 4px">
+    <div class="month-nav u-m-8-0-4">
       <button class="arr" id="ut-prev" ${i < anni.length - 1 ? '' : 'disabled'} aria-label="Anno precedente">‹</button>
       <div class="m">${anno}</div>
       <button class="arr" id="ut-next" ${i > 0 ? '' : 'disabled'} aria-label="Anno successivo">›</button>
@@ -39,8 +39,8 @@ export const renderUnaTantum = (root, params = {}) => {
         <div><div class="kpi-big num ut-alt">${_pct(u.tassoCon)}</div><div class="meta">contandole</div></div>
       </div>
       ${u.entrate || u.spese ? `<div class="ut-tot">
-        ${u.entrate ? `<span>Entrate <b class="num" style="color:var(--up)">+${fmtEUR(u.entrate)}</b></span>` : ''}
-        ${u.spese ? `<span>Spese <b class="num" style="color:var(--down)">−${fmtEUR(u.spese)}</b></span>` : ''}
+        ${u.entrate ? `<span>Entrate <b class="num u-c-up">+${fmtEUR(u.entrate)}</b></span>` : ''}
+        ${u.spese ? `<span>Spese <b class="num u-c-down">−${fmtEUR(u.spese)}</b></span>` : ''}
       </div>` : ''}
     </div>
 
@@ -50,8 +50,8 @@ export const renderUnaTantum = (root, params = {}) => {
         : '<div class="meta" style="padding:8px 2px">Nessuna nel ' + anno + '</div>'}
     </div>
 
-    <button class="btn btn-ghost" id="ut-cerca" style="width:100%;margin-top:12px">Cerca un movimento da segnare ›</button>
-    <p class="meta" style="margin:10px 4px">Restano nei totali; escono da risparmio libero e desideri.</p>`;
+    <button class="btn btn-ghost u-w-100pc u-mt-12" id="ut-cerca">Cerca un movimento da segnare ›</button>
+    <p class="meta u-m-10-4">Restano nei totali; escono da risparmio libero e desideri.</p>`;
 
   const vaiAnno = (a) => navigate('una-tantum', { anno: a });
   root.querySelector('#ut-prev').addEventListener('click', () => { if (i < anni.length - 1) vaiAnno(anni[i + 1]); });

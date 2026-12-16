@@ -78,7 +78,7 @@ const _renderCategoriaTempo = (body, root) => {
   if (!_cMacro) {
     body.innerHTML = `
       <p class="meta" style="margin:14px 4px">Scegli una categoria e guarda come è cambiata negli anni.</p>
-      <div class="cat-grid" style="margin-top:6px">
+      <div class="cat-grid u-mt-6">
         ${macros.map(m => `<div class="cat-cell" data-macro="${escapeHtml(m)}"><div class="ci">${iconaMacro(m)}</div><span>${escapeHtml(m)}</span></div>`).join('')}
       </div>
       ${andamentoCardHTML()}
@@ -195,13 +195,13 @@ const _renderCategoriaTempo = (body, root) => {
   };
 
   body.innerHTML = `
-    <div class="month-nav" style="margin:8px 0 4px">
+    <div class="month-nav u-m-8-0-4">
       <button class="arr" id="ca-prev" ${prevAnno ? '' : 'disabled'}>‹</button>
       <div class="m">${_cAnno}</div>
       <button class="arr" id="ca-next" ${nextAnno ? '' : 'disabled'}>›</button>
     </div>
 
-    <div class="triple" style="flex-direction:column;padding:0">
+    <div class="triple u-fd-column u-p-0">
       <div class="card-crumb card-crumb-center" id="card-crumb">
         ${_cCat || _cSub ? '<span class="cc-up">‹</span>' : ''}
         <span class="cc-nome">${escapeHtml(_cSub || _cCat || _cMacro)}</span>
@@ -236,7 +236,7 @@ const _renderCategoriaTempo = (body, root) => {
           <div class="chev">›</div>
         </div>`).join('')}` : ''}
 
-    <div style="margin-top:18px"><button class="btn btn-secondary" id="vedi-mov">Vedi i movimenti di ${escapeHtml(_cSub || _cCat || _cMacro)} nel ${_cAnno}</button></div>
+    <div class="u-mt-18"><button class="btn btn-secondary" id="vedi-mov">Vedi i movimenti di ${escapeHtml(_cSub || _cCat || _cMacro)} nel ${_cAnno}</button></div>
   `;
 
   // navigazione anni con le frecce
@@ -293,7 +293,7 @@ const _renderAnno = (body, root) => {
   let deltaHTML = '';
   if (idx > 0) {
     const prec = dati[idx - 1].totale, cur = dati[idx].totale;
-    if (prec > 0) { const pct = Math.round((cur - prec) / prec * 100); deltaHTML = `<div class="delta ${pct > 0 ? 'worse' : 'better'} num" style="margin-top:4px">${pct > 0 ? '+' : ''}${pct}% vs ${dati[idx - 1].anno}</div>`; }
+    if (prec > 0) { const pct = Math.round((cur - prec) / prec * 100); deltaHTML = `<div class="delta ${pct > 0 ? 'worse' : 'better'} num u-mt-4">${pct > 0 ? '+' : ''}${pct}% vs ${dati[idx - 1].anno}</div>`; }
   }
 
   body.innerHTML = `
@@ -393,15 +393,15 @@ const _renderTag = (body, root) => {
         </div>`).join('')}
       <div class="section-lbl"><span>Movimenti (${movVista.length})${annoAttivo ? ' · ' + annoAttivo : ''}</span></div>
       ${movVista.slice(0, 40).map(m => `
-        <div class="mov" style="cursor:default"><div class="ic">${iconaMacro(m.macro || '')}</div>
+        <div class="mov u-cur-default"><div class="ic">${iconaMacro(m.macro || '')}</div>
           <div class="body"><div class="d1">${escapeHtml(m.desc || m.macro)}</div><div class="d2">${m.data.split('-').reverse().join('/')} · ${escapeHtml(m.macro || '')}</div></div>
           <div class="amt ${m.tipo === 'spesa' ? 'sp' : m.tipo === 'entrata' ? 'en' : 'tr'} num">${m.tipo === 'spesa' ? '−' : m.tipo === 'entrata' ? '+' : '⇄ '}${fmtEUR(m.imp)}</div>
         </div>`).join('')}
-      ${movVista.length > 40 ? `<p class="meta" style="text-align:center">…e altri ${movVista.length - 40}</p>` : ''}`;
+      ${movVista.length > 40 ? `<p class="meta u-ta-center">…e altri ${movVista.length - 40}</p>` : ''}`;
   }
 
   body.innerHTML = `
-    <div class="searchbar" style="margin-top:10px">
+    <div class="searchbar u-mt-10">
       <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
       <input id="tag-q" placeholder="Cerca un tag da incrociare..." value="${escapeHtml(_tagQuery)}" autocomplete="off">
     </div>
@@ -410,7 +410,7 @@ const _renderTag = (body, root) => {
       <div class="tag-sel-row">
         ${sel.map(t => `<div class="chip on" data-tsel="${escapeHtml(t)}">#${escapeHtml(t)} ✕</div>`).join('')}
         <span class="meta" id="tag-reset" style="color:var(--down);cursor:pointer;margin-left:auto;white-space:nowrap">azzera</span>
-      </div>` : '<p class="meta" style="margin:10px 4px">Cerca e tocca un tag per iniziare. Puoi aggiungerne altri: vedrai solo i movimenti che li hanno <b>tutti</b>.</p>'}
+      </div>` : '<p class="meta u-m-10-4">Cerca e tocca un tag per iniziare. Puoi aggiungerne altri: vedrai solo i movimenti che li hanno <b>tutti</b>.</p>'}
     ${dettaglio}
   `;
 
@@ -422,7 +422,7 @@ const _renderTag = (body, root) => {
     const cand = tuttiTag.filter(t => !_tagSel.has(t.tag) && _norm(t.tag).includes(q)).slice(0, 8);
     suggBox.innerHTML = cand.length
       ? cand.map(t => `<div class="tag-sugg-item" data-add="${escapeHtml(t.tag)}"><span>#${escapeHtml(t.tag)}</span><span class="meta">${t.count} mov</span></div>`).join('')
-      : '<div class="tag-sugg-item meta" style="cursor:default">Nessun tag trovato</div>';
+      : '<div class="tag-sugg-item meta u-cur-default">Nessun tag trovato</div>';
     suggBox.querySelectorAll('[data-add]').forEach(el => el.addEventListener('click', () => {
       _tagSel.add(el.dataset.add); _tagQuery = ''; renderAnalisi(root);
     }));

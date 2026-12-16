@@ -8,6 +8,25 @@ import { dbBulkPut, dbClear, dbAll, dbAdd } from '../core/db.js';
 import { uid, round2, annomese, parseDataEU } from '../core/utils.js';
 
 const XLSX = () => window.XLSX;
+
+// SheetJS (880 KB) si carica solo quando serve (export/import Excel): prima della 3.61
+// era uno <script> in index.html, scaricato e interpretato a ogni avvio. Il service
+// worker la mette in cache all'installazione, quindi funziona anche offline.
+export const URL_XLSX = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+let _caricamento = null;
+export const caricaXlsx = () => {
+  if (window.XLSX) return Promise.resolve(window.XLSX);
+  if (!_caricamento) {
+    _caricamento = new Promise((ok, ko) => {
+      const s = document.createElement('script');
+      s.src = URL_XLSX;
+      s.onload = () => (window.XLSX ? ok(window.XLSX) : ko(new Error('Libreria Excel non valida')));
+      s.onerror = () => { _caricamento = null; s.remove(); ko(new Error('Libreria Excel non raggiungibile')); };
+      document.head.appendChild(s);
+    });
+  }
+  return _caricamento;
+};
 const b = (v) => v === true || v === 'true' || v === 1 || v === '1' || v === 'VERO' || v === 'SI';
 
 // --- EXPORT (backup completo) ---

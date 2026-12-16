@@ -38,16 +38,16 @@ export const renderBollettaForm = async (root) => {
       <div class="eprice-note" style="margin-top:8px;margin-bottom:0">Legge le bollette digitali Dolomiti Energia e precompila i campi: verifica sempre i valori prima di salvare.</div>
     </div>` : ''}
     <div class="card">
-      <div class="fld"><label>Fornitore</label>
+      <div class="fld"><label for="f-forn">Fornitore</label>
         <input id="f-forn" list="forn-list" value="${escapeHtml(b.fornitore || '')}" placeholder="Es. Enel, ENGIE…" class="sheet-input" autocomplete="off">
         <datalist id="forn-list">${fornitori.map(f => `<option value="${escapeHtml(f)}">`).join('')}</datalist>
       </div>
-      <div class="fld"><label>Offerta <span class="opt">(facoltativo)</span></label>
+      <div class="fld"><label for="f-off">Offerta <span class="opt">(facoltativo)</span></label>
         <input id="f-off" value="${escapeHtml(b.offerta || '')}" placeholder="Nome dell'offerta" class="sheet-input">
       </div>
       <div class="frow">
-        <div class="fld"><label>Periodo dal</label><input type="date" id="f-dal" value="${b.dal || ''}" class="sheet-input"></div>
-        <div class="fld"><label>al</label><input type="date" id="f-al" value="${b.al || ''}" class="sheet-input"></div>
+        <div class="fld"><label for="f-dal">Periodo dal</label><input type="date" id="f-dal" value="${b.dal || ''}" class="sheet-input"></div>
+        <div class="fld"><label for="f-al">al</label><input type="date" id="f-al" value="${b.al || ''}" class="sheet-input"></div>
       </div>
       <div class="fld"><label>Tipo tariffa</label>
         <div class="seg-tab" id="f-tariffa">
@@ -67,7 +67,7 @@ export const renderBollettaForm = async (root) => {
         <label>Consumo totale (kWh)</label>
         <input type="text" inputmode="numeric" id="f-kwhtot" value="${val(b.kwhTot)}" class="sheet-input">
       </div>
-      <div class="fld"><label>Totale bolletta (€)</label>
+      <div class="fld"><label for="f-tot">Totale bolletta (€)</label>
         <input type="text" inputmode="decimal" id="f-tot" value="${val(b.totale)}" placeholder="0,00" class="sheet-input">
       </div>
     </div>
@@ -75,22 +75,22 @@ export const renderBollettaForm = async (root) => {
     <div class="section-lbl"><span>Dettaglio costi <span class="opt">· facoltativo, per grafici più precisi</span></span></div>
     <div class="card">
       <div class="frow">
-        <div class="fld"><label>Materia energia (€)</label><input type="text" inputmode="decimal" id="f-materia" value="${val(b.materia)}" class="sheet-input" style="color:var(--blue-2)"></div>
-        <div class="fld"><label>Trasporto (€)</label><input type="text" inputmode="decimal" id="f-trasp" value="${val(b.trasporto)}" class="sheet-input"></div>
+        <div class="fld"><label for="f-materia">Materia energia (€)</label><input type="text" inputmode="decimal" id="f-materia" value="${val(b.materia)}" class="sheet-input" style="color:var(--blue-2)"></div>
+        <div class="fld"><label for="f-trasp">Trasporto (€)</label><input type="text" inputmode="decimal" id="f-trasp" value="${val(b.trasporto)}" class="sheet-input"></div>
       </div>
       <div class="frow">
-        <div class="fld"><label>Oneri (€)</label><input type="text" inputmode="decimal" id="f-oneri" value="${val(b.oneri)}" class="sheet-input"></div>
-        <div class="fld"><label>Accise (€)</label><input type="text" inputmode="decimal" id="f-accise" value="${val(b.accise)}" class="sheet-input"></div>
+        <div class="fld"><label for="f-oneri">Oneri (€)</label><input type="text" inputmode="decimal" id="f-oneri" value="${val(b.oneri)}" class="sheet-input"></div>
+        <div class="fld"><label for="f-accise">Accise (€)</label><input type="text" inputmode="decimal" id="f-accise" value="${val(b.accise)}" class="sheet-input"></div>
       </div>
       <div class="frow">
-        <div class="fld"><label>IVA (€)</label><input type="text" inputmode="decimal" id="f-iva" value="${val(b.iva)}" class="sheet-input"></div>
-        <div class="fld"><label>Canone TV (€)</label><input type="text" inputmode="decimal" id="f-canone" value="${val(b.canone)}" class="sheet-input"></div>
+        <div class="fld"><label for="f-iva">IVA (€)</label><input type="text" inputmode="decimal" id="f-iva" value="${val(b.iva)}" class="sheet-input"></div>
+        <div class="fld"><label for="f-canone">Canone TV (€)</label><input type="text" inputmode="decimal" id="f-canone" value="${val(b.canone)}" class="sheet-input"></div>
       </div>
-      <div class="fld"><label>Altri importi (€, anche negativi per sconti)</label><input type="text" inputmode="decimal" id="f-altri" value="${val(b.altri)}" class="sheet-input"></div>
+      <div class="fld"><label for="f-altri">Altri importi (€, anche negativi per sconti)</label><input type="text" inputmode="decimal" id="f-altri" value="${val(b.altri)}" class="sheet-input"></div>
     </div>
 
-    <div style="margin-top:18px"><button class="btn btn-primary" id="f-salva">${esistente ? 'Salva modifiche' : 'Salva bolletta'}</button></div>
-    <p class="meta" style="text-align:center;margin-top:12px;line-height:1.5">Da questi dati l'app calcola in automatico<br><b style="color:var(--up)">€/kWh · €/giorno · ripartizione fasce · prezzo materia</b></p>
+    <div class="u-mt-18"><button class="btn btn-primary" id="f-salva">${esistente ? 'Salva modifiche' : 'Salva bolletta'}</button></div>
+    <p class="meta u-ta-center u-mt-12 u-lh-1_5">Da questi dati l'app calcola in automatico<br><b class="u-c-up">€/kWh · €/giorno · ripartizione fasce · prezzo materia</b></p>
   `;
 
   // toggle tariffa: mostra fasce (bioraria) o totale (monoraria)
@@ -222,7 +222,7 @@ export const renderBollettaDettaglio = async (root) => {
     </div>
 
     <div class="det-grid">
-      <div class="det-cell"><div class="k">Consumo</div><div class="v num">${b.kwhTot}<span style="font-size:11px"> kWh</span></div></div>
+      <div class="det-cell"><div class="k">Consumo</div><div class="v num">${b.kwhTot}<span class="u-fs-11"> kWh</span></div></div>
       <div class="det-cell"><div class="k">€/kWh medio</div><div class="v num">${k ? k.eurKwh.toFixed(3) : '—'}</div></div>
       <div class="det-cell"><div class="k">€/giorno</div><div class="v num">${k && k.eurGiorno != null ? k.eurGiorno.toFixed(2) : '—'}</div></div>
     </div>
@@ -288,7 +288,7 @@ export const renderBolletteStorico = async (root) => {
       const cons = boll.reduce((s, b) => s + b.kwhTot, 0);
       return `<div class="eyear-group">
         <div class="eyear-head"><span class="yy">${anno}</span><span class="yt num">${fmtEUR(spesa)} · ${cons.toLocaleString('it-IT')} kWh</span></div>
-        <div class="card" style="padding:0">${boll.map(b => _rigaBollettaHTML(b)).join('<div class="divider"></div>')}</div>
+        <div class="card u-p-0">${boll.map(b => _rigaBollettaHTML(b)).join('<div class="divider"></div>')}</div>
       </div>`;
     }).join('')}
   `;

@@ -26,15 +26,15 @@ export const renderTag = async (root) => {
   const visibili = q ? tutti.filter(t => t.nome.toLowerCase().includes(q)) : tutti;
 
   root.innerHTML = `
-    <p class="meta" style="margin:12px 4px">Tocca un tag per rinominarlo o eliminarlo. Le modifiche valgono per tutti i movimenti che lo hanno e per le ricorrenze, così anche i movimenti futuri. Rinominandolo come un tag che esiste già, i due si uniscono.</p>
+    <p class="meta u-m-12-4">Tocca un tag per rinominarlo o eliminarlo. Le modifiche valgono per tutti i movimenti che lo hanno e per le ricorrenze, così anche i movimenti futuri. Rinominandolo come un tag che esiste già, i due si uniscono.</p>
     ${tutti.length > 6 ? `<div class="searchbar" style="margin:0 0 12px"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="tag-q" placeholder="Cerca un tag" autocomplete="off" value="${escapeHtml(_filtro)}" aria-label="Cerca un tag"></div>` : ''}
-    ${visibili.length ? `<div class="card" style="padding:0">${visibili.map((t, i) => `
+    ${visibili.length ? `<div class="card u-p-0">${visibili.map((t, i) => `
       ${i ? '<div class="divider"></div>' : ''}
-      <div class="patrow" data-tag="${escapeHtml(t.nome)}" role="button" style="cursor:pointer">
-        <div class="icon" style="background:var(--surface-2)">${UI_SVG.hashtag}</div>
+      <div class="patrow u-cur-pointer" data-tag="${escapeHtml(t.nome)}" role="button">
+        <div class="icon u-bg-surfacem2">${UI_SVG.hashtag}</div>
         <div class="body">
           <div class="row1"><span class="name">${escapeHtml(t.nome)}</span></div>
-          <div class="meta" style="font-size:12px">${_uso(t)}${eTagUnaTantum(t.nome) ? ' · usato da Bilancio e grafici' : ''}</div>
+          <div class="meta u-fs-12">${_uso(t)}${eTagUnaTantum(t.nome) ? ' · usato da Bilancio e grafici' : ''}</div>
         </div>
         <div class="chev">${UI_SVG.matita}</div>
       </div>`).join('')}</div>`
@@ -56,16 +56,16 @@ const _gestisci = (root, t) => {
   const speciale = eTagUnaTantum(t.nome);
   const tot = t.movimenti + t.ricorrenze;   // record da riscrivere
   apriSheet(`#${t.nome}`, `
-    <p class="meta" style="margin-bottom:14px">${_uso(t)}</p>
+    <p class="meta u-mb-14">${_uso(t)}</p>
     ${speciale ? `
-      <p class="meta" style="margin-bottom:14px">Questo tag ha un significato per l'app: Bilancio, grafico del ritmo e mese tipico lo riconoscono per nome per separare le spese e le entrate straordinarie. Per questo non si può rinominare.</p>
+      <p class="meta u-mb-14">Questo tag ha un significato per l'app: Bilancio, grafico del ritmo e mese tipico lo riconoscono per nome per separare le spese e le entrate straordinarie. Per questo non si può rinominare.</p>
     ` : `
       <label class="meta" for="t-nome">Rinomina o unisci</label>
       <input id="t-nome" value="${escapeHtml(t.nome)}" class="sheet-input" autocomplete="off" list="t-esistenti">
       <datalist id="t-esistenti">${elencoTag().filter(x => x.nome !== t.nome).map(x => `<option value="${escapeHtml(x.nome)}"></option>`).join('')}</datalist>
-      <button class="btn btn-primary" id="t-rinomina" style="margin-bottom:16px">Rinomina${tot ? ` (aggiorna ${_uso({ ...t, ultimo: '' })})` : ''}</button>
+      <button class="btn btn-primary u-mb-16" id="t-rinomina">Rinomina${tot ? ` (aggiorna ${_uso({ ...t, ultimo: '' })})` : ''}</button>
     `}
-    ${t.movimenti ? '<button class="btn btn-secondary" id="t-analisi" style="margin-bottom:16px">Vedi i movimenti in Analisi</button>' : ''}
+    ${t.movimenti ? '<button class="btn btn-secondary u-mb-16" id="t-analisi">Vedi i movimenti in Analisi</button>' : ''}
     <div class="divider" style="margin:6px 0 14px"></div>
     <button class="btn btn-danger" id="t-elimina">Elimina il tag</button>
     <p class="meta" style="font-size:11px;margin-top:6px;opacity:.8">Il tag viene tolto da tutti i movimenti e le ricorrenze. I movimenti restano.</p>

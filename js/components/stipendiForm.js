@@ -63,11 +63,11 @@ const _render = (root) => {
   const anni = [];
   for (let a = new Date().getFullYear() + 1; a >= 2016; a--) anni.push(a);
   root.innerHTML = `
-    <div class="card" style="margin-top:4px">
+    <div class="card u-mt-4">
       <div class="section-lbl" style="margin:0 0 8px"><span>Da PDF</span></div>
       <button class="btn btn-secondary" id="pick-pdf">Carica il PDF della busta</button>
       <input type="file" id="pdf-file" accept="application/pdf" hidden>
-      <div class="eprice-note" style="margin-top:8px" id="pdf-esito">
+      <div class="eprice-note u-mt-8" id="pdf-esito">
         Formato Zucchetti (Schneider, Bonfiglioli). Leggo netto, trattenute, contributi,
         imponibili, IRPEF, addizionali, TFR e Cometa. Le buste vecchie scansionate non sono
         leggibili: in quel caso compila a mano.
@@ -124,7 +124,7 @@ const _render = (root) => {
         <input type="checkbox" id="f-cess" ${d.cessazione ? 'checked' : ''}></label>
     </div>
 
-    <div class="btn-row" style="margin-top:16px">
+    <div class="btn-row u-mt-16">
       ${d.id ? '<button class="btn btn-danger" id="f-del">Elimina</button>' : ''}
       <button class="btn btn-primary" id="f-salva">${d.id ? 'Salva modifiche' : 'Salva busta'}</button>
     </div>
