@@ -109,7 +109,10 @@ contro il tetto; mesi di emergenza = liquidità + Salvadanaio + investimenti SEN
 / mese tipico (rata del mutuo intera), obiettivo 6; investito = versato senza fondo / 12 mesi
 tipici (versato, non valore di mercato). Risparmio marginale scartato: troppo rumoroso. Le
 fotografie passate della liquidità sono stime all'indietro (serieStoricoPatrimonio): una stima
-negativa non si mostra. Si appoggia a `bilancioTra(da, a)` di bilancioService, che condivide
+negativa non si mostra. Le una tantum si segnano con l'interruttore "Una tantum" della scheda del movimento
+(`conUnaTantum`, nessuna soglia né candidati automatici); `unaTantumAnno` e la pagina
+`#/una-tantum?anno=` le mostrano per anno (risparmio libero senza/contandole) e le tolgono.
+Si appoggia a `bilancioTra(da, a)` di bilancioService, che condivide
 l'accumulo con `bilancioAnnuale`: niente seconda copia della logica del mutuo).
 `fondoPensioneService.js` (il conto investimenti segnato `fondoPensione: true` vale i
 contributi delle buste fino a oggi + i versamenti volontari; calcolato, mai copiato.

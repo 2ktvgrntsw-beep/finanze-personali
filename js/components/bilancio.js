@@ -14,11 +14,9 @@
 
 import { fmtEUR, fmtEUR0, escapeHtml, nomeMese } from '../core/utils.js';
 import { navigate } from '../core/router.js';
-import { bilancioAnnuale, bilancioComplessivo, candidatiUnaTantum, TAG_UNA_TANTUM, SOGLIA_SCARTO_MESE } from '../services/bilancioService.js';
-import { applicaTagBulk } from '../services/movimentiService.js';
+import { bilancioAnnuale, bilancioComplessivo, SOGLIA_SCARTO_MESE } from '../services/bilancioService.js';
 
 let _annoBil = null;      // anno aperto nel dettaglio
-let _mostraCand = false;  // elenco dei candidati 'una tantum'
 
 const _segnoEUR = (n) => (n < 0 ? '−' : '') + fmtEUR0(Math.abs(n));
 const _pct = (t) => t == null ? '—' : (t < 0 ? '−' : '') + Math.abs(Math.round(t)) + '%';
@@ -29,7 +27,6 @@ export const renderBilancio = async (root) => {
   if (!righe.length) { root.innerHTML = '<div class="empty">Nessun dato</div>'; return; }
   if (!_annoBil || !righe.some(r => r.anno === _annoBil)) _annoBil = righe[0].anno;
   const tot = bilancioComplessivo();
-  const cand = candidatiUnaTantum();
   const r = righe.find(x => x.anno === _annoBil);
   const idx = righe.indexOf(r);
 
@@ -122,19 +119,7 @@ export const renderBilancio = async (root) => {
     ${tabella}
     ${dettaglio}
 
-    <div class="section-lbl"><span>Una tantum</span>${cand.length ? `<span class="act" id="bil-cand">${cand.length} da marcare ›</span>` : ''}</div>
-    <div class="card">
-      <div class="meta">Una spesa o un'entrata straordinaria falsa il confronto fra gli anni. Marcale col tag <b>${TAG_UNA_TANTUM}</b> e il bilancio le mostrerà a parte (e il tetto dei desideri non le conta fra le entrate).</div>
-      ${_mostraCand && cand.length ? `
-        <div style="margin-top:10px">${cand.map(c => `
-          <label class="fr-sub" style="display:flex;align-items:center;gap:10px;margin:0 0 8px">
-            <input type="checkbox" class="bil-cb" value="${escapeHtml(c.id)}">
-            <span style="flex:1">${c.data} · ${escapeHtml(c.desc || c.cat)} <span style="color:var(--txt-3)">${escapeHtml(c.macro)}</span></span>
-            <b class="num" style="color:var(--${c.tipo === 'entrata' ? 'up' : 'down'})">${fmtEUR(c.imp)}</b>
-          </label>`).join('')}
-        </div>
-        <button class="btn btn-primary" id="bil-applica" style="margin-top:6px">Marca come una tantum</button>` : ''}
-    </div>
+    <button class="btn btn-ghost" id="bil-ut" style="width:100%">Una tantum ${r.anno}: ${r.straordinari.length} segnat${r.straordinari.length === 1 ? 'a' : 'e'} ›</button>
   `;
 
   const scorriAlDettaglio = () => { const d = root.querySelector('#bil-det'); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
@@ -148,15 +133,5 @@ export const renderBilancio = async (root) => {
   }));
   const des = root.querySelector('[data-desideri]');
   if (des) des.addEventListener('click', () => navigate('bisogni', { anno: des.dataset.desideri }));
-  const bc = root.querySelector('#bil-cand');
-  if (bc) bc.addEventListener('click', () => { _mostraCand = !_mostraCand; renderBilancio(root); });
-  const ba = root.querySelector('#bil-applica');
-  if (ba) ba.addEventListener('click', async () => {
-    const ids = [...root.querySelectorAll('.bil-cb:checked')].map(cb => cb.value);
-    if (!ids.length) return;
-    ba.disabled = true;
-    await applicaTagBulk(ids, TAG_UNA_TANTUM);
-    _mostraCand = false;
-    renderBilancio(root);
-  });
+  root.querySelector('#bil-ut').addEventListener('click', () => navigate('una-tantum', { anno: r.anno }));
 };

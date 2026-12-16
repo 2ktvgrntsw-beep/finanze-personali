@@ -171,7 +171,7 @@ const _updateChrome = (name, params = {}) => {
   // Energia e Stipendi hanno il loro pulsante dedicato in fondo alla pagina: il "+"
   // in alto (che crea un MOVIMENTO) lì confonde e basta.
   const senzaPiu = ['energia', 'energia-bollette', 'energia-anno', 'bolletta-dettaglio',
-    'stipendi', 'stipendi-anno', 'stipendi-storico', 'stipendi-fondo', 'bilancio', 'bisogni', 'andamento',
+    'stipendi', 'stipendi-anno', 'stipendi-storico', 'stipendi-fondo', 'bilancio', 'bisogni', 'andamento', 'una-tantum',
     'fisco', 'fisco-dichiarazioni', 'deduzione',
     'stipendio-dettaglio', 'stipendio-nuovo'].includes(name);
   if (addBtn) addBtn.style.display = (isInserimento || isRicerca || senzaPiu) ? 'none' : 'flex';

@@ -16,7 +16,7 @@ import { certificatoDi } from '../js/core/fiscoUfficiale.js';
 import { pianoSeed } from '../js/core/seedStipendi.js';
 import { state } from '../js/core/store.js';
 import { round2 } from '../js/core/utils.js';
-import { bilancioAnnuale, candidatiUnaTantum, TAG_UNA_TANTUM } from '../js/services/bilancioService.js';
+import { bilancioAnnuale, TAG_UNA_TANTUM } from '../js/services/bilancioService.js';
 import { deduzioniAnno, detrazioniAnnuali, attesoAnno } from '../js/services/fiscoService.js';
 import { pianoMigrazione, versato, versatoConto, risolviStrumento, risultatiRealizzati } from '../js/services/strumentiService.js';
 import { naturaDi, aggregaNatura, vociTra } from '../js/services/naturaService.js';
@@ -268,9 +268,6 @@ console.log('\nbilancio: entrate, uscite, quel che resta');
   state.finanziamenti = [];
   state.mutuo = null;
 
-  const cand = candidatiUnaTantum();
-  ok('i candidati escludono gli stipendi e i gia\' marcati',
-    cand.length === 1 && cand[0].id === 's1', cand.map(c => c.id).join(','));
 }
 
 console.log('\nseed buste paga: la correzione a mano vince sul seed');
@@ -1171,6 +1168,37 @@ console.log('\nnessun file orfano');
   n.registra('modifica', { id: 'm1' });
   n.registra('patrimonio', {}, 'patrimonio');
   ok('navigazione: tornando sulla scheda il modulo abbandonato non ricompare', n.destinazioneTab('movimenti').hash === '#/movimenti');
+}
+
+
+// ── una tantum: pagina dell'anno e togli/segna (3.60) ──
+{
+  const { applicaPatch } = await import('../js/services/movimentiService.js');
+  const m = { id: 'a', tag: ['Una Tantum', 'casa'] };
+  ok('togli "una tantum" senza badare alle maiuscole, gli altri tag restano', JSON.stringify(applicaPatch(m, { tagRemove: 'una tantum' }).tag) === '["casa"]');
+  ok('togli non modifica l\'originale', m.tag.length === 2);
+  const { conUnaTantum } = await import('../js/services/movimentiService.js');
+  ok('interruttore acceso: aggiunge il tag una volta sola', JSON.stringify(conUnaTantum(['casa', 'Una Tantum'], true)) === '["casa","una tantum"]');
+  ok('interruttore spento: toglie il tag e lascia gli altri', JSON.stringify(conUnaTantum(['Una Tantum', 'casa'], false)) === '["casa"]');
+  ok('interruttore su un movimento senza tag', JSON.stringify(conUnaTantum(undefined, true)) === '["una tantum"]');
+  ok('segna aggiunge senza doppioni', applicaPatch({ tag: ['una tantum'] }, { tagAdd: 'una tantum' }).tag.length === 1);
+
+  const { unaTantumAnno, anniConMovimenti } = await import('../js/services/kpiService.js');
+  const salva = state.movimenti;
+  state.movimenti = [
+    { id: 's', data: '2030-01-27', tipo: 'entrata', macro: 'Lavoro', cat: 'Stipendio', imp: 1000, tag: [] },
+    { id: 'u', data: '2030-02-10', tipo: 'entrata', macro: 'Altro', cat: 'Rimborsi', imp: 500, tag: ['una tantum'] },
+    { id: 'v', data: '2030-03-10', tipo: 'spesa', macro: 'Svago', cat: 'Viaggi', imp: 100, natura: 'D', tag: [] },
+    { id: 'g', data: '2030-04-10', tipo: 'spesa', macro: 'Casa', cat: 'Arredo', imp: 2500, natura: 'D', tag: [] },
+    { id: 'x', data: '2029-05-10', tipo: 'spesa', macro: 'Casa', cat: 'Arredo', imp: 3000, natura: 'D', tag: ['una tantum'] },
+  ];
+  const u = unaTantumAnno('2030', '2030-12-31');
+  ok('una tantum: le segnate dell\'anno, non degli altri anni', u.movimenti.map(x => x.id).join() === 'u');
+  ok('una tantum: entrate straordinarie', u.entrate === 500);
+  // senza: (1000 − 2600) / 1000 = −160%; contandole: (1500 − 2600) / 1500 = −73,33%
+  ok('una tantum: risparmio libero senza e contandole', u.tassoSenza === -160 && u.tassoCon === -73.33, `${u.tassoSenza} ${u.tassoCon}`);
+  ok('una tantum: anni dal più recente, fino a oggi', anniConMovimenti('2030-12-31').join() === '2030,2029');
+  state.movimenti = salva;
 }
 
 console.log(`\n${passati} passati, ${falliti} falliti\n`);

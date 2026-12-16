@@ -7,7 +7,7 @@ import { fmtEUR, todayISO, fmtDataEstesa, escapeHtml, round2 } from '../core/uti
 import { iconaMacro, UI_SVG } from '../core/icons.js';
 import { navigate } from '../core/router.js';
 import { safeWrite } from '../core/db.js';
-import { saveMovimento, deleteMovimento } from '../services/movimentiService.js';
+import { saveMovimento, deleteMovimento, eUnaTantum, conUnaTantum } from '../services/movimentiService.js';
 import { saveRicorrente } from '../services/ricorrentiService.js';
 import { suggerisciPerTesto, suggerisciTag } from '../services/suggerimentiService.js';
 import { apriSelettoreCategoria, apriSheet, conferma, sceltaTipologiaHTML, agganciaSceltaTipologia } from './shared.js';
@@ -100,6 +100,13 @@ const _render = (root) => {
     <div class="frow"><div class="fic act">${UI_SVG.tag}</div><div class="fval" id="pick-cat">${d.macro ? escapeHtml(catLabel) : '<span class="fph">Seleziona categoria</span>'}</div>${d.macro ? '<div class="fclear" id="clear-cat">✕</div>' : ''}</div>
   `;
 
+  // UNA TANTUM (3.60): interruttore su spese ed entrate singole (non su trasferimenti
+  // né ricorrenze: ciò che si ripete non è straordinario). Accende il tag 'una tantum',
+  // che quindi non si ripete nella riga dei tag.
+  const unaTantum = eUnaTantum(d);
+  const conInterruttore = d.tipo !== 'trasferimento' && !d.ricEdit && !d.ripeti;
+  const tagVisibili = conInterruttore ? conUnaTantum(d.tag, false) : d.tag;
+
   root.innerHTML = `
     <div class="ins-compact">
       ${contoRow}
@@ -111,7 +118,10 @@ const _render = (root) => {
       <div class="frow"><div class="fic">${UI_SVG.importo}</div><div class="fval famount" id="pick-imp" style="color:${impColor}">${escapeHtml(d.impStr)} €</div></div>
       <div class="frow"><div class="fic">📅</div><input type="date" class="ffld fdate" id="fld-data" value="${d.data}"></div>
       <div class="frow"><div class="fic">${UI_SVG.ripeti}</div><div class="fval ${d.ripeti ? '' : 'fph'}" id="pick-ripeti">${d.ripeti ? _labelRipeti(d.ripeti) : 'Ripeti'}</div>${d.ripeti ? '<div class="fclear" id="clear-ripeti">✕</div>' : ''}</div>
-      <div class="frow"><div class="fic">${UI_SVG.hashtag}</div><div class="fval ${d.tag.length ? '' : 'fph'}" id="pick-tag">${d.tag.length ? d.tag.map(escapeHtml).join(', ') : 'Tag (opzionale)'}</div></div>
+      <div class="frow"><div class="fic">${UI_SVG.hashtag}</div><div class="fval ${tagVisibili.length ? '' : 'fph'}" id="pick-tag">${tagVisibili.length ? tagVisibili.map(escapeHtml).join(', ') : 'Tag (opzionale)'}</div></div>
+      ${conInterruttore ? `<label class="frow ut-frow"><div class="fic ${unaTantum ? 'act' : ''}">${UI_SVG.unaTantum}</div>
+        <div class="fval">Una tantum<span class="ut-hint">${unaTantum ? 'fuori da risparmio e desideri' : 'spesa o entrata straordinaria'}</span></div>
+        <input type="checkbox" class="sw" id="fld-ut" ${unaTantum ? 'checked' : ''} aria-label="Una tantum"></label>` : ''}
     </div>
 
     <div class="type-switch-bottom">
@@ -172,6 +182,10 @@ const _render = (root) => {
   root.querySelector('#pick-ripeti').addEventListener('click', () => { _chiudiTastierino(root); _pickRipeti(root); });
   const cr = root.querySelector('#clear-ripeti');
   if (cr) cr.addEventListener('click', () => { d.ripeti = null; _render(root); });
+
+  // una tantum
+  const ut = root.querySelector('#fld-ut');
+  if (ut) ut.addEventListener('change', () => { d.tag = conUnaTantum(d.tag, ut.checked); _render(root); });
 
   // tag
   root.querySelector('#pick-tag').addEventListener('click', () => { _chiudiTastierino(root); _pickTag(root); });

@@ -35,7 +35,7 @@ const GENITORE = {
   'stipendi-anno': 'stipendi', 'stipendio-dettaglio': 'stipendi', 'stipendi-storico': 'stipendi',
   'stipendi-fondo': 'stipendi', 'stipendio-nuovo': 'stipendi', deduzione: 'stipendi',
   'fisco-dichiarazioni': 'fisco',
-  bilancio: 'analisi', bisogni: 'analisi', andamento: 'analisi', paniere: 'analisi',
+  bilancio: 'analisi', bisogni: 'analisi', andamento: 'analisi', paniere: 'analisi', 'una-tantum': 'analisi',
 };
 
 // Titoli di riserva (per l'etichetta "‹ Madre" quando la madre non è ancora stata
@@ -47,7 +47,7 @@ const TITOLO = {
   'energia-anno': 'Riepilogo', 'bolletta-dettaglio': 'Bolletta', 'bollette-storico': 'Storico',
   'stipendi-anno': 'Stipendi', 'stipendio-dettaglio': 'Busta', 'stipendi-storico': 'Storico buste',
   'stipendi-fondo': 'Fondo pensione', deduzione: 'Deduzione', 'fisco-dichiarazioni': 'Dichiarazioni',
-  bilancio: 'Bilancio', bisogni: 'Bisogni e desideri', andamento: 'Andamento', paniere: 'Paniere',
+  bilancio: 'Bilancio', 'una-tantum': 'Una tantum', bisogni: 'Bisogni e desideri', andamento: 'Andamento', paniere: 'Paniere',
 };
 
 const _pulisci = (params = {}) => Object.fromEntries(

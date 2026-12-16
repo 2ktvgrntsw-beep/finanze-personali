@@ -1668,3 +1668,40 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
    vira sul rosso pieno — e' l'unico momento in cui quella barra ha qualcosa da dire. */
 .pace.over .track>.fill{background:linear-gradient(90deg,var(--accent-2),var(--down,#FF3B5C))}
 .pace.over .track{box-shadow:inset 0 0 0 1px rgba(255,59,92,.35)}
+
+/* 3.60 — header delle sottopagine come su iPhone: "‹ Madre" a sinistra, titolo
+   CENTRATO e più leggero (prima titolo ed etichetta si leggevano come una frase) */
+.app-header.sub .title{position:absolute;left:104px;right:104px;max-width:none;margin:0;
+  text-align:center;font-size:16px;font-weight:650;letter-spacing:-.01em;pointer-events:none}
+.app-header.sub .title .crumb{display:none}
+.hbtn.back{height:36px;padding:0 4px 0 0;margin-left:-8px}
+.hbtn.back .back-chev{font-size:30px;font-weight:300;line-height:1;margin-top:-3px}
+.hbtn.back .back-lbl{font-size:16px;font-weight:450;max-width:84px;letter-spacing:-.01em}
+.hbtn.back:active{background:transparent;opacity:.5;transform:none}
+
+/* Una tantum (3.60): riga in fondo alla card Andamento e pagina #/una-tantum */
+.kpi-ut{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 0 2px;
+  border-top:1px solid var(--line);cursor:pointer;font-size:14.5px}
+.card > .kpi-ut:first-child{border-top:0;padding:2px 0}
+.ut-conf{display:flex;align-items:flex-end;gap:14px;margin:4px 0 10px}
+.ut-conf .kpi-big{font-size:34px}
+.ut-conf .ut-alt{color:var(--txt-2)}
+.ut-vs{font-size:20px;color:var(--txt-3);padding-bottom:26px}
+.ut-tot{display:flex;gap:18px;font-size:13px;color:var(--txt-2);border-top:1px solid var(--line);padding-top:10px}
+.ut-list{padding:4px 12px}
+.ut-row{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line)}
+.ut-row:first-child{border-top:0}
+.ut-row .mov{flex:1;min-width:0;border:0;background:transparent;padding-left:0;padding-right:0}
+.ut-act{flex:none;border:1px solid var(--line);background:var(--surface-2);color:var(--txt-2);
+  border-radius:10px;padding:6px 10px;font-size:13px;font-weight:600;cursor:pointer}
+/* interruttore "Una tantum" nella scheda del movimento (3.60), stile iOS */
+.ut-frow{cursor:pointer}
+.ut-frow .fval{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;text-align:left;height:auto;white-space:normal;overflow:visible;padding-top:7px;padding-bottom:7px}
+.ut-hint{font-size:12px;color:var(--txt-3);font-weight:400}
+.ut-frow .fic.act{color:var(--accent)}
+input.sw{appearance:none;-webkit-appearance:none;flex:none;width:51px;height:31px;border-radius:16px;margin:0 12px 0 8px;
+  background:var(--surface-3);position:relative;cursor:pointer;transition:background .2s;border:0}
+input.sw::after{content:'';position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;
+  box-shadow:0 2px 4px rgba(0,0,0,.3);transition:transform .2s}
+input.sw:checked{background:var(--accent)}
+input.sw:checked::after{transform:translateX(20px)}

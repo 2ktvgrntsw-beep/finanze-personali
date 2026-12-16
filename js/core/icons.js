@@ -49,6 +49,7 @@ export const UI_SVG = {
   tag: _svg('<path d="M7 7h.01M4 4h7l9 9-7 7-9-9z"/>'),
   importo: _svg('<path d="M12 3v18M8 7h5a2.5 2.5 0 0 1 0 5H9a2.5 2.5 0 0 0 0 5h6"/>'),
   ripeti: _svg('<path d="M4.5 12a7.5 7.5 0 0 1 13-5M19.5 12a7.5 7.5 0 0 1-13 5"/><path d="M17.5 3.5v3.5H14M6.5 20.5V17h3.5"/>'),
+  unaTantum: _svg('<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6-4.5-4.2 6.1-.7z"/>'),
   hashtag: _svg('<path d="M9 4 7 20M17 4l-2 16M4 9h16M3 15h16"/>'),
   calendario: _svg('<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 9h16M8 3v4M16 3v4"/>'),
   backup: _svg('<path d="M12 3v12M8 11l4 4 4-4"/><path d="M4 19h16"/>'),

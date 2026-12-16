@@ -3,7 +3,7 @@
 
 import { escapeHtml, fmtEUR0, nomeMese } from '../core/utils.js';
 import { navigate } from '../core/router.js';
-import { andamentoAnno, storicoKpi, kpiAnno, vocePer } from '../services/kpiService.js';
+import { andamentoAnno, storicoKpi, kpiAnno, vocePer, unaTantumAnno } from '../services/kpiService.js';
 import { todayISO } from '../core/utils.js';
 
 // ─── formati ────────────────────────────────────────────────────────────────
@@ -38,6 +38,15 @@ const _delta = (k) => (k.prec == null || k.tendenza == null ? ''
   : `<div class="kpi-delta" style="color:${_colTend[k.tendenza]}">${_freccia(k)} da ${fmtKpi(k.prec, k.unita)}</div>`);
 
 // ─── la card in Analisi ─────────────────────────────────────────────────────
+// riga "Una tantum": le segnate escono dai conti della card, devono restare a vista
+const _rigaUnaTantum = (anno, oggi) => {
+  const u = unaTantumAnno(anno, oggi);
+  const n = u.movimenti.length;
+  return `<div class="kpi-ut" data-una-tantum="${anno}" role="button">
+    <span>Una tantum ${anno}</span>
+    <span class="meta">${n} segnat${n === 1 ? 'a' : 'e'} ›</span></div>`;
+};
+
 export const andamentoCardHTML = (oggi = todayISO()) => {
   const a = andamentoAnno(oggi);
   return `
@@ -52,10 +61,13 @@ export const andamentoCardHTML = (oggi = todayISO()) => {
           </div>
           ${_barra(k)}
         </div>`).join('')}
+      ${_rigaUnaTantum(a.anno, oggi)}
     </div>`;
 };
 
 export const bindAndamento = (el) => {
+  el.querySelectorAll('[data-una-tantum]').forEach(r => r.addEventListener('click', () =>
+    navigate('una-tantum', { anno: r.dataset.unaTantum })));
   el.querySelectorAll('[data-kpi]').forEach(r => r.addEventListener('click', () => navigate('andamento', { voce: r.dataset.kpi })));
 };
 
@@ -140,7 +152,9 @@ export const renderAndamento = (root, params = {}) => {
       </table>
       ${def.voce === 'emergenza' ? '<div class="meta" style="margin-top:8px">≈ stima dai movimenti</div>' : ''}
     </div>
+    ${def.voce === 'risparmio' || def.voce === 'desideri' ? `<div class="card">${_rigaUnaTantum(k.anno, oggi)}</div>` : ''}
     <button class="btn btn-ghost" id="kpi-link" style="width:100%">${testoLink} ›</button>`;
 
   root.querySelector('#kpi-link').addEventListener('click', () => navigate(rotta));
+  bindAndamento(root);
 };
