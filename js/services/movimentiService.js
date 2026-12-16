@@ -329,3 +329,18 @@ export const cercaMovimenti = (query, filtri = {}) => {
   };
   return { risultati, totali, count: risultati.length };
 };
+
+// --- Tipo prevalente di una macro ---
+// "Entrate" si guarda con le entrate, "Investimenti" con i trasferimenti, il resto con le
+// spese. Unica regola per Analisi (lista delle categorie e vista nel tempo).
+const _contaTipi = (movs) => {
+  const conta = {};
+  for (const m of movs) {
+    const c = conta[m.macro] || (conta[m.macro] = {});
+    c[m.tipo] = (c[m.tipo] || 0) + 1;
+  }
+  return conta;
+};
+const _prevalente = (c) => Object.entries(c || {}).sort((a, b) => b[1] - a[1])[0]?.[0] || 'spesa';
+export const tipoPrevalenteMacro = (macro, movs = state.movimenti) =>
+  _prevalente(_contaTipi(movs.filter(m => m.macro === macro))[macro]);

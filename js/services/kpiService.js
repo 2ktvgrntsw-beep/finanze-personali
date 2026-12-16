@@ -26,15 +26,17 @@
 // liquidità non è un dato registrato ma una stima ricostruita all'indietro dai movimenti
 // (serieStoricoPatrimonio): per questo il dettaglio la segna come stima.
 
-import { state } from '../core/store.js';
+import { state, refreshAll } from '../core/store.js';
 import { round2, todayISO } from '../core/utils.js';
 import { bilancioTra, quotaDesideriSuEntrate } from './bilancioService.js';
-import { tettoDesideri } from './naturaService.js';
+import { tettoDesideri, impostaTettoDesideri } from './naturaService.js';
+import { dbAdd, dbDelete } from '../core/db.js';
 import { baselineSpeseMensile, eUnaTantum } from './movimentiService.js';
 import { patrimonioLiquido, serieStoricoPatrimonio, totalePassivita } from './patrimonioService.js';
 import { ESCLUDI_PREVIDENZA, eContoFondo } from './fondoPensioneService.js';
 import { versato } from './strumentiService.js';
 
+// Obiettivi PREDEFINITI: valgono finché l'utente non ne imposta uno suo (impostaObiettivo).
 export const OBIETTIVO_RISPARMIO = 20;   // % delle entrate
 export const OBIETTIVO_EMERGENZA = 6;    // mesi
 // Fascia "quasi": entro l'80% dell'obiettivo (se più alto è meglio) o fino al 10%
@@ -146,9 +148,36 @@ const _calcola = (voce, p, oggi) => {
   return voce === 'emergenza' ? _emergenza(am, oggi) : _investito(am, oggi);
 };
 
-export const obiettivoDi = (voce) => (voce === 'risparmio' ? OBIETTIVO_RISPARMIO
-  : voce === 'emergenza' ? OBIETTIVO_EMERGENZA
-  : voce === 'desideri' ? tettoDesideri() : null);
+// ─── obiettivi regolabili ───────────────────────────────────────────────────
+// Come il tetto dei desideri, vivono nello store 'natura' (così viaggiano nel backup
+// JSON) sotto chiavi che non possono essere una categoria. Il tetto dei desideri resta
+// quello di naturaService: un'unica fonte, modificabile da Bisogni o dalla pagina KPI.
+const CHIAVE_OBIETTIVO = { risparmio: '__obiettivoRisparmio', emergenza: '__obiettivoEmergenza', investito: '__obiettivoInvestito' };
+const OBIETTIVO_PREDEFINITO = { risparmio: OBIETTIVO_RISPARMIO, emergenza: OBIETTIVO_EMERGENZA, investito: null };
+// limiti di buon senso per ciò che si può scrivere
+export const LIMITI_OBIETTIVO = { risparmio: [1, 100], desideri: [1, 100], emergenza: [1, 60], investito: [0.1, 50] };
+
+export const obiettivoDi = (voce) => {
+  if (voce === 'desideri') return tettoDesideri();
+  if (!(voce in CHIAVE_OBIETTIVO)) return null;
+  const v = state.natura[CHIAVE_OBIETTIVO[voce]];
+  return typeof v === 'number' && v > 0 ? v : OBIETTIVO_PREDEFINITO[voce];
+};
+export const obiettivoPredefinito = (voce) => (voce in OBIETTIVO_PREDEFINITO ? OBIETTIVO_PREDEFINITO[voce] : null);
+
+// valore null = torna al predefinito (o nessun obiettivo, per desideri e investito)
+export const impostaObiettivo = async (voce, valore) => {
+  if (valore != null) {
+    const [min, max] = LIMITI_OBIETTIVO[voce] || [];
+    if (!(valore >= min && valore <= max)) throw new Error(`Inserisci un valore fra ${String(min).replace('.', ',')} e ${max}`);
+  }
+  if (voce === 'desideri') return impostaTettoDesideri(valore);
+  const chiave = CHIAVE_OBIETTIVO[voce];
+  if (!chiave) throw new Error('Voce sconosciuta');
+  if (valore == null) await dbDelete('natura', chiave);
+  else await dbAdd('natura', { chiave, valore: round2(valore) });
+  await refreshAll();
+};
 
 // Stato rispetto all'obiettivo: 'ok' | 'quasi' | 'no' | null (nessun obiettivo).
 export const statoKpi = (valore, obiettivo, verso) => {
@@ -227,3 +256,53 @@ export const anniConMovimenti = (oggi = todayISO()) => {
   anni.add(oggi.slice(0, 4));
   return [...anni].sort().reverse();
 };
+
+// ─── i "mattoni" della pagina di dettaglio ──────────────────────────────────
+// Tre riquadri in euro sotto il numero grande: i due termini del calcolo e lo scarto
+// dall'obiettivo (quanto manca o quanto lo si supera). Per "investito", che non ha
+// obiettivo, il terzo è il versato dell'anno. Le cifre sono calcolate qui, non a video.
+export const mattoniKpi = (k) => {
+  const ob = k.obiettivo;
+  if (k.voce === 'risparmio') {
+    const scarto = ob == null ? null : round2(k.libero - k.entrate * ob / 100);
+    return [
+      { lbl: 'Entrate', val: k.entrate },
+      { lbl: 'Risparmiato', val: k.libero },
+      scarto == null ? null : scarto < 0
+        ? { lbl: `Per il ${ob}%`, val: -scarto, segno: '+', stato: 'manca' }
+        : { lbl: `Oltre il ${ob}%`, val: scarto, stato: 'ok' },
+    ].filter(Boolean);
+  }
+  if (k.voce === 'desideri') {
+    const scarto = ob == null ? null : round2(k.desideri - k.entrate * ob / 100);
+    return [
+      { lbl: 'Desideri', val: k.desideri },
+      { lbl: 'Entrate', val: k.entrate },
+      scarto == null ? null : scarto > 0
+        ? { lbl: `Oltre il ${Math.round(ob)}%`, val: scarto, stato: 'manca' }
+        : { lbl: 'Margine', val: -scarto, stato: 'ok' },
+    ].filter(Boolean);
+  }
+  if (k.voce === 'emergenza') {
+    if (k.disponibile == null) return [];
+    const scarto = round2(k.disponibile - ob * k.tipica);
+    return [
+      { lbl: 'Disponibile', val: k.disponibile },
+      { lbl: 'Mese tipico', val: k.tipica },
+      scarto < 0
+        ? { lbl: `Per ${ob} mesi`, val: -scarto, segno: '+', stato: 'manca' }
+        : { lbl: `Oltre ${ob} mesi`, val: scarto, stato: 'ok' },
+    ];
+  }
+  const inizio = versatoInvestitoA(`${Number(k.anno) - 1}-12-31`);
+  return [
+    { lbl: 'Versato', val: k.versato },
+    { lbl: 'Anno tipico', val: k.spesaAnnua },
+    { lbl: `Versato ${k.anno}`, val: round2(k.versato - inizio) },
+  ];
+};
+
+// Quanto dell'obiettivo è raggiunto, 0-1 (per l'anello). Per i desideri, che devono
+// stare SOTTO il tetto, è quanto del tetto è usato.
+export const quotaObiettivo = (k) => (k.valore == null || !k.obiettivo ? null
+  : Math.max(0, Math.min(1, k.valore / k.obiettivo)));

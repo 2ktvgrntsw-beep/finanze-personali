@@ -7,10 +7,10 @@
 
 import { state } from '../core/store.js';
 import { fmtEUR, fmtEUR0, escapeHtml, nomeMese, annoDi } from '../core/utils.js';
-import { iconaMacro } from '../core/icons.js';
+import { iconaMacro, UI_SVG } from '../core/icons.js';
 import { navigate, buildHash } from '../core/router.js';
 import { abilitaSwipeIndietro } from './shared.js';
-import { spesePerAnno, aggregaPerLivello, soloSpese } from '../services/movimentiService.js';
+import { spesePerAnno, aggregaPerLivello, soloSpese, tipoPrevalenteMacro } from '../services/movimentiService.js';
 import { panieriSezioneHTML, bindPanieri } from './panieri.js';
 import { listaMacro, categoriaHaSub } from '../services/categorieService.js';
 import { andamentoCardHTML, bindAndamento } from './andamento.js';
@@ -77,7 +77,7 @@ const _renderCategoriaTempo = (body, root) => {
   // se non ho ancora scelto una macro, mostro la griglia di scelta
   if (!_cMacro) {
     body.innerHTML = `
-      <div class="cat-grid u-mt-6">
+      <div class="cat-grid compatta">
         ${macros.map(m => `<div class="cat-cell" data-macro="${escapeHtml(m)}"><div class="ci">${iconaMacro(m)}</div><span>${escapeHtml(m)}</span></div>`).join('')}
       </div>
       ${andamentoCardHTML()}
@@ -94,12 +94,7 @@ const _renderCategoriaTempo = (body, root) => {
 
   // determina il tipo di movimento prevalente per questa macro:
   // così "Entrate" mostra le entrate e "Investimenti" i trasferimenti (non solo le spese).
-  const tipiNellaMacro = {};
-  for (const m of state.movimenti) {
-    if (m.macro !== _cMacro) continue;
-    tipiNellaMacro[m.tipo] = (tipiNellaMacro[m.tipo] || 0) + 1;
-  }
-  const tipoMacro = Object.entries(tipiNellaMacro).sort((a, b) => b[1] - a[1])[0]?.[0] || 'spesa';
+  const tipoMacro = tipoPrevalenteMacro(_cMacro);
   _cTipo = tipoMacro;   // tipo dominante della macro analizzata (per la Cerca coerente)
   const filtraTipo = (m) => m.tipo === tipoMacro;
 
@@ -335,7 +330,7 @@ const _renderTag = (body, root) => {
     for (const t of (m.tag || [])) { perTag[t] = perTag[t] || { tag: t, count: 0 }; perTag[t].count++; }
   }
   const tuttiTag = Object.values(perTag).sort((a, b) => b.count - a.count);
-  if (!tuttiTag.length) { body.innerHTML = `<div class="empty"><div class="big-ic">#️⃣</div>Non hai ancora usato i tag.<br><br>Aggiungi un tag quando inserisci una spesa (anche più di uno, separati da virgola), o applica tag in blocco dalla Ricerca. Poi qui potrai incrociarli: viaggi, progetti, persone…</div>`; return; }
+  if (!tuttiTag.length) { body.innerHTML = `<div class="empty"><div class="big-ic">${UI_SVG.hashtag}</div>Non hai ancora usato i tag.<br><br>Aggiungi un tag quando inserisci una spesa (anche più di uno, separati da virgola), o applica tag in blocco dalla Ricerca. Poi qui potrai incrociarli: viaggi, progetti, persone…</div>`; return; }
 
   // rimuovi dalla selezione eventuali tag scomparsi
   for (const t of [..._tagSel]) if (!perTag[t]) _tagSel.delete(t);

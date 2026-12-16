@@ -419,7 +419,7 @@ function _obiettivoLiquidoHTML(liquidoAttuale, anno) {
     <div class="obiettivo-barra"><div class="obiettivo-fill ${raggiunto ? 'done' : ''}" style="width:${pct.toFixed(1)}%"></div></div>
     <div class="obiettivo-foot">
       ${raggiunto
-        ? `<span class="obiettivo-ok">🎉 Obiettivo raggiunto! (${pct.toFixed(0)}%)</span>`
+        ? `<span class="obiettivo-ok">Obiettivo raggiunto (${pct.toFixed(0)}%)</span>`
         : `<span>${pct.toFixed(0)}% raggiunto</span><span class="obiettivo-manca">mancano ${fmtEUR(manca)}</span>`}
     </div>
   </div>`;

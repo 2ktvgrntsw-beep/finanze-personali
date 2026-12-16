@@ -93,7 +93,7 @@ const _render = (root) => {
   // righe conto/categoria a seconda del tipo (il trasferimento MANTIENE la descrizione)
   const contoRow = isTrasf ? `
     <div class="frow"><div class="fic">${UI_SVG.conto}</div><div class="fval" id="pick-conto">${d.conto ? escapeHtml(d.conto) : '<span class="fph">Da conto</span>'}</div></div>
-    <div class="frow"><div class="fic">➡️</div><div class="fval" id="pick-conto-dest">${d.contoDest ? escapeHtml(d.contoDest) : '<span class="fph">A conto</span>'}</div></div>
+    <div class="frow"><div class="fic">${UI_SVG.conto}</div><div class="fval" id="pick-conto-dest">${d.contoDest ? escapeHtml(d.contoDest) : '<span class="fph">A conto</span>'}</div></div>
     ${_contoInv(d.contoDest) ? `<div class="frow"><div class="fic">${UI_SVG.investimento}</div><div class="fval" id="pick-strumento">${strumentoById(d.strumentoId) ? escapeHtml(_etichettaStrumento(strumentoById(d.strumentoId))) : '<span class="fph">Strumento</span>'}</div></div>` : ''}
   ` : `
     <div class="frow"><div class="fic">${UI_SVG.conto}</div><div class="fval" id="pick-conto">${d.conto ? escapeHtml(d.conto) : '<span class="fph">Conto</span>'}</div></div>
@@ -116,7 +116,7 @@ const _render = (root) => {
         <div class="sugg-dropdown" id="sugg-dd"></div>
       </div>
       <div class="frow"><div class="fic">${UI_SVG.importo}</div><div class="fval famount" id="pick-imp" style="color:${impColor}">${escapeHtml(d.impStr)} €</div></div>
-      <div class="frow"><div class="fic">📅</div><input type="date" class="ffld fdate" id="fld-data" aria-label="Data" value="${d.data}"></div>
+      <div class="frow"><div class="fic">${UI_SVG.calendario}</div><input type="date" class="ffld fdate" id="fld-data" aria-label="Data" value="${d.data}"></div>
       <div class="frow"><div class="fic">${UI_SVG.ripeti}</div><div class="fval ${d.ripeti ? '' : 'fph'}" id="pick-ripeti">${d.ripeti ? _labelRipeti(d.ripeti) : 'Ripeti'}</div>${d.ripeti ? '<div class="fclear" id="clear-ripeti">✕</div>' : ''}</div>
       <div class="frow"><div class="fic">${UI_SVG.hashtag}</div><div class="fval ${tagVisibili.length ? '' : 'fph'}" id="pick-tag">${tagVisibili.length ? tagVisibili.map(escapeHtml).join(', ') : 'Tag (opzionale)'}</div></div>
       ${conInterruttore ? `<label class="frow ut-frow"><div class="fic ${unaTantum ? 'act' : ''}">${UI_SVG.unaTantum}</div>

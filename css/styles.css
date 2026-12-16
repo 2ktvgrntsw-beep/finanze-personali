@@ -1461,7 +1461,24 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 .kpi-hero{padding:16px}
 .kpi-big{font-size:38px;font-weight:750;margin:2px 0}
 .kpi-unita{font-size:16px;color:var(--txt-2);font-weight:500}
-.kpi-formula{margin-top:2px;color:var(--txt-3)}
+
+.kpi-hero-sx{min-width:0}
+.kpi-obiettivo{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:6px 0;background:none;border:0;font:inherit;font-size:13px;color:var(--blue-2);cursor:pointer}
+.kpi-obiettivo > svg{width:14px;height:14px;stroke:currentColor}
+.kpi-hero-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.kpi-anello{position:relative;width:92px;height:92px;flex:none}
+.kpi-anello svg{width:100%;height:100%}
+.kpi-anello-fondo{fill:none;stroke:var(--surface-2);stroke-width:7}
+.kpi-anello-pieno{fill:none;stroke-width:7;stroke-linecap:round}
+.kpi-anello-t{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.kpi-anello-t b{font-size:17px;font-weight:750}
+.kpi-anello-t span{font-size:11px;color:var(--txt-2)}
+.kpi-mattoni{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.kpi-mattone{background:var(--surface-2);border-radius:12px;padding:9px 10px;min-width:0}
+.kpi-mattone span{display:block;font-size:11px;color:var(--txt-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi-mattone b{display:block;font-size:15px;font-weight:700;margin-top:3px;white-space:nowrap}
+.kpi-mattone.manca b{color:var(--warn)}
+.kpi-mattone.ok b{color:var(--up)}
 .kpi-chart{width:100%;height:auto;display:block;margin-bottom:10px}
 .kpi-chart .kpi-base{stroke:var(--line);stroke-width:1}
 .kpi-chart .kpi-obj{stroke:var(--txt-2);stroke-width:1;stroke-dasharray:4 4}
@@ -1664,3 +1681,31 @@ input.sw:checked::after{transform:translateX(20px)}
 .net-ic.on{background:rgba(46,155,255,.16)}
 .cat-cell{border-radius:16px}
 .cat-gest > svg{width:18px;height:18px}
+
+/* ═══ ANALISI: griglia categorie compatta (3.63) ═══ */
+.cat-grid.compatta{gap:8px}
+.cat-grid.compatta .cat-cell{padding:10px 4px 9px;gap:5px;border-radius:14px}
+.cat-grid.compatta .ci{width:26px;height:26px}
+.cat-grid.compatta .ci > svg{width:22px;height:22px}
+.cat-grid.compatta .cat-cell span{line-height:1.15}
+
+/* ═══ ALTRO: elenco compatto in stile Impostazioni (3.63) ═══ */
+.menu{padding:0}
+.menu-riga{display:flex;align-items:center;gap:12px;min-height:50px;padding:0 14px;cursor:pointer;width:100%;background:none;border:0;color:var(--txt);font:inherit;text-align:left}
+.menu-riga + .menu-riga{border-top:1px solid var(--line)}
+.menu-riga:active{background:var(--surface-2)}
+.menu-riga > svg{width:20px;height:20px;flex:none;color:var(--blue-2);stroke:var(--blue-2)}
+.menu-riga .mt{flex:1;min-width:0;font-size:15px;font-weight:550;padding:12px 0}
+.menu-riga .mt small{display:block;font-size:12px;font-weight:400;color:var(--txt-2);margin-top:2px}
+.menu-riga .mt small.avviso{color:var(--down)}
+.menu-riga .mc{font-size:13px;color:var(--txt-3)}
+.menu-riga .chev{color:var(--txt-3);font-size:17px;flex:none}
+.menu-riga.primaria .mt{color:var(--blue-2);font-weight:650}
+.menu-riga.pericolo{justify-content:center}
+.menu-riga.pericolo .mt{flex:none;color:var(--down);font-weight:650}
+.menu-piede{text-align:center;margin:14px 0 6px;font-size:12px;color:var(--txt-3)}
+
+/* spunta tonda (tag in blocco) e icone degli stati vuoti */
+.spunta{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--txt-3);display:grid;place-items:center;flex:none;font-size:13px;font-weight:700;color:#fff}
+.spunta.on{background:var(--accent-solid);border-color:var(--accent-solid)}
+.empty .big-ic > svg{width:40px;height:40px;color:var(--txt-3);stroke:var(--txt-3)}

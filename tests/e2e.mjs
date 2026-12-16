@@ -666,7 +666,7 @@ try {
       sintesi: !!document.querySelector('.sintesi-card'),
       dopoIcone: !!document.querySelector('.cat-grid ~ .kpi-card'),
     }));
-    ok('quattro voci, anno in corso, sotto le icone', card.voci.join() === 'risparmio,desideri,emergenza,investito'
+    ok('quattro voci, anno in corso, sotto le categorie', card.voci.join() === 'risparmio,desideri,emergenza,investito'
       && card.titolo === 'Andamento ' + new Date().getFullYear() && card.dopoIcone, JSON.stringify(card));
     ok('le vecchie card Bilancio/Desideri non ci sono più', !card.sintesi);
     await page.click('.kpi-card [data-kpi="desideri"]');
@@ -838,6 +838,24 @@ try {
       await page.waitForFunction(() => (document.body.dataset.rotta || '') === '#/impostazioni');
       ok('...e il promemoria porta a Impostazioni', true);
     }
+    ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
+  }
+
+  console.log('\nobiettivi KPI regolabili (3.63)');
+  {
+    errori.length = 0;
+    await page.goto(BASE + '#/andamento?voce=risparmio'); await attendiAvvio(page);
+    await page.click('#kpi-obiettivo');
+    await page.fill('#ob-val', '25');
+    await page.click('#ob-ok');
+    await page.waitForFunction(() => /≥ 25%/.test(document.querySelector('#kpi-obiettivo')?.textContent || ''));
+    await page.reload(); await attendiAvvio(page);
+    const dopo = await page.textContent('#kpi-obiettivo');
+    ok("l'obiettivo del risparmio si cambia dalla pagina e resta dopo il riavvio", /≥ 25%/.test(dopo), dopo);
+    await page.click('#kpi-obiettivo');
+    await page.click('#ob-togli');
+    await page.waitForFunction(() => /≥ 20%/.test(document.querySelector('#kpi-obiettivo')?.textContent || ''));
+    ok('"Ripristina" torna al 20%', true);
     ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
   }
 

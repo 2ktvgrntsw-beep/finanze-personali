@@ -6,6 +6,7 @@ import { fmtEUR, escapeHtml, fmtData, todayISO } from '../core/utils.js';
 import { statoPrestito, saveFinanziamento, deleteFinanziamento } from '../services/prestitiService.js';
 import { apriSheet, apriDataNativa, apriSelettoreCategoria, conferma } from './shared.js';
 import { toast } from '../core/utils.js';
+import { UI_SVG } from '../core/icons.js';
 
 let _apertoId = null;   // id del finanziamento di cui mostrare il dettaglio
 
@@ -35,7 +36,7 @@ export const renderFinanziamenti = async (root) => {
       </div>`;
   }).join('');
 
-  root.innerHTML = (cards || '<div class="empty"><div class="big-ic">📄</div>Nessun finanziamento attivo</div>') +
+  root.innerHTML = (cards || `<div class="empty"><div class="big-ic">${UI_SVG.conto}</div>Nessun finanziamento attivo</div>`) +
     `<div class="u-mt-16"><button class="btn btn-primary" id="nuovo">Nuovo finanziamento</button></div>`;
 
   root.querySelectorAll('[data-fin]').forEach(el => el.addEventListener('click', () => { _apertoId = el.dataset.fin; renderFinanziamenti(root); }));

@@ -5,6 +5,7 @@ import { fmtEUR, escapeHtml, fmtData, todayISO } from '../core/utils.js';
 import { statoPrestito, saveMutuo, saveEventoMutuo, eventiMutuo, deleteEventoMutuo } from '../services/prestitiService.js';
 import { apriSheet, apriDataNativa, montaTastierino, apriSelettoreCategoria, conferma } from './shared.js';
 import { toast } from '../core/utils.js';
+import { UI_SVG } from '../core/icons.js';
 
 export const renderMutuo = async (root) => {
   document.getElementById('view-title').textContent = 'Mutuo';
@@ -37,7 +38,7 @@ export const renderMutuo = async (root) => {
     </div>
 
     <div class="section-lbl"><span>Eventi</span><span class="u-c-accent u-fs-11 u-cur-pointer" id="add-ev">+ Estinzione parziale</span></div>
-    ${eventi.length ? eventi.map(e => `<div class="recrow" data-ev="${e.id}"><div class="ic" style="background:var(--up-bg)">💸</div><div class="body"><div class="d1">${e.tipo === 'estinzione_parziale' ? 'Estinzione parziale' : e.tipo}</div><div class="d2">${fmtData(e.data)}</div></div><div class="amt num">−${fmtEUR(e.importo)}</div></div>`).join('') : '<div class="meta" style="padding:4px">Nessun evento straordinario</div>'}
+    ${eventi.length ? eventi.map(e => `<div class="recrow" data-ev="${e.id}"><div class="ic">${UI_SVG.importo}</div><div class="body"><div class="d1">${e.tipo === 'estinzione_parziale' ? 'Estinzione parziale' : e.tipo}</div><div class="d2">${fmtData(e.data)}</div></div><div class="amt num">−${fmtEUR(e.importo)}</div></div>`).join('') : '<div class="meta" style="padding:4px">Nessun evento straordinario</div>'}
 
     <div class="section-lbl"><span>Piano di ammortamento</span><span class="u-c-accent u-fs-11 u-cur-pointer" id="toggle-piano">Mostra piano</span></div>
     <div id="piano-mount"></div>
