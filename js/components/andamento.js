@@ -139,7 +139,7 @@ export const renderAndamento = (root, params = {}) => {
       <div class="meta">${k.anno} · al ${_giornoMese(k.periodo.a)}</div>
       <div class="kpi-big num" style="color:${_colStato[k.stato] || 'var(--txt)'}">${fmtKpi(k.valore, def.unita, true)}${def.unita !== '%' ? ` <span class="kpi-unita">${def.unita}</span>` : ''}</div>
       ${k.prec != null ? `<div class="kpi-delta" style="color:${_colTend[k.tendenza]}">${_freccia(k)} da ${fmtKpi(k.prec, def.unita, true)} · stesso periodo ${k.confronto.anno}</div>` : ''}
-      <div class="meta" style="margin-top:6px">${_sotto(k)}</div>
+      <div class="meta u-mt-6">${_sotto(k)}</div>
       <div class="meta kpi-formula">${FORMULA[def.voce]}</div>
     </div>
     <div class="card">
@@ -150,10 +150,10 @@ export const renderAndamento = (root, params = {}) => {
           <td>${_etichettaAnno(r)}</td>${col.map(([, f]) => `<td class="num">${f(r)}</td>`).join('')}
           <td class="num" style="color:${_colStato[r.stato] || 'var(--txt)'}">${fmtKpi(r.valore, def.unita, true)}</td></tr>`).join('')}
       </table>
-      ${def.voce === 'emergenza' ? '<div class="meta" style="margin-top:8px">≈ stima dai movimenti</div>' : ''}
+      ${def.voce === 'emergenza' ? '<div class="meta u-mt-8">≈ stima dai movimenti</div>' : ''}
     </div>
     ${def.voce === 'risparmio' || def.voce === 'desideri' ? `<div class="card">${_rigaUnaTantum(k.anno, oggi)}</div>` : ''}
-    <button class="btn btn-ghost" id="kpi-link" style="width:100%">${testoLink} ›</button>`;
+    <button class="btn btn-ghost u-w-100pc" id="kpi-link">${testoLink} ›</button>`;
 
   root.querySelector('#kpi-link').addEventListener('click', () => navigate(rotta));
   bindAndamento(root);

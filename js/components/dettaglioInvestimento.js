@@ -72,7 +72,7 @@ const _renderStrumento = (root, id) => {
       <div class="big num">${fmtEUR(versato(s))}</div>
       <div class="sub">
         <div><span class="lbl2">Versamenti</span><b class="num">${nVers}</b></div>
-        <div><span class="lbl2">Dal</span><b style="font-size:13px">${punti.length ? punti[0].label : '—'}</b></div>
+        <div><span class="lbl2">Dal</span><b class="u-fs-13">${punti.length ? punti[0].label : '—'}</b></div>
       </div>
     </div>
 
@@ -82,19 +82,19 @@ const _renderStrumento = (root, id) => {
       <button class="btn btn-secondary" id="op-disinv">Disinvesti</button>
     </div>`}
 
-    <div class="card spark-card" style="margin-top:14px">
+    <div class="card spark-card u-mt-14">
       <div class="spark-title">Andamento versato nel tempo</div>
       ${_grafico(punti)}
     </div>
 
     <div class="section-lbl"><span>Storia</span><span class="meta">${storia.length} righe</span></div>
-    <div class="card" style="padding:4px 14px">
+    <div class="card u-p-4-14">
       ${lista.map(r => `
         <div class="conto-riga" ${r.evento ? `data-evento="${r.id}"` : `data-mov="${r.movId}"`}>
-          <div class="conto-nome">${etichettaRiga(r)}<div class="meta" style="font-size:11.5px;margin-top:2px">${_dIt(r.data)}${r.da ? ' · da ' + escapeHtml(r.da) : ''}${r.controparte ? (r.tipo === 'sposta-out' ? ' · su ' : ' · da ') + escapeHtml(r.controparte) : ''}${r.tipo === 'disinv' || r.tipo === 'iniziale' ? (r.nota ? ' · ' + escapeHtml(r.nota) : '') : ''}${r.ris ? ` · risultato ${_segno(r.ris)}` : ''}</div></div>
+          <div class="conto-nome">${etichettaRiga(r)}<div class="meta u-fs-11_5 u-mt-2">${_dIt(r.data)}${r.da ? ' · da ' + escapeHtml(r.da) : ''}${r.controparte ? (r.tipo === 'sposta-out' ? ' · su ' : ' · da ') + escapeHtml(r.controparte) : ''}${r.tipo === 'disinv' || r.tipo === 'iniziale' ? (r.nota ? ' · ' + escapeHtml(r.nota) : '') : ''}${r.ris ? ` · risultato ${_segno(r.ris)}` : ''}</div></div>
           <div class="conto-saldo num">${_segno(r.v)}</div>
           <div class="conto-chev">${r.evento ? '✕' : '›'}</div>
-        </div>`).join('') || '<div class="empty" style="padding:8px 0">Nessun movimento</div>'}
+        </div>`).join('') || '<div class="empty u-p-8-0">Nessun movimento</div>'}
     </div>
     ${storia.length > 15 && !_mostraTutto ? `<button class="btn btn-secondary" id="tutto">Mostra tutte le ${storia.length} righe</button>` : ''}
 
@@ -137,16 +137,16 @@ const _renderConto = (root, nome) => {
       <div class="lbl">${escapeHtml(c.nome)} · ${fondo ? 'fondo pensione' : 'versato'}</div>
       <div class="big num">${fmtEUR(saldoStimato(c))}</div>
       <div class="sub"><div><span class="lbl2">Strumenti</span><b class="num">${aperti.length}</b></div>
-      <div><span class="lbl2">Dal</span><b style="font-size:13px">${punti.length ? punti[0].label : '—'}</b></div></div>
+      <div><span class="lbl2">Dal</span><b class="u-fs-13">${punti.length ? punti[0].label : '—'}</b></div></div>
     </div>
-    <div class="card spark-card" style="margin-top:14px"><div class="spark-title">Andamento versato nel tempo</div>${_grafico(punti)}</div>
+    <div class="card spark-card u-mt-14"><div class="spark-title">Andamento versato nel tempo</div>${_grafico(punti)}</div>
     <div class="section-lbl"><span>${fondo ? 'Da dove arriva' : 'Strumenti'}</span></div>
-    <div class="card" style="padding:4px 14px">
+    <div class="card u-p-4-14">
       ${rigaContributiFondoHTML(c, '')}
-      ${aperti.map(s => `<div class="conto-riga" data-strumento="${s.id}"><div class="conto-nome">${escapeHtml(s.nome)}${s.tipologia ? `<div class="meta" style="font-size:11.5px;margin-top:2px">${escapeHtml(s.tipologia)}</div>` : ''}</div><div class="conto-saldo num">${fmtEUR(versato(s))}</div><div class="conto-chev">›</div></div>`).join('') || (fondo ? '' : '<div class="empty" style="padding:8px 0">Nessuno strumento aperto</div>')}
+      ${aperti.map(s => `<div class="conto-riga" data-strumento="${s.id}"><div class="conto-nome">${escapeHtml(s.nome)}${s.tipologia ? `<div class="meta u-fs-11_5 u-mt-2">${escapeHtml(s.tipologia)}</div>` : ''}</div><div class="conto-saldo num">${fmtEUR(versato(s))}</div><div class="conto-chev">›</div></div>`).join('') || (fondo ? '' : '<div class="empty u-p-8-0">Nessuno strumento aperto</div>')}
     </div>
-    ${chiusi.length ? `<details class="card" style="padding:4px 14px;margin-top:12px"><summary class="conto-riga" style="cursor:pointer;list-style:none"><div class="conto-nome" style="color:var(--txt-2)">${chiusi.length === 1 ? '1 strumento chiuso' : chiusi.length + ' strumenti chiusi'}</div><div class="conto-chev">›</div></summary>
-      ${chiusi.map(s => `<div class="conto-riga" data-strumento="${s.id}"><div class="conto-nome" style="color:var(--txt-2)">${escapeHtml(s.nome)}</div><div class="conto-saldo num" style="color:var(--txt-2)">${fmtEUR(versato(s))}</div><div class="conto-chev">›</div></div>`).join('')}
+    ${chiusi.length ? `<details class="card u-p-4-14 u-mt-12"><summary class="conto-riga" style="cursor:pointer;list-style:none"><div class="conto-nome u-c-txtm2">${chiusi.length === 1 ? '1 strumento chiuso' : chiusi.length + ' strumenti chiusi'}</div><div class="conto-chev">›</div></summary>
+      ${chiusi.map(s => `<div class="conto-riga" data-strumento="${s.id}"><div class="conto-nome u-c-txtm2">${escapeHtml(s.nome)}</div><div class="conto-saldo num u-c-txtm2">${fmtEUR(versato(s))}</div><div class="conto-chev">›</div></div>`).join('')}
     </details>` : ''}`;
   root.querySelectorAll('[data-strumento]').forEach(el => el.addEventListener('click', () => navigate('dettaglio-investimento', { strumento: el.dataset.strumento })));
   root.querySelectorAll('[data-fondo-buste]').forEach(el => el.addEventListener('click', () => navigate('stipendi-fondo')));
@@ -158,17 +158,17 @@ export const apriGestioneStrumento = (id, onFatto, onEliminato) => {
   const s = strumentoById(id); if (!s) return;
   const nMov = versamentiDi(s).length + (s.eventi || []).length;
   apriSheet(s.nome, `
-    <p class="meta" style="margin-bottom:12px">${escapeHtml(contoDiStrumento(s)?.nome || '')} · ${nMov} righe collegate · versato ${fmtEUR(versato(s))}</p>
+    <p class="meta u-mb-12">${escapeHtml(contoDiStrumento(s)?.nome || '')} · ${nMov} righe collegate · versato ${fmtEUR(versato(s))}</p>
     <label class="meta">Nome</label>
     <input id="gs-nome" value="${escapeHtml(s.nome)}" class="sheet-input">
-    <button class="btn btn-primary" id="gs-rin" style="margin-bottom:14px">Salva nome</button>
+    <button class="btn btn-primary u-mb-14" id="gs-rin">Salva nome</button>
     ${sceltaTipologiaHTML(s.tipologia || '')}
     <p class="meta" style="font-size:12px;margin:-6px 0 14px">La categoria dei versamenti segue lo strumento: Investimenti › ${escapeHtml(s.tipologia || 'tipologia')} › ${escapeHtml(s.nome)}.</p>
     <div class="btn-row">
       <button class="btn btn-secondary" id="gs-chiudi">${s.chiuso ? 'Riapri' : 'Chiudi'}</button>
       <button class="btn btn-danger" id="gs-del" ${nMov ? 'style="opacity:.45"' : ''}>Elimina</button>
     </div>
-    <p class="meta" style="font-size:12px;margin-top:8px">${nMov ? 'Ha dei movimenti: puoi solo chiuderlo. Resta in "Chiusi" con la sua storia.' : 'Nessun movimento: puoi eliminarlo.'}</p>
+    <p class="meta u-fs-12 u-mt-8">${nMov ? 'Ha dei movimenti: puoi solo chiuderlo. Resta in "Chiusi" con la sua storia.' : 'Nessun movimento: puoi eliminarlo.'}</p>
   `, (body, chiudi) => {
     agganciaSceltaTipologia(body, s.tipologia || '');
     body.querySelectorAll('[data-tipologia]').forEach(el => el.addEventListener('click', async () => {

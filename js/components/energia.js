@@ -73,7 +73,7 @@ export const renderEnergia = async (root) => {
     </div>
 
     <!-- RIEPILOGO ANNO (titolo cliccabile -> pagina dettaglio mensile) -->
-    <div class="section-lbl" style="margin-top:14px">
+    <div class="section-lbl u-mt-14">
       <span class="lbl-link" id="apri-riepilogo" role="button">Riepilogo anno <span class="lbl-chev">›</span></span>
       <div class="eyear" id="ekpi-year">
         <button id="ekpi-prev" aria-label="Anno precedente">‹</button>
@@ -129,11 +129,11 @@ export const renderEnergia = async (root) => {
 
     <!-- STORICO recente -->
     <div class="section-lbl"><span>Storico bollette</span><span class="act" id="vedi-storico">Tutte (${state.bollette.length}) ›</span></div>
-    <div class="card" style="padding:0">
+    <div class="card u-p-0">
       ${boll.slice(0, 4).map(b => _rigaBollettaHTML(b)).join('<div class="divider"></div>')}
     </div>
 
-    <div style="text-align:center;margin-top:18px">
+    <div class="u-ta-center u-mt-18">
       <button class="btn btn-primary" id="add-boll" style="width:auto;display:inline-flex;padding:12px 22px;gap:8px">
         <svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:#fff;fill:none;stroke-width:2.2"><path d="M12 5v14M5 12h14"/></svg>
         Aggiungi bolletta
@@ -185,7 +185,7 @@ export const renderEnergiaAnno = async (root) => {
   document.getElementById('view-title').textContent = `Riepilogo ${_annoRiep}`;
 
   root.innerHTML = `
-    <div class="section-lbl" style="margin-top:4px"><span>Riepilogo anno</span>
+    <div class="section-lbl u-mt-4"><span>Riepilogo anno</span>
       <div class="eyear">
         <button id="er-prev" aria-label="Anno precedente">‹</button>
         <span class="num" id="er-lbl">${_annoRiep}</span>
@@ -198,7 +198,7 @@ export const renderEnergiaAnno = async (root) => {
     <div class="card">
       ${_legendaHTML(FASCE)}
       <div class="estack" id="er-fasce"></div>
-      <div class="eprice-note" style="margin-top:8px">Le bollette a cavallo di due mesi sono ripartite in proporzione ai giorni.</div>
+      <div class="eprice-note u-mt-8">Le bollette a cavallo di due mesi sono ripartite in proporzione ai giorni.</div>
     </div>
 
     <div class="section-lbl"><span>Voci di costo · mese per mese</span></div>
@@ -314,7 +314,7 @@ const _renderKpi = (root) => _renderKpiIn(root.querySelector('#ekpis'), _annoKpi
 const _renderSpike = (root) => {
   const serie = seriePrezzo(_tipoPrezzo);
   const cont = root.querySelector('#eprice-chart');
-  if (serie.length < 2) { cont.innerHTML = '<div class="empty" style="padding:20px 0">Storico insufficiente</div>'; return; }
+  if (serie.length < 2) { cont.innerHTML = '<div class="empty u-p-20-0">Storico insufficiente</div>'; return; }
   const punti = serie.map(s => ({ label: s.label, valore: s.valore }));
   const { svg, dataAttr } = costruisciSparkline(punti, {
     vw: 320, vh: 130, padX: 10, padTop: 14, padBot: 26,
@@ -347,7 +347,7 @@ const _renderHeatmap = (cont) => {
       return `<div class="hm-cell num" style="background:${colore(t)};color:${t > 0.45 ? '#fff' : 'var(--txt-2)'}">${v}</div>`;
     }).join('');
   }).join('');
-  cont.innerHTML = `<div class="hm-grid" style="grid-template-columns:34px repeat(${anni.length},1fr)">${testata}${righe}</div>
+  cont.innerHTML = `<div class="hm-grid" style="grid-template-columns:34px repeat(${anni.length},minmax(0,1fr))">${testata}${righe}</div>
     <div class="eprice-note" style="margin-top:10px;padding:0 4px">kWh mensili reali, letti dallo storico che le bollette stesse riportano. I mesi senza dato restano vuoti.</div>`;
 };
 
@@ -368,5 +368,5 @@ const _renderFornitori = (cont, fornAttuale) => {
       <div class="fr-bar"><div class="fr-fill" style="width:${w}%;background:${migliore ? 'linear-gradient(90deg,#22E39A,#5FC3FF)' : 'linear-gradient(90deg,#1C7BE0,#2E9BFF)'}"></div></div>
       <div class="fr-sub">'${f.dal.slice(2, 4)}–'${f.al.slice(2, 4)} · ${f.n} bollette · ${f.kwh.toLocaleString('it-IT')} kWh · ${fmtEUR(f.spesa)}</div>
     </div>`;
-  }).join('') + `<div class="eprice-note" style="margin-top:6px">Prezzo medio tutto compreso (bolletta ÷ kWh) sull'intero periodo con quel fornitore. Attenzione: epoche diverse hanno prezzi di mercato diversi.</div>`;
+  }).join('') + `<div class="eprice-note u-mt-6">Prezzo medio tutto compreso (bolletta ÷ kWh) sull'intero periodo con quel fornitore. Attenzione: epoche diverse hanno prezzi di mercato diversi.</div>`;
 };

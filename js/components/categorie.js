@@ -34,7 +34,7 @@ export const renderCategorie = async (root) => {
   const macros = listaMacro();
 
   root.innerHTML = `
-    <p class="meta" style="margin:12px 4px">Tocca per aprire l'albero, la matita per rinominare o eliminare. Le rinomine aggiornano anche i movimenti passati.</p>
+    <p class="meta u-m-12-4">Tocca per aprire l'albero, la matita per rinominare o eliminare. Le rinomine aggiornano anche i movimenti passati.</p>
     <p class="meta" style="margin:0 4px 12px">Tocca <b>Bisogno</b>/<b>Desiderio</b> per cambiarlo. Le sottocategorie seguono la categoria; toccane una per farne un'eccezione.</p>
     ${macros.map(macro => {
       const cats = categorieDi(macro);
@@ -58,14 +58,14 @@ export const renderCategorie = async (root) => {
               const catAperta = _aperteCat.has(kCat);
               return `
                 <div class="cat-riga" data-togglecat="${escapeHtml(kCat)}">
-                  <div class="cat-riga-nome" style="flex:1">${escapeHtml(cat)}${subs.length ? ` <span class="meta">· ${subs.length} sub</span>` : ''}</div>
+                  <div class="cat-riga-nome u-f-1">${escapeHtml(cat)}${subs.length ? ` <span class="meta">· ${subs.length} sub</span>` : ''}</div>
                   ${macroDiSpesa(macro) ? _pill(naturaCategoria(macro, cat), `data-nat-cat="${escapeHtml(kCat)}"`) : ''}
                   ${inv ? '' : `<div class="cat-gest" data-gest-cat="${escapeHtml(kCat)}" role="button" aria-label="Gestisci categoria">${UI_SVG.matita}</div>`}
                   ${subs.length ? `<div class="cat-acc-chev">${catAperta ? '⌄' : '›'}</div>` : '<div class="cat-acc-chev" style="opacity:.25">·</div>'}
                 </div>
                 ${catAperta && subs.length ? subs.map(s => `
                   <div class="cat-riga cat-riga-sub">
-                    <div class="cat-riga-nome" style="flex:1;color:var(--txt-2)">${escapeHtml(s)}</div>
+                    <div class="cat-riga-nome u-f-1 u-c-txtm2">${escapeHtml(s)}</div>
                     ${macroDiSpesa(macro) && naturaCategoria(macro, cat) ? (eccezioneSub(macro, cat, s)
                       ? _pill(eccezioneSub(macro, cat, s), `data-nat-sub="${escapeHtml(macro)}|${escapeHtml(cat)}|${escapeHtml(s)}"`)
                       : `<span class="natura-pill meta" data-nat-sub="${escapeHtml(macro)}|${escapeHtml(cat)}|${escapeHtml(s)}" role="button" style="font-size:11px;cursor:pointer;white-space:nowrap">come categoria</span>`) : ''}
@@ -76,7 +76,7 @@ export const renderCategorie = async (root) => {
           </div>` : ''}
         </div>`;
     }).join('')}
-    <div style="margin-top:20px"><button class="btn btn-primary" id="nuova">Nuova categoria</button></div>
+    <div class="u-mt-20"><button class="btn btn-primary" id="nuova">Nuova categoria</button></div>
   `;
 
   root.querySelectorAll('[data-macro]').forEach(el => el.addEventListener('click', () => {
@@ -124,17 +124,17 @@ const _gestisciNodo = (root, livello, macro, cat, sub) => {
   const lblLiv = livello === 'macro' ? 'macrocategoria' : livello === 'cat' ? 'categoria' : 'sottocategoria';
 
   apriSheet(`${nome}`, `
-    <p class="meta" style="margin-bottom:14px">${lblLiv.charAt(0).toUpperCase() + lblLiv.slice(1)} · <b>${nMov}</b> movimenti la usano</p>
+    <p class="meta u-mb-14">${lblLiv.charAt(0).toUpperCase() + lblLiv.slice(1)} · <b>${nMov}</b> movimenti la usano</p>
 
     <label class="meta">Rinomina</label>
     <input id="g-nome" value="${escapeHtml(nome)}" class="sheet-input">
-    <button class="btn btn-primary" id="g-rinomina" style="margin-bottom:16px">Rinomina (aggiorna anche i ${nMov} movimenti)</button>
+    <button class="btn btn-primary u-mb-16" id="g-rinomina">Rinomina (aggiorna anche i ${nMov} movimenti)</button>
 
     <div class="divider" style="margin:6px 0 14px"></div>
     <label class="meta">Elimina</label>
     ${nMov > 0 ? `
       <p class="meta" style="font-size:12px;margin:4px 0 10px;color:var(--down)">Questa ${lblLiv} è usata da ${nMov} movimenti. Scegli cosa farne:</p>
-      <button class="btn btn-secondary" id="g-del-riassegna" style="margin-bottom:8px">Elimina e riassegna i movimenti a un'altra categoria…</button>
+      <button class="btn btn-secondary u-mb-8" id="g-del-riassegna">Elimina e riassegna i movimenti a un'altra categoria…</button>
       <button class="btn btn-danger" id="g-del-lascia">Elimina, lasciando i movimenti come sono</button>
       <p class="meta" style="font-size:11px;margin-top:6px;opacity:.8">Lasciandoli, i movimenti conservano l'etichetta attuale e restano visibili ovunque: sparisce solo dal selettore per i nuovi inserimenti.</p>
     ` : `
@@ -184,12 +184,12 @@ const _nuovaCategoria = (root, macros) => {
     <datalist id="sub-list"></datalist>
     <div id="nc-nat-wrap" style="display:none">
       <label class="meta">È un bisogno o un desiderio?</label>
-      <div class="btn-row" style="margin:6px 0 4px">
+      <div class="btn-row u-m-6-0-4">
         <button class="btn btn-secondary" data-nc-nat="B">Bisogno</button>
         <button class="btn btn-secondary" data-nc-nat="D">Desiderio</button>
       </div>
     </div>
-    <button class="btn btn-primary" id="nc-ok" style="margin-top:8px">Aggiungi</button>
+    <button class="btn btn-primary u-mt-8" id="nc-ok">Aggiungi</button>
   `, (body, chiudi) => {
     const inMacro = body.querySelector('#nc-macro');
     const inCat = body.querySelector('#nc-cat');

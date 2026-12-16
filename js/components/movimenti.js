@@ -108,10 +108,10 @@ export const renderMovimenti = async (root, params = {}) => {
       const pct = Math.round((totaleFiltro - rif) / rif * 100);
       const diff = totaleFiltro - rif;
       const buono = inverti ? pct >= 0 : pct <= 0;
-      return `<div class="cell"><div class="lbl">${lbl}</div><div class="val num ${buono ? 'en' : 'sp'}">${pct > 0 ? '+' : ''}${pct}%</div><div class="delta num" style="color:var(--txt-2)">${diff > 0 ? '+' : '−'}${fmtEUR(Math.abs(diff))}</div></div>`;
+      return `<div class="cell"><div class="lbl">${lbl}</div><div class="val num ${buono ? 'en' : 'sp'}">${pct > 0 ? '+' : ''}${pct}%</div><div class="delta num u-c-txtm2">${diff > 0 ? '+' : '−'}${fmtEUR(Math.abs(diff))}</div></div>`;
     };
     cardsHTML = `
-      <div class="triple" style="margin:8px 0 4px">
+      <div class="triple u-m-8-0-4">
         <div class="cell"><div class="lbl">${lblTot}</div><div class="val ${clsTot} num">${fmtEUR(totaleFiltro)}</div></div>
         ${deltaCell(media, 'vs media')}
         ${deltaCell(valPrec, _periodo === 'anno' ? 'vs anno prec.' : 'vs mese prec.')}

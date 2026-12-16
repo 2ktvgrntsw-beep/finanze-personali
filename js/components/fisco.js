@@ -64,24 +64,24 @@ export const renderFisco = async (root) => {
       ${v.rimborso ? _r(`Restituito in busta nel ${v.presentata}`, fmtEUR(v.rimborso)) : ''}
       ${_r('Aliquota reale sul reddito complessivo', v.aliquotaReale.toFixed(1) + '%')}
       ${_r('Reddito complessivo', fmtEUR(v.redditoComplessivo))}
-      ${v.piuDatori ? '<div class="fr-sub" style="margin:6px 0 0">Due datori in quest\'anno: ognuno ha tassato la propria fetta al margine, e la progressività si è ricomposta solo in dichiarazione.</div>' : ''}
-      ${Math.abs(v.scartoArchivio) > 1 ? `<div class="fr-sub" style="margin:6px 0 0;color:var(--warn)">L'archivio buste somma ${fmtEUR(v.sommaIrpef)} di IRPEF contro i ${fmtEUR(v.irpefTrattenuta)} certificati: ${fmtEUR(Math.abs(v.scartoArchivio))} di scarto.</div>` : ''}
-      ${(v.daVerificare || []).map(x => `<div class="fr-sub" style="margin:6px 0 0;color:var(--warn)">${escapeHtml(x)}</div>`).join('')}`;
+      ${v.piuDatori ? '<div class="fr-sub u-m-6-0-0">Due datori in quest\'anno: ognuno ha tassato la propria fetta al margine, e la progressività si è ricomposta solo in dichiarazione.</div>' : ''}
+      ${Math.abs(v.scartoArchivio) > 1 ? `<div class="fr-sub u-m-6-0-0 u-c-warn">L'archivio buste somma ${fmtEUR(v.sommaIrpef)} di IRPEF contro i ${fmtEUR(v.irpefTrattenuta)} certificati: ${fmtEUR(Math.abs(v.scartoArchivio))} di scarto.</div>` : ''}
+      ${(v.daVerificare || []).map(x => `<div class="fr-sub u-m-6-0-0 u-c-warn">${escapeHtml(x)}</div>`).join('')}`;
     return _riga(`f${v.anno}`, v.anno, fmtEUR(v.impostaNetta), corpo, !!_apertiFisco[`f${v.anno}`]);
   }).join('');
 
   root.innerHTML = `
-    <div class="net-card" style="margin-top:4px">
+    <div class="net-card u-mt-4">
       <div class="lbl2">Imposte pagate sul lavoro</div>
-      <div class="num" style="font-size:30px;font-weight:750">${fmtEUR(t.pagato)}</div>
-      <div class="meta" style="margin-top:4px">di cui <b style="color:var(--up)">${fmtEUR(t.rimborso)}</b> tornati indietro col 730 (${Math.round(t.quotaRestituita)}%)</div>
+      <div class="num u-fs-30 u-fw-750">${fmtEUR(t.pagato)}</div>
+      <div class="meta u-mt-4">di cui <b class="u-c-up">${fmtEUR(t.rimborso)}</b> tornati indietro col 730 (${Math.round(t.quotaRestituita)}%)</div>
     </div>
 
     ${atteso ? `<div class="card eboll" id="fis-atteso" style="cursor:pointer;border-left:3px solid var(--up)">
-      <div class="body" style="flex:1">
+      <div class="body u-f-1">
         <div class="lbl2">Rimborso 730 in arrivo</div>
         <div class="num" style="font-size:20px;font-weight:750;color:var(--up)">${fmtEUR(atteso.residuo)}</div>
-        <div class="meta" style="margin-top:4px">dal 730 sui redditi ${atteso.anno} · accreditato in busta nel corso del ${atteso.presentata}</div>
+        <div class="meta u-mt-4">dal 730 sui redditi ${atteso.anno} · accreditato in busta nel corso del ${atteso.presentata}</div>
       </div>
       <div class="eboll-chev">›</div>
     </div>` : ''}
@@ -105,7 +105,7 @@ export const renderFisco = async (root) => {
     </div>
 
     <div class="section-lbl"><span>Trattenuto e dovuto</span><span class="act" id="fis-dich">Dichiarazioni ›</span></div>
-    <div class="card" style="padding:2px 14px 6px">
+    <div class="card u-p-2-14-6">
       ${righe}
       <div class="eprice-note" style="margin:8px 0 6px">La colonna è l'imposta <b>davvero dovuta</b> secondo il 730, non quella trattenuta. Tocca un anno per vedere quanto ti è stato preso e quanto è tornato indietro.</div>
     </div>
@@ -141,9 +141,9 @@ export const renderFiscoDichiarazioni = async (root) => {
       ${a.sep ? _r('IRPEF a tassazione separata', fmtEUR(a.sep)) : ''}
       ${_r('Totale pagato nell\'anno', fmtEUR(a.pagato), true)}
       ${a.rimborso ? _r('Rimborso 730 incassato', '+' + fmtEUR(a.rimborso), true) : ''}
-      ${a.rimborso ? `<div class="fr-sub" style="margin:6px 0 0">Il rimborso incassato in un anno è quasi sempre il conguaglio dei redditi dell'anno <b>precedente</b>${a.annoImposta ? `: questo si riferisce al ${a.annoImposta}` : ''}. Non confrontarlo con l'IRPEF della stessa riga.</div>` : ''}`;
+      ${a.rimborso ? `<div class="fr-sub u-m-6-0-0">Il rimborso incassato in un anno è quasi sempre il conguaglio dei redditi dell'anno <b>precedente</b>${a.annoImposta ? `: questo si riferisce al ${a.annoImposta}` : ''}. Non confrontarlo con l'IRPEF della stessa riga.</div>` : ''}`;
     return _riga(`i${a.anno}`, a.anno, fmtEUR(a.pagato), corpo, !!_apertiDich[`i${a.anno}`],
-      a.rimborso ? `<span style="color:var(--up)">+${fmtEUR(a.rimborso)} rimborsati</span>` : '');
+      a.rimborso ? `<span class="u-c-up">+${fmtEUR(a.rimborso)} rimborsati</span>` : '');
   }).join('');
 
   // ── detrazioni anno per anno ────────────────────────────────────────────
@@ -151,15 +151,15 @@ export const renderFiscoDichiarazioni = async (root) => {
     const corpo = `
       ${d.voci.map(v => `<div class="r"><span><span class="stip-dot" style="background:${v.colore}"></span> ${v.nome}</span><b>${fmtEUR(v.val)}</b></div>`).join('')}
       ${d.resto ? _r('Altri crediti d\'imposta', fmtEUR(d.resto)) : ''}
-      <div class="fr-sub" style="margin:6px 0 0">Su ${fmtEUR(d.impostaLorda)} di imposta lorda: senza queste detrazioni avresti pagato ${fmtEUR(d.totale)} in più, cioè il ${d.quotaSuLorda}% in più.</div>`;
+      <div class="fr-sub u-m-6-0-0">Su ${fmtEUR(d.impostaLorda)} di imposta lorda: senza queste detrazioni avresti pagato ${fmtEUR(d.totale)} in più, cioè il ${d.quotaSuLorda}% in più.</div>`;
     return _riga(`d${d.anno}`, d.anno, fmtEUR(d.totale), corpo, !!_apertiDich[`d${d.anno}`]);
   }).join('');
 
   root.innerHTML = `
-    <div class="net-card" style="margin-top:4px">
+    <div class="net-card u-mt-4">
       <div class="lbl2">Trattenuto più del dovuto in ${s.anni} anni</div>
-      <div class="num" style="font-size:30px;font-weight:750">${fmtEUR(s.eccedenzaTotale)}</div>
-      <div class="meta" style="margin-top:4px">tutti restituiti col 730 · media ${fmtEUR(s.mediaAnnua)} l'anno</div>
+      <div class="num u-fs-30 u-fw-750">${fmtEUR(s.eccedenzaTotale)}</div>
+      <div class="meta u-mt-4">tutti restituiti col 730 · media ${fmtEUR(s.mediaAnnua)} l'anno</div>
     </div>
 
     <div class="section-lbl">
@@ -176,24 +176,24 @@ export const renderFiscoDichiarazioni = async (root) => {
     <div class="card" id="dich-ded"></div>
 
     <div class="section-lbl"><span>Detrazioni · anno per anno</span></div>
-    <div class="card" style="padding:2px 14px 6px">${tabDetr}</div>
+    <div class="card u-p-2-14-6">${tabDetr}</div>
 
     ${att ? `
     <div class="section-lbl"><span>Atteso nel ${att.anno}</span></div>
     <div class="card">
       <div class="fr-head" style="padding-bottom:6px">
-        <span class="fr-nome" style="font-weight:700">Detrazioni già maturate</span>
+        <span class="fr-nome u-fw-700">Detrazioni già maturate</span>
         <span class="fr-val num" style="font-size:17px;font-weight:750;color:var(--up)">${fmtEUR(att.totale)}</span>
       </div>
-      ${att.voci.map(v => `<div class="r"><span>${escapeHtml(v.tipo)} ${v.annoSpesa} <span style="color:var(--txt-3)">· rata ${v.rata} di ${v.su}</span></span><b>${fmtEUR(v.importo)}</b></div>`).join('')}
+      ${att.voci.map(v => `<div class="r"><span>${escapeHtml(v.tipo)} ${v.annoSpesa} <span class="u-c-txtm3">· rata ${v.rata} di ${v.su}</span></span><b>${fmtEUR(v.importo)}</b></div>`).join('')}
       <div class="fr-sub" style="margin:8px 0 2px">Sono rate di bonus già acquisiti: arrivano comunque, che tu faccia altro o no. ${att.dichiarato ? '' : `Il 730 del ${att.anno} non esiste ancora, quindi questa è la somma delle rate note, non un dato certificato. `}Nel ${att.anno + 1} la cifra scende a ${fmtEUR(att.prossimoAnno)} — <b>${fmtEUR(att.scalino)} in meno</b> — perché finisce la rata grossa dell'intervento del ${att.voci[0] ? att.voci[0].annoSpesa : ''}. L'ultima rata cade nel ${att.ultimoAnno}.</div>
     </div>` : ''}
 
     <div class="section-lbl"><span>Imposte e rimborsi · anno per anno</span></div>
-    <div class="card" style="padding:2px 14px 6px">${tabImposte}</div>
+    <div class="card u-p-2-14-6">${tabImposte}</div>
 
     <div class="section-lbl"><span>Cassa reale</span></div>
-    <div class="card" style="padding:0;overflow:hidden">
+    <div class="card u-p-0 u-ov-hidden">
       <div class="dich-head ${_apertiDich.cassa ? 'on' : ''}" data-dich="cassa">
         <div class="b">
           <div class="r1"><span class="nm">Entrato nel ${cassa[0].anno}</span><span class="imp num">${fmtEUR(cassa[0].tot)}</span></div>
@@ -232,7 +232,7 @@ export const renderFiscoDichiarazioni = async (root) => {
     const resto = w.passi.filter(p => !chiave.includes(p.k));
     cont.innerHTML = sintesi.map(riga).join('') + `
       <div class="fr-head" style="padding-top:8px">
-        <span class="fr-nome" style="font-weight:700">${w.credito ? 'A credito' : 'A debito'}<span class="meta" style="font-weight:500"> · aliquota reale ${w.aliquotaReale.toFixed(1)}%</span></span>
+        <span class="fr-nome u-fw-700">${w.credito ? 'A credito' : 'A debito'}<span class="meta" style="font-weight:500"> · aliquota reale ${w.aliquotaReale.toFixed(1)}%</span></span>
         <span class="fr-val num" style="font-size:16px;font-weight:750;color:var(--${w.credito ? 'up' : 'down'})">${fmtEUR(Math.abs(w.passi.find(p => p.k === 'saldo').val))}</span>
       </div>
       <div class="dich-head ${_apertiDich.passi ? 'on' : ''}" data-dich="passi" style="padding:8px 0 4px">
@@ -241,7 +241,7 @@ export const renderFiscoDichiarazioni = async (root) => {
       </div>
       <div class="dich-body ${_apertiDich.passi ? 'on' : ''}" data-dichbody="passi" style="padding:6px 0 0">
         ${resto.map(riga).join('')}
-        <div class="eprice-note" style="margin:6px 0 4px">${w.credito
+        <div class="eprice-note u-m-6-0-4">${w.credito
     ? `Il credito è stato rimborsato in busta nel ${w.presentata}: ${fmtEUR(w.rimborso)}. La differenza rispetto al saldo IRPEF sono i conguagli sulle addizionali.`
     : 'Anno chiuso a debito.'}</div>
       </div>`;
@@ -261,8 +261,8 @@ export const renderFiscoDichiarazioni = async (root) => {
             <div class="fr-sub">${v.nota}</div>
           </div>`).join('') + `
         <div class="fr-head" style="padding-top:6px">
-          <span class="fr-nome" style="font-weight:700">Totale dedotto</span>
-          <span class="fr-val num" style="font-weight:750">${fmtEUR(d.totale)}</span>
+          <span class="fr-nome u-fw-700">Totale dedotto</span>
+          <span class="fr-val num u-fw-750">${fmtEUR(d.totale)}</span>
         </div>
         <div class="eprice-note" style="margin:6px 0 2px">Una deduzione abbassa il reddito su cui si calcola l'imposta, quindi vale quanto la tua aliquota marginale: al ${d.aliquotaMarginale}% questi ${fmtEUR(d.totale)} ti hanno fatto risparmiare circa <b>${fmtEUR(d.risparmioStimato)}</b> di IRPEF. È così che il reddito complessivo di ${fmtEUR(d.redditoComplessivo)} diventa imponibile di ${fmtEUR(d.imponibile)}.
         Il dettaglio della previdenza complementare — plafond, recupero da prima occupazione — sta in <b>Stipendi › Fondo pensione</b>.</div>`;

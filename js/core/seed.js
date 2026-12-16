@@ -4,7 +4,6 @@
 // finanziamenti. Idempotente: un flag in 'meta' garantisce che avvenga una sola volta,
 // così ai riavvii successivi i dati non vengono duplicati.
 
-import { STORICO } from '../../data/storico.js';
 import { dbBulkPut, dbAdd, dbGet } from './db.js';
 import { uid, annomese, round2 } from './utils.js';
 
@@ -13,6 +12,10 @@ const FLAG = 'seed_storico_completato';
 export const seedStoricoSeNecessario = async () => {
   const gia = await dbGet('meta', FLAG);
   if (gia && gia.valore === true) return false;   // già seminato
+
+  // Lo storico (quasi 1 MB) si carica SOLO qui, al primo avvio: prima della 3.61 era
+  // un import statico e veniva letto e interpretato a ogni apertura dell'app.
+  const { STORICO } = await import('../../data/storico.js');
 
   // --- Movimenti: aggiungo annomese (per l'indice) e normalizzo i campi ---
   const movimenti = STORICO.movimenti.map(m => ({

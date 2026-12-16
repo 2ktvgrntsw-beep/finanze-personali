@@ -116,7 +116,7 @@ const _render = (root) => {
         <div class="sugg-dropdown" id="sugg-dd"></div>
       </div>
       <div class="frow"><div class="fic">${UI_SVG.importo}</div><div class="fval famount" id="pick-imp" style="color:${impColor}">${escapeHtml(d.impStr)} €</div></div>
-      <div class="frow"><div class="fic">📅</div><input type="date" class="ffld fdate" id="fld-data" value="${d.data}"></div>
+      <div class="frow"><div class="fic">📅</div><input type="date" class="ffld fdate" id="fld-data" aria-label="Data" value="${d.data}"></div>
       <div class="frow"><div class="fic">${UI_SVG.ripeti}</div><div class="fval ${d.ripeti ? '' : 'fph'}" id="pick-ripeti">${d.ripeti ? _labelRipeti(d.ripeti) : 'Ripeti'}</div>${d.ripeti ? '<div class="fclear" id="clear-ripeti">✕</div>' : ''}</div>
       <div class="frow"><div class="fic">${UI_SVG.hashtag}</div><div class="fval ${tagVisibili.length ? '' : 'fph'}" id="pick-tag">${tagVisibili.length ? tagVisibili.map(escapeHtml).join(', ') : 'Tag (opzionale)'}</div></div>
       ${conInterruttore ? `<label class="frow ut-frow"><div class="fic ${unaTantum ? 'act' : ''}">${UI_SVG.unaTantum}</div>
@@ -281,7 +281,7 @@ const _pickStrumento = (root) => {
   const lista = state.strumenti.filter(s => s.contoId === c.id && !s.chiuso);
   apriSheet(`Strumento · ${c.nome}`, `
     ${lista.map(s => `<div class="mov" data-s="${s.id}"><div class="ic">${UI_SVG.investimento}</div><div class="body"><div class="d1">${escapeHtml(s.nome)}</div><div class="d2">${escapeHtml(s.tipologia || 'tipologia da scegliere')}</div></div></div>`).join('')}
-    <label class="meta" style="margin-top:12px">Oppure un nuovo strumento</label>
+    <label class="meta u-mt-12">Oppure un nuovo strumento</label>
     <input id="ns-nome" placeholder="Es. PAC ETF World" class="sheet-input" autocomplete="off">
     ${sceltaTipologiaHTML('')}
     <button class="btn btn-secondary" id="ns-ok">Crea e usa</button>
@@ -315,7 +315,7 @@ const _pickRipeti = (root) => {
       <option value="conteggio" ${cur.fineTipo === 'conteggio' ? 'selected' : ''}>Dopo N volte</option>
     </select>
     <div id="r-fine-extra"></div>
-    <button class="btn btn-primary" id="r-ok" style="margin-top:8px">Conferma</button>
+    <button class="btn btn-primary u-mt-8" id="r-ok">Conferma</button>
   `, (body, chiudi) => {
     const ftEl = body.querySelector('#r-fine-tipo'), extra = body.querySelector('#r-fine-extra');
     const rExtra = () => {
@@ -341,10 +341,10 @@ const _pickTag = (root) => {
     const esistenti = suggerisciTag('', 20);
     body.innerHTML = `
       <input id="tag-inp" placeholder="Uno o più tag, separati da virgola..." class="sheet-input" autocomplete="off">
-      <div class="chip-row" style="flex-wrap:wrap" id="tag-chips">
+      <div class="chip-row u-fwr-wrap" id="tag-chips">
         ${esistenti.map(t => `<div class="chip ${d.tag.includes(t) ? 'on' : ''}" data-tag="${escapeHtml(t)}">${escapeHtml(t)}</div>`).join('')}
       </div>
-      <button class="btn btn-primary" id="tag-ok" style="margin-top:16px">Fatto</button>`;
+      <button class="btn btn-primary u-mt-16" id="tag-ok">Fatto</button>`;
     const inp = body.querySelector('#tag-inp');
     // più tag in un colpo: separali con la VIRGOLA ("mare, famiglia, vacanza26")
     const aggiungi = (testo) => {

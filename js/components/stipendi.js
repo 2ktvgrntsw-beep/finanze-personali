@@ -79,7 +79,7 @@ export const renderStipendi = async (root) => {
     </div>
 
     <!-- RIEPILOGO ANNO (titolo cliccabile -> pagina dettaglio mensile) -->
-    <div class="section-lbl" style="margin-top:14px">
+    <div class="section-lbl u-mt-14">
       <span class="lbl-link" id="apri-riepilogo" role="button">Riepilogo anno <span class="lbl-chev">›</span></span>
       <div class="eyear" id="skpi-year">
         <button id="skpi-prev" aria-label="Anno precedente">‹</button>
@@ -98,7 +98,7 @@ export const renderStipendi = async (root) => {
     </div>
 
     <div class="section-lbl"><span>Fondo pensione</span></div>
-    <div class="card eboll" id="vedi-fondo" style="cursor:pointer">
+    <div class="card eboll u-cur-pointer" id="vedi-fondo">
       <div class="eboll-body">
         <div class="eboll-r1"><span class="eboll-nm">Versato a Cometa</span><span class="eboll-imp num">${fmtEUR(versamentoFondoTotale().tot)}</span></div>
         <div class="eboll-r2"><span class="eboll-sub">${(() => { const t = versamentoFondoTotale(); return `TFR ${fmtEUR(t.tfr)} · tuo ${fmtEUR(t.dip)} · datore ${fmtEUR(t.az)}`; })()}</span></div>
@@ -125,7 +125,7 @@ export const renderStipendi = async (root) => {
 
     <!-- STORICO -->
     <div class="section-lbl"><span>Storico buste</span><span class="act" id="vedi-tutte">Tutte (${state.stipendi.length}) ›</span></div>
-    <div class="card" style="padding:0" id="s-storico">
+    <div class="card u-p-0" id="s-storico">
       ${stipendiRecenti(4).map(b => _rigaStipendioHTML(b)).join('<div class="divider"></div>')}
     </div>
 
@@ -201,10 +201,10 @@ export const renderStipendiFondo = async (root) => {
   if (_annoDed == null || !anniDed.includes(_annoDed)) _annoDed = anniDed[0];
 
   root.innerHTML = `
-    <div class="net-card" style="margin-top:4px">
+    <div class="net-card u-mt-4">
       <div class="lbl2">Totale versato a Cometa</div>
-      <div class="num" style="font-size:30px;font-weight:750">${fmtEUR(t.tot)}</div>
-      <div class="meta" style="margin-top:4px">${state.stipendi.length} buste · dal 2016 a oggi${t.vol ? ` · ${fmtEUR(t.vol)} volontari` : ''}</div>
+      <div class="num u-fs-30 u-fw-750">${fmtEUR(t.tot)}</div>
+      <div class="meta u-mt-4">${state.stipendi.length} buste · dal 2016 a oggi${t.vol ? ` · ${fmtEUR(t.vol)} volontari` : ''}</div>
     </div>
 
     <div class="section-lbl">
@@ -215,7 +215,7 @@ export const renderStipendiFondo = async (root) => {
         <button id="ded-next" aria-label="Anno successivo">›</button>
       </div>
     </div>
-    <div class="card" id="ded-card" style="cursor:pointer"></div>
+    <div class="card u-cur-pointer" id="ded-card"></div>
 
     <div class="section-lbl"><span>Da dove arriva</span></div>
     <div class="card">
@@ -232,17 +232,17 @@ export const renderStipendiFondo = async (root) => {
           <div class="fr-bar"><div class="fr-fill" style="width:${quota(val)}%;background:${col}"></div></div>
           <div class="fr-sub">${quota(val)}% del totale · ${nota}</div>
         </div>`).join('')}
-      ${fondo ? '' : `<div class="fr-sub" style="margin-top:10px">Fai un versamento volontario? Apri <b>Altro → Conti e strumenti</b>, tocca il conto del fondo e attiva <b>«È il mio fondo pensione»</b>: i trasferimenti verso quel conto si sommano qui e alla deduzione, e il fondo entra nel patrimonio.</div>`}
+      ${fondo ? '' : `<div class="fr-sub u-mt-10">Fai un versamento volontario? Apri <b>Altro → Conti e strumenti</b>, tocca il conto del fondo e attiva <b>«È il mio fondo pensione»</b>: i trasferimenti verso quel conto si sommano qui e alla deduzione, e il fondo entra nel patrimonio.</div>`}
     </div>
 
     <div class="section-lbl"><span>Chi ha versato</span></div>
-    <div class="card" style="padding:4px 14px" data-noline>
+    <div class="card u-p-4-14" data-noline>
       ${perDatore.map(f => `
         <div class="paniere-anno-riga bp-riga">
           <span class="fr-nome"><span class="stip-dot" style="background:${f.colore}"></span> ${escapeHtml(f.datore)}</span>
           <b class="num">${fmtEUR(f.tot)}</b>
         </div>
-        <div class="fr-sub" style="margin:-4px 0 8px">TFR ${fmtEUR(f.tfr)} · tua ${fmtEUR(f.dip)} · datore ${fmtEUR(f.az)}</div>
+        <div class="fr-sub u-m-m4-0-8">TFR ${fmtEUR(f.tfr)} · tua ${fmtEUR(f.dip)} · datore ${fmtEUR(f.az)}</div>
       `).join('')}
     </div>
 
@@ -252,7 +252,7 @@ export const renderStipendiFondo = async (root) => {
       <div class="estack" id="g-fondo-anno"></div>
     </div>
 
-    <div class="card" style="padding:0;overflow:hidden">
+    <div class="card u-p-0 u-ov-hidden">
       <div class="dich-head ${_apertoDettaglioFondo ? 'on' : ''}" id="fondo-dett-head">
         <div class="b">
           <div class="r1"><span class="nm">Dettaglio per anno</span><span class="imp num">${perAnno.length} anni</span></div>
@@ -265,9 +265,9 @@ export const renderStipendiFondo = async (root) => {
           <div class="paniere-anno-riga">
             <span class="num anno">${a.anno}</span>
             <b class="num">${fmtEUR(a.tot)}</b>
-            <span class="delta num" style="color:var(--txt-3)">${a.mesi} buste</span>
+            <span class="delta num u-c-txtm3">${a.mesi} buste</span>
           </div>
-          <div class="fr-sub" style="margin:-4px 0 8px">TFR ${fmtEUR(a.tfr)} · tua ${fmtEUR(a.dip)} · datore ${fmtEUR(a.az)}${a.vol ? ` · volontari ${fmtEUR(a.vol)}` : ''}</div>
+          <div class="fr-sub u-m-m4-0-8">TFR ${fmtEUR(a.tfr)} · tua ${fmtEUR(a.dip)} · datore ${fmtEUR(a.az)}${a.vol ? ` · volontari ${fmtEUR(a.vol)}` : ''}</div>
         `).join('')}
       </div>
     </div>
@@ -292,7 +292,7 @@ export const renderStipendiFondo = async (root) => {
     const c = root.querySelector('#ded-card');
     c.innerHTML = `
       <div class="fr-head">
-        <span class="fr-nome" style="font-weight:700">${r.dichiarato ? 'Dedotto dal reddito' : 'Versato finora'}</span>
+        <span class="fr-nome u-fw-700">${r.dichiarato ? 'Dedotto dal reddito' : 'Versato finora'}</span>
         <span class="fr-val num" style="font-size:19px;font-weight:750;color:var(--up)">${fmtEUR(r.dedotto)}</span>
       </div>
       <div class="dedtrack">
@@ -305,7 +305,7 @@ export const renderStipendiFondo = async (root) => {
         <span>tetto ${fmtEUR(r.tetto)}</span>
         <span>con recupero ${fmtEUR(r.tettoConRecupero)}</span>
       </div>
-      <div class="fr-sub" style="margin-top:8px">${r.dichiarato
+      <div class="fr-sub u-mt-8">${r.dichiarato
     ? `Il <b>${r.quota}%</b> del tetto ordinario: restano ${fmtEUR(r.nonUsato)} di contributi che potevi ancora dedurre nel ${r.anno}.
         La parte tratteggiata è il recupero da prima occupazione, fino a ${fmtEUR(r.tettoConRecupero)}. Tocca per il dettaglio.`
     : `Da buste paga (${r.nBuste})${r.volontari ? ` + versamenti volontari ${fmtEUR(r.volontari)}` : ''} · ${r.quota}% del tetto${
@@ -344,7 +344,7 @@ export const renderStipendiStorico = async (root) => {
     const buste = state.stipendi.filter(s => String(s.anno) === anno).sort((a, b) => b.mese - a.mese);
     const tot = buste.reduce((s, b) => s + nettoGuadagnato(b), 0);
     return `<div class="section-lbl"><span>${anno}</span><span class="meta num">${fmtEUR(tot)}</span></div>
-      <div class="card" style="padding:0">${buste.map(b => _rigaStipendioHTML(b)).join('<div class="divider"></div>')}</div>`;
+      <div class="card u-p-0">${buste.map(b => _rigaStipendioHTML(b)).join('<div class="divider"></div>')}</div>`;
   }).join('');
   root.querySelectorAll('[data-stip]').forEach(el =>
     el.addEventListener('click', () => navigate('stipendio-dettaglio', { id: el.dataset.stip })));
@@ -359,7 +359,7 @@ export const renderStipendiAnno = async (root) => {
   document.getElementById('view-title').textContent = `Stipendi ${_annoRiep}`;
 
   root.innerHTML = `
-    <div class="section-lbl" style="margin-top:4px"><span>Riepilogo anno</span>
+    <div class="section-lbl u-mt-4"><span>Riepilogo anno</span>
       <div class="eyear">
         <button id="sr-prev" aria-label="Anno precedente">‹</button>
         <span class="num" id="sr-lbl">${_annoRiep}</span>
@@ -381,7 +381,7 @@ export const renderStipendiAnno = async (root) => {
     </div>
 
     <div class="section-lbl"><span>Buste del ${_annoRiep}</span></div>
-    <div class="card" style="padding:0" id="sr-buste"></div>
+    <div class="card u-p-0" id="sr-buste"></div>
   `;
 
   const disegna = () => {
@@ -454,8 +454,8 @@ export const renderStipendioDettaglio = async (root, params) => {
         <div><span class="stip-dot" style="background:${col}"></span> <b>${escapeHtml(b.datore)}</b> · <span class="meta">${escapeHtml(etichettaBusta(b))}</span></div>
         ${_badge13(b)}
       </div>
-      <div class="ehero-imp num" style="margin-top:6px">${fmtEUR(nettoGuadagnato(b))}</div>
-      <div class="meta" style="margin-top:2px">netto guadagnato${b.addebiti_netti ? ` · ${fmtEUR(b.addebiti_netti)} di addebiti in busta` : ''}</div>
+      <div class="ehero-imp num u-mt-6">${fmtEUR(nettoGuadagnato(b))}</div>
+      <div class="meta u-mt-2">netto guadagnato${b.addebiti_netti ? ` · ${fmtEUR(b.addebiti_netti)} di addebiti in busta` : ''}</div>
     </div>
 
     ${(b.partite_di_giro > 0 || b.cessazione) ? `<div class="card" style="border-left:3px solid var(--warn)">
@@ -464,7 +464,7 @@ export const renderStipendioDettaglio = async (root, params) => {
     </div>` : ''}
 
     <div class="section-lbl"><span>Le tue trattenute, voce per voce</span></div>
-    <div class="card" style="padding:4px 14px">
+    <div class="card u-p-4-14">
       ${(() => {
         const t = dettaglioTrattenute(b);
         const righe = t.voci.map(v => `
@@ -480,18 +480,18 @@ export const renderStipendioDettaglio = async (root, params) => {
         return (righe || res) ? righe + res + `
           <div class="divider"></div>
           <div class="paniere-anno-riga bp-riga"><span class="fr-nome"><b>Totale trattenute</b></span><b class="num">${fmtEUR(t.totale)}</b></div>`
-          : '<div class="empty" style="padding:8px 0">Dettaglio non disponibile per questa busta</div>';
+          : '<div class="empty u-p-8-0">Dettaglio non disponibile per questa busta</div>';
       })()}
     </div>
     ${b.fonte === 'trascritto' ? `<div class="eprice-note" style="margin-top:-4px">Busta trascritta da archivio: il PDF originale è una scansione, non rileggibile voce per voce.</div>` : ''}
 
     ${(b.imponibile_inps || b.imponibile_irpef || b.irpef_lorda) ? `
     <div class="section-lbl"><span>Imponibili e imposta</span></div>
-    <div class="card" style="padding:4px 14px">
+    <div class="card u-p-4-14">
       ${b.imponibile_inps ? `<div class="paniere-anno-riga bp-riga"><span class="fr-nome">Imponibile INPS</span><b class="num">${fmtEUR(b.imponibile_inps)}</b></div>` : ''}
       ${b.imponibile_irpef ? `<div class="paniere-anno-riga bp-riga"><span class="fr-nome">Imponibile IRPEF</span><b class="num">${fmtEUR(b.imponibile_irpef)}</b></div>` : ''}
       ${b.irpef_lorda ? `<div class="paniere-anno-riga bp-riga"><span class="fr-nome">IRPEF lorda</span><b class="num">${fmtEUR(b.irpef_lorda)}</b></div>` : ''}
-      ${b.detrazioni ? `<div class="paniere-anno-riga bp-riga"><span class="fr-nome">Detrazioni</span><b class="num" style="color:var(--up)">−${fmtEUR(b.detrazioni)}</b></div>` : ''}
+      ${b.detrazioni ? `<div class="paniere-anno-riga bp-riga"><span class="fr-nome">Detrazioni</span><b class="num u-c-up">−${fmtEUR(b.detrazioni)}</b></div>` : ''}
       ${b.irpef_netta ? `<div class="paniere-anno-riga bp-riga"><span class="fr-nome">IRPEF trattenuta</span><b class="num">${fmtEUR(b.irpef_netta)}</b></div>` : ''}
     </div>` : ''}
 
@@ -503,14 +503,14 @@ export const renderStipendioDettaglio = async (root, params) => {
       <div class="meta">In questa busta hai ricevuto un <b>rimborso 730 di ${fmtEUR(b.rimborso_730)}</b>${b.rimborso_730_anno ? ` (conguaglio dell'anno d'imposta ${b.rimborso_730_anno})` : ''}. È un credito accreditato, non una trattenuta: per questo non compare qui sopra.</div>
     </div>` : ''}
 
-    <div class="btn-row" style="margin:4px 0 12px">
+    <div class="btn-row u-m-4-0-12">
       <button class="btn btn-secondary" id="stip-modifica">Modifica busta</button>
     </div>
 
     <div class="section-lbl"><span>Composizione del lordo</span></div>
     <div class="card">
       <div class="stip-compbar">${comp.map(v => `<div style="width:${(v.val / somma * 100).toFixed(1)}%;background:${v.colore}"></div>`).join('')}</div>
-      <div class="elegend" style="margin-top:10px">${comp.map(v => `<span><i style="background:${v.colore}"></i>${escapeHtml(v.nome)} <b class="num">${fmtEUR(v.val)}</b></span>`).join('')}</div>
+      <div class="elegend u-mt-10">${comp.map(v => `<span><i style="background:${v.colore}"></i>${escapeHtml(v.nome)} <b class="num">${fmtEUR(v.val)}</b></span>`).join('')}</div>
     </div>
 
     <div class="section-lbl"><span>Dettaglio importi</span></div>
@@ -557,7 +557,7 @@ const _renderKpiIn = (cont, anno) => {
     <div class="ekpi"><div class="k">Netto ${anno}</div><div class="v num">${fmtEUR(agg.netto)}${parziale}</div>${vN != null ? `<div class="d ${_clsUp(vN)}">${_fmtVar(vN)} vs ${prec}</div>` : ''}</div>
     <div class="ekpi"><div class="k">Netto per mensilità</div><div class="v num">${fmtEUR(agg.nettoMedio)}</div>${vM != null ? `<div class="d ${_clsUp(vM)}">${_fmtVar(vM)} vs ${prec}</div>` : ''}</div>
     <div class="ekpi"><div class="k">Lordo ${anno}</div><div class="v num">${fmtEUR(agg.lordo)}</div>${vL != null ? `<div class="d ${_clsUp(vL)}">${_fmtVar(vL)} vs ${prec}</div>` : ''}</div>
-    <div class="ekpi"><div class="k">Fisco e contributi</div><div class="v num">${agg.aliquotaEff.toFixed(1)}<small> %</small></div>${agg.irpefEffettiva != null ? `<div class="d" style="color:var(--txt-3)">IRPEF ${agg.irpefEffettiva.toFixed(1)}% sull'imponibile</div>` : (vA != null ? `<div class="d ${_clsDown(vA)}">${_fmtVar(vA)} vs ${prec}</div>` : '')}</div>`;
+    <div class="ekpi"><div class="k">Fisco e contributi</div><div class="v num">${agg.aliquotaEff.toFixed(1)}<small> %</small></div>${agg.irpefEffettiva != null ? `<div class="d u-c-txtm3">IRPEF ${agg.irpefEffettiva.toFixed(1)}% sull'imponibile</div>` : (vA != null ? `<div class="d ${_clsDown(vA)}">${_fmtVar(vA)} vs ${prec}</div>` : '')}</div>`;
 };
 const _renderKpi = (root) => _renderKpiIn(root.querySelector('#skpis'), _annoKpi);
 
@@ -578,7 +578,7 @@ const _renderHeatmap = (cont) => {
       return `<div class="hm-cell num" style="background:rgba(${r},${g},${bl},${alpha});color:${t > 0.5 ? '#fff' : 'var(--txt-2)'};font-size:9px">${euro}</div>`;
     }).join('');
   }).join('');
-  cont.innerHTML = `<div class="hm-grid" style="grid-template-columns:34px repeat(${anni.length},1fr)">${testata}${righe}</div>
+  cont.innerHTML = `<div class="hm-grid" style="grid-template-columns:34px repeat(${anni.length},minmax(0,1fr))">${testata}${righe}</div>
     <div class="eprice-note" style="margin-top:10px;padding:0 4px">Netto mensile (€). Il colore indica il datore, l'intensità l'importo.</div>`;
 };
 
@@ -599,5 +599,5 @@ const _renderDatori = (cont, datoreAttuale) => {
       <div class="fr-bar"><div class="fr-fill" style="width:${w}%;background:${f.colore}"></div></div>
       <div class="fr-sub">${mese3(+m1)} '${y1.slice(2)} – ${mese3(+m2)} '${y2.slice(2)} · ${f.mensilita} mensilità · netto guadagnato ${fmtEUR(f.guadagnato)}${f.addebiti ? ` (di cui ${fmtEUR(f.addebiti)} di addebiti: auto, mensa)` : ''}</div>
     </div>`;
-  }).join('') + `<div class="eprice-note" style="margin-top:6px">La barra è il <b>netto guadagnato per mensilità</b>: un anno pieno vale <b>13 mensilità</b>, perché la tredicesima è dentro la busta di dicembre e resta lì. È il netto <i>prima</i> degli addebiti in busta (auto, mensa): quelli sono spese tue, non minor stipendio, così i datori si confrontano ad armi pari.</div>`;
+  }).join('') + `<div class="eprice-note u-mt-6">La barra è il <b>netto guadagnato per mensilità</b>: un anno pieno vale <b>13 mensilità</b>, perché la tredicesima è dentro la busta di dicembre e resta lì. È il netto <i>prima</i> degli addebiti in busta (auto, mensa): quelli sono spese tue, non minor stipendio, così i datori si confrontano ad armi pari.</div>`;
 };

@@ -70,14 +70,14 @@ export const renderRicorrenti = async (root) => {
   root.innerHTML = `
     <div class="rec-hero" style="display:flex;gap:0;padding:0;overflow:hidden">
       <div style="flex:1;padding:20px 16px;border-right:1px solid rgba(255,255,255,.08)">
-        <div class="lbl" style="color:var(--txt-2);font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;min-height:26px;display:flex;align-items:flex-end">Spese questo mese</div>
+        <div class="lbl" style="color:var(--txt-2);font-size:11px;text-transform:uppercase;letter-spacing:.04em;min-height:26px;display:flex;align-items:flex-end">Spese questo mese</div>
         <div class="num" style="font-size:24px;font-weight:850;margin-top:4px;color:var(--down)">${fmtEUR(totSpese)}</div>
-        <div class="sub" style="font-size:11.5px;color:var(--txt-2);margin-top:2px">${spese.length} ricorrenze</div>
+        <div class="sub u-fs-11_5 u-c-txtm2 u-mt-2">${spese.length} ricorrenze</div>
       </div>
       <div style="flex:1;padding:20px 16px">
-        <div class="lbl" style="color:var(--txt-2);font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;min-height:26px;display:flex;align-items:flex-end">Accantonato questo mese</div>
+        <div class="lbl" style="color:var(--txt-2);font-size:11px;text-transform:uppercase;letter-spacing:.04em;min-height:26px;display:flex;align-items:flex-end">Accantonato questo mese</div>
         <div class="num" style="font-size:24px;font-weight:850;margin-top:4px;color:var(--transfer)">${fmtEUR(totTrasf)}</div>
-        <div class="sub" style="font-size:11.5px;color:var(--txt-2);margin-top:2px">${trasf.length} trasferimenti</div>
+        <div class="sub u-fs-11_5 u-c-txtm2 u-mt-2">${trasf.length} trasferimenti</div>
       </div>
     </div>
 
@@ -86,8 +86,8 @@ export const renderRicorrenti = async (root) => {
     ${entrate.length ? `<div class="section-lbl"><span>Entrate ricorrenti</span></div>${entrate.map(rigaRic).join('')}` : ''}
     ${!ric.length ? '<div class="empty"><div class="big-ic">🔁</div>Nessuna ricorrenza.<br>Creane una col + qui sotto, o rendi ricorrente una spesa dall\u2019inserimento.</div>' : ''}
 
-    <div style="margin-top:20px" class="btn-row"><button class="btn btn-primary" id="nuova-ric">➕ Nuova ricorrenza</button></div>
-    <div style="margin-top:10px"><button class="btn btn-secondary" id="nuova-regola">⚙️ Nuova regola di accantonamento</button></div>
+    <div class="btn-row u-mt-20"><button class="btn btn-primary" id="nuova-ric">➕ Nuova ricorrenza</button></div>
+    <div class="u-mt-10"><button class="btn btn-secondary" id="nuova-regola">⚙️ Nuova regola di accantonamento</button></div>
   `;
 
   root.querySelectorAll('[data-ric]').forEach(el => el.addEventListener('click', () => _modificaRic(root, el.dataset.ric)));
@@ -106,8 +106,8 @@ const _modificaRic = (root, id) => {
   if (r.origineMutuo) {
     const isMutuo = r.origineMutuo === 'mutuo-principale';
     apriSheet(escapeHtml(r.nome), `
-      <p class="meta" style="margin-bottom:8px">🔗 Questa ricorrenza è <b>collegata al ${isMutuo ? 'Mutuo' : 'Finanziamento'}</b>: importo, date e classificazione seguono automaticamente la scheda del prestito.</p>
-      <p class="meta" style="margin-bottom:14px">Per modificarla (rata, conto, descrizione delle rate, categoria) apri la scheda: le modifiche si rifletteranno qui da sole.</p>
+      <p class="meta u-mb-8">🔗 Questa ricorrenza è <b>collegata al ${isMutuo ? 'Mutuo' : 'Finanziamento'}</b>: importo, date e classificazione seguono automaticamente la scheda del prestito.</p>
+      <p class="meta u-mb-14">Per modificarla (rata, conto, descrizione delle rate, categoria) apri la scheda: le modifiche si rifletteranno qui da sole.</p>
       <button class="btn btn-primary" id="lr-apri">Apri la scheda del ${isMutuo ? 'Mutuo' : 'Finanziamento'}</button>
     `, (body, chiudi) => {
       body.querySelector('#lr-apri').addEventListener('click', () => { chiudi(); navigate(isMutuo ? 'mutuo' : 'finanziamenti'); });
@@ -139,7 +139,7 @@ const _nuovaRicorrenza = (root) => {
     <label class="meta">Termina</label>
     <select id="nr-fine-tipo" class="sheet-input"><option value="mai">Mai</option><option value="data">A una data</option><option value="conteggio">Dopo N volte</option></select>
     <div id="nr-fine-extra"></div>
-    <button class="btn btn-primary" id="nr-ok" style="margin-top:8px">Crea ricorrenza</button>
+    <button class="btn btn-primary u-mt-8" id="nr-ok">Crea ricorrenza</button>
   `, (body, chiudi) => {
     const ft = body.querySelector('#nr-fine-tipo'), extra = body.querySelector('#nr-fine-extra');
     const rExtra = () => {
@@ -182,7 +182,7 @@ const _nuovaRegola = (root) => {
     <select id="g-da" class="sheet-input">${conti.map(c => `<option>${escapeHtml(c)}</option>`).join('')}</select>
     <label class="meta">A conto</label>
     <select id="g-a" class="sheet-input">${conti.map(c => `<option>${escapeHtml(c)}</option>`).join('')}</select>
-    <button class="btn btn-primary" id="g-ok" style="margin-top:8px">Crea regola</button>
+    <button class="btn btn-primary u-mt-8" id="g-ok">Crea regola</button>
   `, (body, chiudi) => {
     body.querySelector('#g-ok').addEventListener('click', async () => {
       const nome = body.querySelector('#g-nome').value.trim() || 'Regola';

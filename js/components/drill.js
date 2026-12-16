@@ -55,7 +55,7 @@ export const renderDrill = async (root, params) => {
     if (periodo === 'settimana' || rif <= 0) return `<div class="cell"><div class="lbl">${lbl}</div><div class="val sa num">—</div></div>`;
     const pct = Math.round((totRamo - rif) / rif * 100);
     const diff = totRamo - rif;
-    return `<div class="cell"><div class="lbl">${lbl}</div><div class="val num ${pct <= 0 ? 'en' : 'sp'}">${pct > 0 ? '+' : ''}${pct}%</div><div class="delta num" style="color:var(--txt-2)">${diff > 0 ? '+' : '−'}${fmtEUR(Math.abs(diff))}</div></div>`;
+    return `<div class="cell"><div class="lbl">${lbl}</div><div class="val num ${pct <= 0 ? 'en' : 'sp'}">${pct > 0 ? '+' : ''}${pct}%</div><div class="delta num u-c-txtm2">${diff > 0 ? '+' : '−'}${fmtEUR(Math.abs(diff))}</div></div>`;
   };
 
   // il nome del ramo vive DENTRO la card statistiche (header pulito col solo back)
@@ -100,7 +100,7 @@ export const renderDrill = async (root, params) => {
           <div class="m">${labelPeriodo}</div>
           <button class="arr" id="d-next">›</button>
         </div>` : `<div class="month-nav" style="margin:4px 0"><div class="m">${labelPeriodo}</div></div>`}
-      <div class="triple" style="flex-direction:column;padding:0;margin:6px 0 4px">
+      <div class="triple u-fd-column u-p-0 u-m-6-0-4">
         <div class="card-crumb card-crumb-center" id="d-crumb">
           ${cat ? '<span class="cc-up">‹</span>' : ''}
           <span class="cc-nome">${escapeHtml(cat || macro)}</span>
@@ -115,7 +115,7 @@ export const renderDrill = async (root, params) => {
     </div>
     <div class="section-lbl"><span>${cat ? 'Sottocategorie di ' + escapeHtml(cat) : 'Categorie di ' + escapeHtml(macro)}</span></div>
     ${righeHTML}
-    <div style="margin-top:20px">
+    <div class="u-mt-20">
       <button class="btn btn-secondary" data-href="${buildHash('movimenti', { macro, cat: cat || '', periodo, mese })}">Vedi tutti i movimenti di ${escapeHtml(cat || macro)}</button>
     </div>
   `;

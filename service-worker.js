@@ -3,7 +3,10 @@
 // l'app dopo un deploy, basta incrementare CACHE_VERSION: il vecchio cache viene
 // eliminato e i file ricaricati.
 
-const CACHE_VERSION = 'finanze-v3.60.0';
+const CACHE_VERSION = 'finanze-v3.61.0';
+
+// stessa URL di excelService.URL_XLSX (il service worker non importa moduli)
+const URL_XLSX = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
 
 const ASSETS = [
   './',
@@ -94,6 +97,11 @@ self.addEventListener('install', (e) => {
         // se un asset (es. icone) manca, non bloccare l'installazione
         console.warn('Alcuni asset non messi in cache:', err);
       }))
+      // SheetJS (Excel) si carica solo quando serve (3.61): la metto in cache subito,
+      // così export e import Excel funzionano anche offline. Senza rete: si riprova
+      // al primo uso, l'installazione non si blocca.
+      .then(() => caches.open(CACHE_VERSION + '-cdn'))
+      .then(cdn => cdn.add(URL_XLSX).catch(() => {}))
       .then(() => self.skipWaiting())
   );
 });

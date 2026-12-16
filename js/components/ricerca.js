@@ -111,7 +111,7 @@ export const renderRicerca = async (root, params = {}) => {
         <div><label class="meta">Importo min €</label><input type="text" inputmode="decimal" id="f-min" value="${_filtri.min}" class="sheet-input" placeholder="—"></div>
         <div><label class="meta">Importo max €</label><input type="text" inputmode="decimal" id="f-max" value="${_filtri.max}" class="sheet-input" placeholder="—"></div>
       </div>
-      <button class="btn btn-ghost" id="f-reset" style="margin-top:6px;font-size:13px">Azzera filtri</button>
+      <button class="btn btn-ghost u-mt-6 u-fs-13" id="f-reset">Azzera filtri</button>
     </div>
     <div id="ris"></div>
   `;

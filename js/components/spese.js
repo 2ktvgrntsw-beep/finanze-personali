@@ -10,6 +10,7 @@ import {
 } from '../services/movimentiService.js';
 import { calcolaDelta } from './shared.js';
 import { ritmoMese, ritmoAnno } from '../services/ritmoService.js';
+import { giorniDaUltimoBackupExcel, backupDaFare } from '../services/backupService.js';
 
 // stato locale della schermata (periodo selezionato)
 let _periodo = 'mese';                 // 'settimana' | 'mese' | 'anno'
@@ -98,7 +99,16 @@ export const renderSpese = async (root) => {
       <div class="chev" data-macro-drill="${escapeHtml(r.chiave)}">›</div>
     </div>`).join('') : '<div class="empty">Nessuna spesa in questo periodo</div>';
 
+  // promemoria backup (3.61): i dati vivono solo sul telefono e iOS può cancellarli
+  const giorniBk = await giorniDaUltimoBackupExcel();
+  const avvisoBackup = backupDaFare(giorniBk) ? `
+    <div class="avviso-backup" id="avviso-backup" role="button">
+      <span>${giorniBk === null ? 'Nessun backup esportato' : `Ultimo backup ${giorniBk} giorni fa`}</span>
+      <b>Fai il backup ›</b>
+    </div>` : '';
+
   root.innerHTML = `
+    ${avvisoBackup}
     ${_periodo !== 'settimana' ? `
       <div class="month-nav">
         <button class="arr" id="prev">‹</button>
@@ -108,15 +118,15 @@ export const renderSpese = async (root) => {
 
     <div class="hero-spese">
       ${ritmo ? `<button class="spark-toggle" id="spark-toggle" title="Ritmo ${_periodo === 'anno' ? "dell'anno" : 'del mese'}" aria-label="Mostra il ritmo ${_periodo === 'anno' ? "dell'anno" : 'del mese'}" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 18l5-6 4 4 6-8"/><path d="M3 21h18"/></svg></button>` : ''}
-      <div class="cell-spese-main" data-tot="spesa" style="cursor:pointer">
+      <div class="cell-spese-main u-cur-pointer" data-tot="spesa">
         <div class="cap">${_periodo === 'anno' ? 'Spese ' + anno : _periodo === 'mese' ? 'Spese di ' + nomeMese(parseInt(mese) - 1).toLowerCase() : 'Spese'}</div>
         <div class="big-spese num">${fmtEUR(tot.spese)}</div>
         ${deltaHTML}
       </div>
       <div class="metrics-row">
-        <div class="metric" data-tot="entrata" style="cursor:pointer"><div class="lbl">Entrate</div><div class="val en num">${fmtEUR(tot.entrate)}</div></div>
+        <div class="metric u-cur-pointer" data-tot="entrata"><div class="lbl">Entrate</div><div class="val en num">${fmtEUR(tot.entrate)}</div></div>
         <div class="metric"><div class="lbl">Saldo</div><div class="val sa num">${tot.saldo < 0 ? '−' : ''}${fmtEUR(Math.abs(tot.saldo))}</div></div>
-        <div class="metric" data-tot="trasferimento" style="cursor:pointer"><div class="lbl">Accant.</div><div class="val tr num">${fmtEUR(tot.investito || 0)}</div></div>
+        <div class="metric u-cur-pointer" data-tot="trasferimento"><div class="lbl">Accant.</div><div class="val tr num">${fmtEUR(tot.investito || 0)}</div></div>
       </div>
     </div>
 
@@ -152,6 +162,8 @@ export const renderSpese = async (root) => {
     renderSpese(root);
   };
   const prev = root.querySelector('#prev'), next = root.querySelector('#next');
+  const ab = root.querySelector('#avviso-backup');
+  if (ab) ab.addEventListener('click', () => navigate('impostazioni'));
   if (prev) prev.addEventListener('click', vaiPrec);
   if (next) next.addEventListener('click', vaiSucc);
 

@@ -26,8 +26,8 @@ export const agganciaSceltaTipologia = (body, attuale = '') => {
 // Investimenti, dettaglio): porta alla pagina Fondo pensione. Vuota per gli altri conti.
 export const rigaContributiFondoHTML = (conto, stile = 'padding-left:16px') => eContoFondo(conto) ? `
   <div class="conto-riga strumento-riga" data-fondo-buste="1" style="${stile}">
-    <div class="conto-nome" style="color:var(--txt-2)">Contributi dalle buste paga<div class="meta" style="font-size:11.5px;margin-top:2px">TFR, quota tua e del datore · dalla sezione Stipendi</div></div>
-    <div class="conto-saldo num" style="color:var(--txt-2)">${fmtEUR(contributiBusteFino())}</div>
+    <div class="conto-nome u-c-txtm2">Contributi dalle buste paga<div class="meta u-fs-11_5 u-mt-2">TFR, quota tua e del datore · dalla sezione Stipendi</div></div>
+    <div class="conto-saldo num u-c-txtm2">${fmtEUR(contributiBusteFino())}</div>
     <div class="conto-chev">›</div>
   </div>` : '';
 
@@ -115,7 +115,7 @@ export const apriSelettoreCategoria = (onSelect) => {
       ${grid(macros, 'macro', sel.macro)}
       ${sel.macro && cats.length ? `<div class="section-lbl">Categoria di "${escapeHtml(sel.macro)}"</div>${grid(cats, 'cat', sel.cat)}` : ''}
       ${sel.cat && subs.length ? `<div class="section-lbl">Sottocategoria (opzionale)</div>${grid(subs, 'sub', sel.sub)}` : ''}
-      <button class="btn btn-primary" id="conferma-cat" style="margin-top:18px">${sel.macro ? 'Conferma' : 'Scegli una macrocategoria'}</button>
+      <button class="btn btn-primary u-mt-18" id="conferma-cat">${sel.macro ? 'Conferma' : 'Scegli una macrocategoria'}</button>
     `;
 
     body.querySelectorAll('.cat-cell').forEach(cell => cell.addEventListener('click', () => {

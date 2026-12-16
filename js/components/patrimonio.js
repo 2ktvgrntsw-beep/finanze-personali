@@ -140,10 +140,10 @@ export const renderPatrimonio = async (root) => {
 
     <div class="section-lbl"><span>Sezioni</span></div>
     <div class="btn-row" style="flex-wrap:wrap;gap:10px">
-      <button class="btn btn-secondary" data-go="conti" style="flex:1 1 45%">Conti e strumenti</button>
-      <button class="btn btn-secondary" data-go="mutuo" style="flex:1 1 45%">Mutuo</button>
-      <button class="btn btn-secondary" data-go="finanziamenti" style="flex:1 1 45%">Finanziamenti</button>
-      <button class="btn btn-secondary" data-go="investimenti" style="flex:1 1 45%">Investimenti</button>
+      <button class="btn btn-secondary u-f-1-1-45pc" data-go="conti">Conti e strumenti</button>
+      <button class="btn btn-secondary u-f-1-1-45pc" data-go="mutuo">Mutuo</button>
+      <button class="btn btn-secondary u-f-1-1-45pc" data-go="finanziamenti">Finanziamenti</button>
+      <button class="btn btn-secondary u-f-1-1-45pc" data-go="investimenti">Investimenti</button>
     </div>
   `;
 
@@ -271,7 +271,7 @@ const _riordinaConti = (root) => {
   apriSheet('Riordina gruppi', '', (body, chiudi) => {
     const disegna = () => {
       body.innerHTML = `
-        <p class="meta" style="margin-bottom:12px">Usa le frecce per cambiare l'ordine dei gruppi in Patrimonio.</p>
+        <p class="meta u-mb-12">Usa le frecce per cambiare l'ordine dei gruppi in Patrimonio.</p>
         <div id="rio-lista">${ordine.map((tipo, i) => `
           <div class="rio-riga">
             <div class="ic">${ICONA_TIPO_ATT[tipo] || UI_SVG.conto}</div>
@@ -281,7 +281,7 @@ const _riordinaConti = (root) => {
               <button class="rio-giu" data-i="${i}" ${i === ordine.length - 1 ? 'disabled' : ''}>▼</button>
             </div>
           </div>`).join('')}</div>
-        <button class="btn btn-primary" id="rio-ok" style="margin-top:16px">Fatto</button>`;
+        <button class="btn btn-primary u-mt-16" id="rio-ok">Fatto</button>`;
 
       body.querySelectorAll('.rio-su').forEach(b => b.addEventListener('click', () => {
         const i = +b.dataset.i; if (i > 0) { [ordine[i - 1], ordine[i]] = [ordine[i], ordine[i - 1]]; disegna(); }
@@ -309,11 +309,11 @@ const _modificaConto = (root, contoId) => {
   const isAsset = c.tipo === 'asset';
   const attuale = saldoStimato(c);
   apriSheet(c.nome, `
-    <p class="meta" style="margin-bottom:14px">${isAsset ? 'Valore attuale del bene (aggiornalo a mano quando cambia).' : 'Scrivi quanto c\u2019è <b>oggi</b> sul conto. Da qui in avanti l\u2019app lo aggiorna da sola con i movimenti che assegni a questo conto.'}</p>
+    <p class="meta u-mb-14">${isAsset ? 'Valore attuale del bene (aggiornalo a mano quando cambia).' : 'Scrivi quanto c\u2019è <b>oggi</b> sul conto. Da qui in avanti l\u2019app lo aggiorna da sola con i movimenti che assegni a questo conto.'}</p>
     <label class="meta" for="c-saldo">${isAsset ? 'Valore' : 'Valore di oggi'} (€)</label>
     <input type="text" inputmode="decimal" id="c-saldo" value="${_fmtIn(isAsset ? (c.saldo_iniziale || 0) : attuale)}" autocomplete="off" style="width:100%;padding:14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);color:var(--txt);font-size:18px;font-weight:700;margin:8px 0 4px">
-    ${isAsset ? `<label class="meta">Posseduto dal</label><input type="date" id="c-possesso" value="${c.possessoData || c.data_saldo || ''}" class="sheet-input"><p class="meta" style="font-size:11px;margin-bottom:8px">Da questa data il bene compare nel grafico dell'andamento patrimonio.</p>` : ''}
-    <button class="btn btn-primary" id="c-ok" style="margin-top:16px">Salva</button>
+    ${isAsset ? `<label class="meta">Posseduto dal</label><input type="date" id="c-possesso" value="${c.possessoData || c.data_saldo || ''}" class="sheet-input"><p class="meta u-fs-11 u-mb-8">Da questa data il bene compare nel grafico dell'andamento patrimonio.</p>` : ''}
+    <button class="btn btn-primary u-mt-16" id="c-ok">Salva</button>
   `, (body, chiudi) => {
     const inp = body.querySelector('#c-saldo');
     body.querySelector('#c-ok').addEventListener('click', async () => {
@@ -339,7 +339,7 @@ const _impostaObiettivo = (root, annoScelto = null) => {
   const esistente = state.obiettivi.find(o => o.anno === anno);
   const valoreCorrente = esistente ? String(esistente.target).replace('.', ',') : '';
   apriSheet(`Obiettivo liquido ${anno}`, `
-    <p class="meta" style="margin-bottom:10px;line-height:1.5">Quanto vuoi avere in liquidità, risparmio e investimenti entro fine ${anno}? (esclusi i beni come la casa)</p>
+    <p class="meta u-mb-10 u-lh-1_5">Quanto vuoi avere in liquidità, risparmio e investimenti entro fine ${anno}? (esclusi i beni come la casa)</p>
     <label class="meta">Obiettivo (€)</label>
     <input type="text" inputmode="decimal" id="ob-val" value="${valoreCorrente}" placeholder="Es. 50000" class="sheet-input">
     <div class="btn-row">
@@ -388,7 +388,7 @@ function _storicoObiettiviHTML(annoCorrente) {
   return `
     <div class="section-lbl"><span>Storico obiettivi</span><span class="act" id="ob-passato">+ anno passato</span></div>
     <div class="card" style="padding:${passati.length ? '4px 14px' : '14px'}">
-      ${passati.length ? righe : '<div class="empty" style="padding:6px 0">Nessun obiettivo archiviato. Aggiungi quelli degli anni passati per costruire lo storico.</div>'}
+      ${passati.length ? righe : '<div class="empty u-p-6-0">Nessun obiettivo archiviato. Aggiungi quelli degli anni passati per costruire lo storico.</div>'}
     </div>`;
 }
 
@@ -414,7 +414,7 @@ function _obiettivoLiquidoHTML(liquidoAttuale, anno) {
     </div>
     <div class="obiettivo-cifre">
       <div><span class="lbl2">Attuale</span><b class="num">${fmtEUR(liquidoAttuale)}</b></div>
-      <div style="text-align:right"><span class="lbl2">Obiettivo</span><b class="num">${fmtEUR(_obiettivoLiquido)}</b></div>
+      <div class="u-ta-right"><span class="lbl2">Obiettivo</span><b class="num">${fmtEUR(_obiettivoLiquido)}</b></div>
     </div>
     <div class="obiettivo-barra"><div class="obiettivo-fill ${raggiunto ? 'done' : ''}" style="width:${pct.toFixed(1)}%"></div></div>
     <div class="obiettivo-foot">
@@ -429,7 +429,7 @@ function _contiCollassabiliHTML() {
   const perTipo = contiPerTipoLocale();
   const ordine = _ordineGruppi;
   const LABEL = { liquidita: 'Liquidità', risparmio: 'Risparmio', investimenti: 'Investimenti', asset: 'Beni / Asset' };
-  let html = '<div class="section-lbl"><span>I tuoi conti</span><span style="color:var(--accent);font-size:11px;cursor:pointer" id="riordina-conti">Riordina</span></div>';
+  let html = '<div class="section-lbl"><span>I tuoi conti</span><span class="u-c-accent u-fs-11 u-cur-pointer" id="riordina-conti">Riordina</span></div>';
   for (const tipo of ordine) {
     let conti = perTipo[tipo] || [];
     if (!conti.length) continue;

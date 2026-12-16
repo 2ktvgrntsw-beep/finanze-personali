@@ -62,7 +62,7 @@ export const apriVersa = (preId, onFatto) => {
     <input type="text" inputmode="decimal" id="op-imp" placeholder="100" class="sheet-input">
     <label class="meta">Data</label>
     <input type="date" id="op-data" value="${todayISO()}" class="sheet-input">
-    <p class="meta" style="margin:4px 0 12px">Esce dal conto ed entra nel versato dello strumento. Non è una spesa.</p>
+    <p class="meta u-m-4-0-12">Esce dal conto ed entra nel versato dello strumento. Non è una spesa.</p>
     <button class="btn btn-primary" id="op-ok">Versa</button>
   `, (body, chiudi) => {
     const selS = body.querySelector('#op-s'), selC = body.querySelector('#op-c');
@@ -102,7 +102,7 @@ export const apriSposta = (preId, onFatto) => {
     <input type="text" inputmode="decimal" id="op-arr" class="sheet-input">
     <label class="meta">Data</label>
     <input type="date" id="op-data" value="${todayISO()}" class="sheet-input">
-    <p class="meta" style="margin:4px 0 12px">Non è spesa né entrata. Se su B arriva più del versato tolto, la differenza va nel risultato realizzato e diventa versato di B.</p>
+    <p class="meta u-m-4-0-12">Non è spesa né entrata. Se su B arriva più del versato tolto, la differenza va nel risultato realizzato e diventa versato di B.</p>
     <button class="btn btn-primary" id="op-ok">Sposta</button>
   `, (body, chiudi) => {
     const selA = body.querySelector('#op-a'), selB = body.querySelector('#op-b');
@@ -147,7 +147,7 @@ export const apriDisinvesti = (preId, onFatto) => {
     <select id="op-c" class="sheet-input">${liquidi.map(c => `<option value="${escapeHtml(c.nome)}">${escapeHtml(c.nome)}</option>`).join('')}</select>
     <label class="meta">Data</label>
     <input type="date" id="op-data" value="${todayISO()}" class="sheet-input">
-    <p class="meta" style="margin:4px 0 12px">Il versato scende, il conto sale di quanto incassi. La differenza va nel risultato realizzato. Non è un'entrata.</p>
+    <p class="meta u-m-4-0-12">Il versato scende, il conto sale di quanto incassi. La differenza va nel risultato realizzato. Non è un'entrata.</p>
     <button class="btn btn-primary" id="op-ok">Disinvesti</button>
   `, (body, chiudi) => {
     const selS = body.querySelector('#op-s'), tolto = body.querySelector('#op-tolto');
