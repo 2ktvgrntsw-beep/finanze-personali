@@ -34,8 +34,6 @@ export const renderCategorie = async (root) => {
   const macros = listaMacro();
 
   root.innerHTML = `
-    <p class="meta u-m-12-4">Tocca per aprire l'albero, la matita per rinominare o eliminare. Le rinomine aggiornano anche i movimenti passati.</p>
-    <p class="meta" style="margin:0 4px 12px">Tocca <b>Bisogno</b>/<b>Desiderio</b> per cambiarlo. Le sottocategorie seguono la categoria; toccane una per farne un'eccezione.</p>
     ${macros.map(macro => {
       const cats = categorieDi(macro);
       const aperta = _aperte.has(macro);

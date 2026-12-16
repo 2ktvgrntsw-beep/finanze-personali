@@ -26,7 +26,6 @@ export const renderTag = async (root) => {
   const visibili = q ? tutti.filter(t => t.nome.toLowerCase().includes(q)) : tutti;
 
   root.innerHTML = `
-    <p class="meta u-m-12-4">Tocca un tag per rinominarlo o eliminarlo. Le modifiche valgono per tutti i movimenti che lo hanno e per le ricorrenze, così anche i movimenti futuri. Rinominandolo come un tag che esiste già, i due si uniscono.</p>
     ${tutti.length > 6 ? `<div class="searchbar" style="margin:0 0 12px"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="tag-q" placeholder="Cerca un tag" autocomplete="off" value="${escapeHtml(_filtro)}" aria-label="Cerca un tag"></div>` : ''}
     ${visibili.length ? `<div class="card u-p-0">${visibili.map((t, i) => `
       ${i ? '<div class="divider"></div>' : ''}
@@ -34,7 +33,7 @@ export const renderTag = async (root) => {
         <div class="icon u-bg-surfacem2">${UI_SVG.hashtag}</div>
         <div class="body">
           <div class="row1"><span class="name">${escapeHtml(t.nome)}</span></div>
-          <div class="meta u-fs-12">${_uso(t)}${eTagUnaTantum(t.nome) ? ' · usato da Bilancio e grafici' : ''}</div>
+          <div class="meta u-fs-12">${_uso(t)}</div>
         </div>
         <div class="chev">${UI_SVG.matita}</div>
       </div>`).join('')}</div>`

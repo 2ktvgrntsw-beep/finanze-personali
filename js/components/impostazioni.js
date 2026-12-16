@@ -32,7 +32,6 @@ export const renderImpostazioni = async (root) => {
   root.innerHTML = `
     <div class="section-lbl"><span>Backup e ripristino</span></div>
     <div class="card">
-      <p class="meta u-mb-8">I tuoi dati vivono solo su questo dispositivo. L'app fa un <b>backup automatico interno</b> a ogni avvio, ma per essere davvero al sicuro esporta ogni tanto un file: è l'unico che sopravvive se iOS libera spazio.</p>
       <p class="meta u-mb-14">${promemoriaBackup}</p>
       <button class="btn btn-primary u-mb-10" id="export-json">Backup completo (JSON) — consigliato</button>
       <button class="btn btn-secondary u-mb-10" id="export">Esporta Excel (per consultazione)</button>
@@ -42,25 +41,24 @@ export const renderImpostazioni = async (root) => {
 
     <div class="section-lbl"><span>Tag</span></div>
     <div class="card">
-      <p class="meta u-mb-14">Rinomina, unisci o elimina i tag: la modifica arriva su tutti i movimenti che li hanno. Oppure applica un tag in blocco a più movimenti passati (es. tutte le spese di un viaggio).</p>
       <button class="btn btn-primary u-mb-10" id="gestisci-tag">Gestisci tag${nTag ? ` (${nTag})` : ''}</button>
       <button class="btn btn-secondary" id="bulk-tag">Applica tag in blocco</button>
     </div>
 
     <div class="section-lbl"><span>Sezioni</span></div>
     <div class="card u-p-0">
-      <div class="patrow u-cur-pointer" id="go-energia"><div class="icon u-bg-surfacem2">${UI_SVG.fulmine}</div><div class="body"><div class="row1"><span class="name">Energia</span><span class="meta num">${state.bollette.length}</span></div></div><div class="chev">›</div></div>
+      <div class="patrow u-cur-pointer" id="go-energia"><div class="icon">${UI_SVG.fulmine}</div><div class="body"><div class="row1"><span class="name">Energia</span><span class="meta num">${state.bollette.length}</span></div></div><div class="chev">›</div></div>
       <div class="divider"></div>
-      <div class="patrow u-cur-pointer" id="go-stipendi"><div class="icon u-bg-surfacem2">${UI_SVG.busta}</div><div class="body"><div class="row1"><span class="name">Stipendi</span><span class="meta num">${state.stipendi.length}</span></div></div><div class="chev">›</div></div>
+      <div class="patrow u-cur-pointer" id="go-stipendi"><div class="icon">${UI_SVG.busta}</div><div class="body"><div class="row1"><span class="name">Stipendi</span><span class="meta num">${state.stipendi.length}</span></div></div><div class="chev">›</div></div>
       <div class="divider"></div>
-      <div class="patrow u-cur-pointer" id="go-fisco"><div class="icon u-bg-surfacem2">${UI_SVG.busta}</div><div class="body"><div class="row1"><span class="name">Fisco</span><span class="meta num">${DICHIARAZIONI.length}</span></div></div><div class="chev">›</div></div>
+      <div class="patrow u-cur-pointer" id="go-fisco"><div class="icon">${UI_SVG.busta}</div><div class="body"><div class="row1"><span class="name">Fisco</span><span class="meta num">${DICHIARAZIONI.length}</span></div></div><div class="chev">›</div></div>
     </div>
 
     <div class="section-lbl"><span>Gestione</span></div>
     <div class="card u-p-0">
       <div class="patrow u-cur-pointer" id="go-conti"><div class="icon">${UI_SVG.conto}</div><div class="body"><div class="row1"><span class="name">Conti e strumenti</span><span class="meta num">${nConti}</span></div></div><div class="chev">›</div></div>
       <div class="divider"></div>
-      <div class="patrow u-cur-pointer" id="go-cat"><div class="icon u-bg-surfacem2">${UI_SVG.tag}</div><div class="body"><div class="row1"><span class="name">Categorie</span><span class="meta num">${state.categorie.length}</span></div></div><div class="chev">›</div></div>
+      <div class="patrow u-cur-pointer" id="go-cat"><div class="icon">${UI_SVG.tag}</div><div class="body"><div class="row1"><span class="name">Categorie</span><span class="meta num">${state.categorie.length}</span></div></div><div class="chev">›</div></div>
     </div>
 
     <div class="section-lbl"><span>Informazioni</span></div>
@@ -71,7 +69,7 @@ export const renderImpostazioni = async (root) => {
     </div>
 
     <div class="u-mt-20"><button class="btn btn-danger" id="reset">Azzera tutti i dati</button></div>
-    <p class="meta" style="text-align:center;margin-top:16px;opacity:.6">Finanze Personali · offline · nessun dato lascia il dispositivo</p>
+    <p class="meta" style="text-align:center;margin-top:16px;opacity:.6">Finanze Personali · dati solo su questo dispositivo</p>
   `;
 
   // export JSON (formato di recovery primario: nativo, senza librerie)

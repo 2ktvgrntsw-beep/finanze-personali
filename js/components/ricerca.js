@@ -139,7 +139,7 @@ export const renderRicerca = async (root, params = {}) => {
     const { risultati, totali, count } = cercaMovimenti(_q, filtriNumerici());
     _ultimiRisultati = risultati;
     const attivi = Object.values(_filtri).some(v => v !== '');
-    if (!_q.trim() && !attivi) { box.innerHTML = '<div class="empty">Scrivi qualcosa o apri i Filtri per cercare tra tutti i tuoi movimenti</div>'; return; }
+    if (!_q.trim() && !attivi) { box.innerHTML = '<div class="empty">Cerca tra tutti i movimenti</div>'; return; }
     if (!count) { box.innerHTML = `<div class="empty"><div class="big-ic">${UI_SVG.lente}</div>Nessun risultato</div>`; return; }
 
     // totali SEPARATI per tipo: la somma è sempre leggibile anche con risultati misti

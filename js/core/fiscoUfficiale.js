@@ -43,7 +43,7 @@ export const FISCO_UFFICIALE = [
   { anno: 2023, datore: 'Bonfiglioli', fonte: 'busta', imponibile: 46457.62, irpefLorda: 13160.17, detrazioni: 307.51,  irpefTrattenuta: 12852.66, addReg: 825.09,  addCom: 238.20 },
   { anno: 2024, datore: 'Bonfiglioli', fonte: 'busta', imponibile: 18891.11, irpefLorda: 4344.96,  detrazioni: 1052.38, irpefTrattenuta: 3292.58,  addReg: 274.60,  addCom: 82.02 },
   { anno: 2024, datore: 'Schneider',   fonte: 'busta', imponibile: 30658.53, irpefLorda: 10730.49, detrazioni: 1104.65, irpefTrattenuta: 9625.84,  addReg: 504.37,  addCom: 188.74 },
-  { anno: 2025, datore: 'Schneider',   fonte: 'busta', imponibile: 52771.31, irpefLorda: 18469.96, detrazioni: 0,       irpefTrattenuta: 18469.96, addReg: 1187.28, addCom: 305.15, daVerificare: 'irpefLorda uguale alle ritenute: il 730 dice 15.332' },
+  { anno: 2025, datore: 'Schneider',   fonte: 'busta', imponibile: 52771.31, irpefLorda: 18469.96, detrazioni: 0,       irpefTrattenuta: 18469.96, addReg: 1187.28, addCom: 305.15, daVerificare: 'IRPEF lorda da verificare (730: 15.332 €)' },
 ];
 
 // Gli scaglioni stanno in dichiarazioni.js insieme al 730: una tabella sola, per anno.

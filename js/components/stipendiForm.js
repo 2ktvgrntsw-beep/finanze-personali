@@ -68,9 +68,7 @@ const _render = (root) => {
       <button class="btn btn-secondary" id="pick-pdf">Carica il PDF della busta</button>
       <input type="file" id="pdf-file" accept="application/pdf" hidden>
       <div class="eprice-note u-mt-8" id="pdf-esito">
-        Formato Zucchetti (Schneider, Bonfiglioli). Leggo netto, trattenute, contributi,
-        imponibili, IRPEF, addizionali, TFR e Cometa. Le buste vecchie scansionate non sono
-        leggibili: in quel caso compila a mano.
+        Solo PDF Zucchetti digitali; le scansioni vanno compilate a mano.
       </div>
     </div>
 

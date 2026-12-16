@@ -106,8 +106,8 @@ export const renderEnergia = async (root) => {
     <div class="card">
       <div id="eprice-chart"></div>
       <div class="eprice-note">${_tipoPrezzo === 'materia'
-        ? 'Prezzo <b>materia energia</b> (€/kWh): la voce su cui incidi cambiando fornitore. Il resto (trasporto, oneri, imposte) è fisso.'
-        : 'Prezzo <b>totale</b> (€/kWh): tutto compreso, comprese le voci fisse di sistema.'}</div>
+        ? 'Materia energia (€/kWh): la parte che dipende dal fornitore.'
+        : 'Prezzo totale (€/kWh), tutto compreso.'}</div>
     </div>
 
     <!-- SCOMPOSIZIONE COSTI anno per anno -->
@@ -198,7 +198,6 @@ export const renderEnergiaAnno = async (root) => {
     <div class="card">
       ${_legendaHTML(FASCE)}
       <div class="estack" id="er-fasce"></div>
-      <div class="eprice-note u-mt-8">Le bollette a cavallo di due mesi sono ripartite in proporzione ai giorni.</div>
     </div>
 
     <div class="section-lbl"><span>Voci di costo · mese per mese</span></div>
@@ -268,7 +267,7 @@ export const _barreImpilate = (cont, dati, segmenti, fmtTip, fmtTot) => {
       </div>
       <div class="eslbl">${escapeHtml(d.label)}</div>
     </div>`;
-  }).join('') + `</div><div class="ebar-detail"><span class="hint">Tocca una barra per il dettaglio</span></div>`;
+  }).join('') + `</div><div class="ebar-detail"></div>`;
 
   const area = cont.querySelector('.ebars-area');
   const detail = cont.querySelector('.ebar-detail');
@@ -278,7 +277,7 @@ export const _barreImpilate = (cont, dati, segmenti, fmtTip, fmtTot) => {
       aperto = -1;
       area.classList.remove('has-sel');
       area.querySelectorAll('.escol').forEach(c => c.classList.remove('sel'));
-      detail.innerHTML = '<span class="hint">Tocca una barra per il dettaglio</span>';
+      detail.innerHTML = '';
       return;
     }
     aperto = i;
@@ -348,7 +347,7 @@ const _renderHeatmap = (cont) => {
     }).join('');
   }).join('');
   cont.innerHTML = `<div class="hm-grid" style="grid-template-columns:34px repeat(${anni.length},minmax(0,1fr))">${testata}${righe}</div>
-    <div class="eprice-note" style="margin-top:10px;padding:0 4px">kWh mensili reali, letti dallo storico che le bollette stesse riportano. I mesi senza dato restano vuoti.</div>`;
+`;
 };
 
 // Confronto fornitori: €/kWh medio tutto compreso, dal più economico.
@@ -368,5 +367,5 @@ const _renderFornitori = (cont, fornAttuale) => {
       <div class="fr-bar"><div class="fr-fill" style="width:${w}%;background:${migliore ? 'linear-gradient(90deg,#22E39A,#5FC3FF)' : 'linear-gradient(90deg,#1C7BE0,#2E9BFF)'}"></div></div>
       <div class="fr-sub">'${f.dal.slice(2, 4)}–'${f.al.slice(2, 4)} · ${f.n} bollette · ${f.kwh.toLocaleString('it-IT')} kWh · ${fmtEUR(f.spesa)}</div>
     </div>`;
-  }).join('') + `<div class="eprice-note u-mt-6">Prezzo medio tutto compreso (bolletta ÷ kWh) sull'intero periodo con quel fornitore. Attenzione: epoche diverse hanno prezzi di mercato diversi.</div>`;
+  }).join('') + `<div class="eprice-note u-mt-6">Prezzo medio tutto compreso (bolletta ÷ kWh).</div>`;
 };

@@ -92,13 +92,11 @@ export const renderDeduzione = async (root, params = {}) => {
           <span class="fr-val num" style="font-size:19px;font-weight:750;color:var(--up)">${fmtEUR(pf.residuo)}</span>
         </div>
         <div class="fr-sub u-mt-8">
-          Nei primi cinque anni di adesione a Cometa (${pf.primiCinqueAnni[0]}-${pf.primiCinqueAnni[4]}) hai dedotto
-          <b>${fmtEUR(pf.dedottoNeiPrimiCinque)}</b> sui ${fmtEUR(5164.57 * 5)} possibili. La differenza non è persa:
-          si recupera dal sesto al venticinquesimo anno di adesione, cioè fino al <b>${pf.scadenza}</b>, al massimo
-          ${fmtEUR(pf.incrementoAnnuo)} l'anno.
+          Dedotti ${fmtEUR(pf.dedottoNeiPrimiCinque)} su ${fmtEUR(5164.57 * 5)} nei primi 5 anni
+          (${pf.primiCinqueAnni[0]}-${pf.primiCinqueAnni[4]}) · recuperabile fino al <b>${pf.scadenza}</b>, max ${fmtEUR(pf.incrementoAnnuo)} l'anno
         </div>
         <div class="fr-sub u-mt-6 u-c-warn">
-          Finora non è mai stato chiesto: dal ${pf.primiCinqueAnni[4] + 1} in poi il rigo E28 del 730 è vuoto${pf.usatoNellaFinestra ? ` (usati ${fmtEUR(pf.usatoNellaFinestra)})` : ''}.
+          Mai chiesto: rigo E28 vuoto dal ${pf.primiCinqueAnni[4] + 1}${pf.usatoNellaFinestra ? ` (usati ${fmtEUR(pf.usatoNellaFinestra)})` : ''}
         </div>
       </div>
 
@@ -114,12 +112,7 @@ export const renderDeduzione = async (root, params = {}) => {
         `).join('')}
       </div>
 
-      <div class="card">
-        <div class="meta">Nel conto entrano i <b>contributi</b> versati a Cometa: la tua quota trattenuta in busta
-        e quella del datore. Il <b>TFR conferito no</b> — non è deducibile e non consuma il tetto, anche se è la
-        parte più grossa di quello che finisce nel fondo. È per questo che il totale versato è molto più alto
-        di quanto vedi dedotto qui.</div>
-      </div>`;
+      <p class="meta u-m-10-4">Il TFR conferito non è deducibile.</p>`;
   };
 
   dis();

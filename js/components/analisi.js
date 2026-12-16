@@ -77,7 +77,6 @@ const _renderCategoriaTempo = (body, root) => {
   // se non ho ancora scelto una macro, mostro la griglia di scelta
   if (!_cMacro) {
     body.innerHTML = `
-      <p class="meta" style="margin:14px 4px">Scegli una categoria e guarda come è cambiata negli anni.</p>
       <div class="cat-grid u-mt-6">
         ${macros.map(m => `<div class="cat-cell" data-macro="${escapeHtml(m)}"><div class="ci">${iconaMacro(m)}</div><span>${escapeHtml(m)}</span></div>`).join('')}
       </div>
@@ -213,7 +212,6 @@ const _renderCategoriaTempo = (body, root) => {
       <div class="cell"><div class="lbl">Totale ${anni.length} anni</div><div class="val sa num">${fmtEUR0(totale)}</div></div>
       </div>
     </div>
-    ${anniCompleti.length && anni.includes(annoOggi) ? `<div class="meta" style="text-align:center;margin:-2px 0 6px">media su ${anniCompleti.length} anni completi · il ${annoOggi} e' ancora in corso${parziale ? `, quindi il confronto e' gennaio-${nomeMese(meseOggi - 1).slice(0, 3).toLowerCase()} contro lo stesso periodo` : ''}</div>` : ''}
 
     <div class="yearchart">
       <div class="yc-bars">${anni.map(a => `
@@ -225,7 +223,7 @@ const _renderCategoriaTempo = (body, root) => {
     </div>
 
     ${sottoVoci.length && livello !== 'movimenti' ? `
-      <div class="section-lbl"><span>${livello === 'cat' ? 'Dettaglio' : 'Sottocategorie'} ${_cAnno} (tocca per approfondire)</span></div>
+      <div class="section-lbl"><span>${livello === 'cat' ? 'Dettaglio' : 'Sottocategorie'} ${_cAnno}</span></div>
       ${sottoVoci.map(s => `
         <div class="catrow">
           <div class="icon" data-drill="${escapeHtml(s.nome)}">${iconaMacro(_cMacro)}</div>
@@ -410,7 +408,7 @@ const _renderTag = (body, root) => {
       <div class="tag-sel-row">
         ${sel.map(t => `<div class="chip on" data-tsel="${escapeHtml(t)}">#${escapeHtml(t)} ✕</div>`).join('')}
         <span class="meta" id="tag-reset" style="color:var(--down);cursor:pointer;margin-left:auto;white-space:nowrap">azzera</span>
-      </div>` : '<p class="meta u-m-10-4">Cerca e tocca un tag per iniziare. Puoi aggiungerne altri: vedrai solo i movimenti che li hanno <b>tutti</b>.</p>'}
+      </div>` : '<p class="meta u-m-10-4">Scegli uno o più tag.</p>'}
     ${dettaglio}
   `;
 

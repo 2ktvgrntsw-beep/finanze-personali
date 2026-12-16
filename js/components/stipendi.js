@@ -219,10 +219,10 @@ export const renderStipendiFondo = async (root) => {
 
     <div class="section-lbl"><span>Da dove arriva</span></div>
     <div class="card">
-      ${[['TFR devoluto', t.tfr, SEG_FONDO[0].colore, 'Il tuo TFR versato al fondo invece che in azienda'],
-    ['Cometa — quota tua', t.dip, SEG_FONDO[1].colore, 'Trattenuta dalla busta (4% dell\'imponibile)'],
-    ['Cometa — quota datore', t.az, SEG_FONDO[2].colore, 'Versata dall\'azienda, non esce dalla tua busta'],
-    ...(t.vol ? [['Versamenti volontari', t.vol, SEG_FONDO[3].colore, `I tuoi trasferimenti verso il conto ${escapeHtml(fondo ? fondo.nome : '')}`]] : [])]
+      ${[['TFR devoluto', t.tfr, SEG_FONDO[0].colore, 'TFR conferito al fondo'],
+    ['Cometa — quota tua', t.dip, SEG_FONDO[1].colore, 'Trattenuta in busta'],
+    ['Cometa — quota datore', t.az, SEG_FONDO[2].colore, 'Versata dall\'azienda'],
+    ...(t.vol ? [['Versamenti volontari', t.vol, SEG_FONDO[3].colore, 'Tuoi versamenti']] : [])]
     .map(([nome, val, col, nota]) => `
         <div class="fr-row">
           <div class="fr-head">
@@ -232,7 +232,7 @@ export const renderStipendiFondo = async (root) => {
           <div class="fr-bar"><div class="fr-fill" style="width:${quota(val)}%;background:${col}"></div></div>
           <div class="fr-sub">${quota(val)}% del totale · ${nota}</div>
         </div>`).join('')}
-      ${fondo ? '' : `<div class="fr-sub u-mt-10">Fai un versamento volontario? Apri <b>Altro → Conti e strumenti</b>, tocca il conto del fondo e attiva <b>«È il mio fondo pensione»</b>: i trasferimenti verso quel conto si sommano qui e alla deduzione, e il fondo entra nel patrimonio.</div>`}
+      ${fondo ? '' : `<div class="fr-sub u-mt-10">Versamenti volontari: segna il conto come fondo pensione in Conti.</div>`}
     </div>
 
     <div class="section-lbl"><span>Chi ha versato</span></div>
@@ -306,14 +306,13 @@ export const renderStipendiFondo = async (root) => {
         <span>con recupero ${fmtEUR(r.tettoConRecupero)}</span>
       </div>
       <div class="fr-sub u-mt-8">${r.dichiarato
-    ? `Il <b>${r.quota}%</b> del tetto ordinario: restano ${fmtEUR(r.nonUsato)} di contributi che potevi ancora dedurre nel ${r.anno}.
-        La parte tratteggiata è il recupero da prima occupazione, fino a ${fmtEUR(r.tettoConRecupero)}. Tocca per il dettaglio.`
+    ? `<b>${r.quota}%</b> del tetto · ${fmtEUR(r.nonUsato)} non dedotti`
     : `Da buste paga (${r.nBuste})${r.volontari ? ` + versamenti volontari ${fmtEUR(r.volontari)}` : ''} · ${r.quota}% del tetto${
       Number(r.anno) === new Date().getFullYear() && r.nonUsato > 0
         ? `<br>${r.mesiMancanti
-          ? `Con le buste registrate finora restano ${fmtEUR(r.nonUsato)} di tetto; contando anche ${r.mesiMancanti === 1 ? 'la busta che manca' : `le ${r.mesiMancanti} buste che mancano`}, circa <b>${fmtEUR(r.nonUsatoStimato)}</b>.`
-          : `Restano <b>${fmtEUR(r.nonUsato)}</b> di tetto.`} Fino a questa cifra un versamento volontario fatto entro il 31 dicembre è deducibile.` : ''}`}${
-    r.volontari ? `<br>I versamenti volontari il datore non li conosce: ${r.dichiarato ? 'sono nel dedotto se li hai indicati nel 730.' : 'vanno indicati nel 730 fra gli oneri deducibili (previdenza complementare).'}` : ''}</div>`;
+          ? `Margine deducibile entro il 31/12: circa <b>${fmtEUR(r.nonUsatoStimato)}</b>.`
+          : `Margine deducibile entro il 31/12: <b>${fmtEUR(r.nonUsato)}</b>.`}` : ''}`}${
+    r.volontari ? (r.dichiarato ? '' : '<br>Volontari da indicare nel 730.') : ''}</div>`;
   };
   disDed();
   root.querySelector('#ded-prev').addEventListener('click', () => {
@@ -483,7 +482,7 @@ export const renderStipendioDettaglio = async (root, params) => {
           : '<div class="empty u-p-8-0">Dettaglio non disponibile per questa busta</div>';
       })()}
     </div>
-    ${b.fonte === 'trascritto' ? `<div class="eprice-note" style="margin-top:-4px">Busta trascritta da archivio: il PDF originale è una scansione, non rileggibile voce per voce.</div>` : ''}
+    ${b.fonte === 'trascritto' ? `<div class="eprice-note" style="margin-top:-4px">Trascritta da una scansione.</div>` : ''}
 
     ${(b.imponibile_inps || b.imponibile_irpef || b.irpef_lorda) ? `
     <div class="section-lbl"><span>Imponibili e imposta</span></div>
@@ -578,8 +577,7 @@ const _renderHeatmap = (cont) => {
       return `<div class="hm-cell num" style="background:rgba(${r},${g},${bl},${alpha});color:${t > 0.5 ? '#fff' : 'var(--txt-2)'};font-size:9px">${euro}</div>`;
     }).join('');
   }).join('');
-  cont.innerHTML = `<div class="hm-grid" style="grid-template-columns:34px repeat(${anni.length},minmax(0,1fr))">${testata}${righe}</div>
-    <div class="eprice-note" style="margin-top:10px;padding:0 4px">Netto mensile (€). Il colore indica il datore, l'intensità l'importo.</div>`;
+  cont.innerHTML = `<div class="hm-grid" style="grid-template-columns:34px repeat(${anni.length},minmax(0,1fr))">${testata}${righe}</div>`;
 };
 
 // Confronto datori: netto medio mensile, dal primo all'ultimo mese, colore aziendale.
@@ -599,5 +597,5 @@ const _renderDatori = (cont, datoreAttuale) => {
       <div class="fr-bar"><div class="fr-fill" style="width:${w}%;background:${f.colore}"></div></div>
       <div class="fr-sub">${mese3(+m1)} '${y1.slice(2)} – ${mese3(+m2)} '${y2.slice(2)} · ${f.mensilita} mensilità · netto guadagnato ${fmtEUR(f.guadagnato)}${f.addebiti ? ` (di cui ${fmtEUR(f.addebiti)} di addebiti: auto, mensa)` : ''}</div>
     </div>`;
-  }).join('') + `<div class="eprice-note u-mt-6">La barra è il <b>netto guadagnato per mensilità</b>: un anno pieno vale <b>13 mensilità</b>, perché la tredicesima è dentro la busta di dicembre e resta lì. È il netto <i>prima</i> degli addebiti in busta (auto, mensa): quelli sono spese tue, non minor stipendio, così i datori si confrontano ad armi pari.</div>`;
+  }).join('') + `<div class="eprice-note u-mt-6">Netto per mensilità (13 l'anno), prima degli addebiti in busta.</div>`;
 };

@@ -1234,6 +1234,16 @@ console.log('\nnessun file orfano');
   // gli stili scritti dentro le schermate non devono tornare a crescere
   const inline = [...sorgenti.matchAll(/style="(?![^"]*\$\{)[^"]*"/g)].length;
   ok('stili inline statici sotto controllo (≤ 200)', inline <= 200, String(inline));
+
+  // ── 3.62: testo bianco sempre su blu pieno scuro; niente suggerimenti "Tocca…" a video ──
+  const rSolid = contrasto('#FFFFFF', colore('accent-solid'));
+  ok('bianco su --accent-solid ≥ 4,5:1', rSolid >= 4.5, rSolid.toFixed(2));
+  const regole = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^}]*)\}/g)];
+  const biancoSuBluChiaro = regole.filter(([, , b]) => /color:\s*#fff\b/i.test(b) && /background[^;]*var\(--(accent|blue)\b(?!-solid)/.test(b)).map(([, s]) => s.trim());
+  ok('nessun testo bianco sul blu chiaro (usare --accent-solid)', biancoSuBluChiaro.length === 0, biancoSuBluChiaro.join(' | '));
+  const senzaCommenti = sorgenti.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  const suggerimenti = [...senzaCommenti.matchAll(/>[^<>`]*\b[Tt]occa (un|una|per|il|la|Bisogno)\b[^<]*</g)].map(m => m[0].slice(0, 50));
+  ok('niente suggerimenti "Tocca…" nelle schermate', suggerimenti.length === 0, suggerimenti.join(' | '));
 }
 
 console.log(`\n${passati} passati, ${falliti} falliti\n`);

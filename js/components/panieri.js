@@ -140,7 +140,7 @@ const _sheetPaniere = (esistente, onDone) => {
   apriSheet(esistente ? 'Modifica paniere' : 'Nuovo paniere', `
     <label class="meta">Nome</label>
     <input id="pan-nome" class="sheet-input" placeholder="Es. Auto, Casa, Vacanze…" value="${esistente ? escapeHtml(esistente.nome) : ''}">
-    <label class="meta" style="margin-top:12px;display:block">Voci del paniere <span class="u-c-txtm3">(tocca ▾ per scendere)</span></label>
+    <label class="meta" style="margin-top:12px;display:block">Voci del paniere</label>
     <div class="pv-albero">${vociHTML()}</div>
     <div class="pv-conta" id="pan-conta"></div>
     <button class="btn btn-primary u-mt-12" id="pan-salva">Salva paniere</button>

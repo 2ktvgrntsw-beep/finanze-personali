@@ -33,9 +33,9 @@ export const deduzioniAnno = (anno) => {
   if (!d) return null;
   const voci = [
     { k: 'previdenza', nome: 'Previdenza complementare', val: dedottoDi(d),
-      nota: 'già dedotta in busta dal datore, non passa dal quadro E' },
+      nota: 'già dedotta in busta' },
     { k: 'abitazione', nome: 'Abitazione principale', val: d.deduzioneAbit || 0,
-      nota: 'la rendita catastale della casa in cui vivi, dedotta d\'ufficio' },
+      nota: 'rendita catastale' },
     { k: 'altri', nome: 'Altri oneri deducibili', val: d.oneriDeducibili || 0,
       nota: 'rigo 13 del prospetto' },
   ].filter(v => v.val > 0);

@@ -123,7 +123,6 @@ export const renderInvestimenti = async (root) => {
           </div>`).join('')}
       </details>` : ''}
 
-    <p class="meta u-m-12-4">Qui vedi quanto hai <b>versato</b>. Il valore di mercato aggiornato lo trovi nelle app delle piattaforme.</p>
     <div class="btn-row u-fwr-wrap">
       <button class="btn btn-secondary u-f-1-1-45pc" id="go-gestione">Conti e strumenti</button>
       <button class="btn btn-secondary u-f-1-1-45pc" id="go-analisi">Investito nel tempo</button>
