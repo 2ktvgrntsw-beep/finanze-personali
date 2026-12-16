@@ -25,7 +25,7 @@ export const renderConti = async (root, params = {}) => {
   const rerender = () => renderConti(root, params);
   const tipi = params.tipo ? [params.tipo] : TIPI_VISIBILI;
 
-  let html = '<p class="meta u-m-12-4">Tocca un conto o uno strumento per rinominarlo, archiviarlo o eliminarlo. Le rinomine aggiornano anche i movimenti.</p>';
+  let html = '';
   for (const tipo of tipi) {
     const conti = state.conti.filter(c => c.attivo !== false && c.tipo === tipo)
       .sort((a, b) => (a.ordine ?? 999) - (b.ordine ?? 999));
@@ -90,7 +90,7 @@ const _gestisciConto = (id, onFatto) => {
       <span>È il mio fondo pensione</span>
       <input type="checkbox" id="gc-fondo" ${c.fondoPensione ? 'checked' : ''}>
     </label>
-    <p class="meta u-fs-12 u-mb-14">Il conto vale i contributi delle buste paga (TFR, quota tua e del datore) più i tuoi versamenti volontari, e lo storico del patrimonio li segue mese per mese. Resta fuori dal patrimonio liquido.</p>` : ''}
+    <p class="meta u-fs-12 u-mb-14">Vale contributi delle buste + versamenti volontari. Fuori dalla liquidità.</p>` : ''}
     <div class="btn-row">
       <button class="btn btn-secondary" id="gc-arc" ${archOk ? '' : 'style="opacity:.45"'}>${archiviato ? 'Ripristina' : 'Archivia'}</button>
       <button class="btn btn-danger" id="gc-del" ${delOk ? '' : 'style="opacity:.45"'}>Elimina</button>

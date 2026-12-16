@@ -63,6 +63,10 @@ inline statici (tetto 200) e uno fallisce se resta una classe CSS definita e mai
 Testi ≥ 11px (eccetto etichette dei grafici), griglie con `minmax(0,1fr)` e figli flex con
 `min-width:0`: la suite Playwright fallisce se una pagina scorre di lato. Il grigio
 secondario `--txt-3` deve restare ≥ 4,5:1 di contrasto (test).
+Dalla 3.62: testo bianco solo su `--accent-solid` (blu pieno, ≥ 4,5:1; test), mai su
+`--accent`. Niente didascalie di spiegazione né suggerimenti "Tocca…" a video (test): etichette
+brevi, al massimo una riga. Icone: nelle liste un cerchio tinto senza bordo, dentro card e
+moduli icona nuda (niente riquadri dentro riquadri); ogni box ha gli angoli arrotondati.
 Promemoria backup: `backupDaFare(giorni)` di `backupService.js` (oltre 14 giorni), usato
 sia dall'avviso in Spese sia da Impostazioni.
 

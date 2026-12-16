@@ -35,7 +35,7 @@ export const renderBollettaForm = async (root) => {
         Importa da PDF bolletta
       </button>
       <input type="file" id="pdf-file" accept="application/pdf" hidden>
-      <div class="eprice-note" style="margin-top:8px;margin-bottom:0">Legge le bollette digitali Dolomiti Energia e precompila i campi: verifica sempre i valori prima di salvare.</div>
+      <div class="eprice-note" style="margin-top:8px;margin-bottom:0">Solo PDF Dolomiti Energia · controlla i valori</div>
     </div>` : ''}
     <div class="card">
       <div class="fld"><label for="f-forn">Fornitore</label>
@@ -72,7 +72,7 @@ export const renderBollettaForm = async (root) => {
       </div>
     </div>
 
-    <div class="section-lbl"><span>Dettaglio costi <span class="opt">· facoltativo, per grafici più precisi</span></span></div>
+    <div class="section-lbl"><span>Dettaglio costi <span class="opt">· facoltativo</span></span></div>
     <div class="card">
       <div class="frow">
         <div class="fld"><label for="f-materia">Materia energia (€)</label><input type="text" inputmode="decimal" id="f-materia" value="${val(b.materia)}" class="sheet-input" style="color:var(--blue-2)"></div>
@@ -90,7 +90,6 @@ export const renderBollettaForm = async (root) => {
     </div>
 
     <div class="u-mt-18"><button class="btn btn-primary" id="f-salva">${esistente ? 'Salva modifiche' : 'Salva bolletta'}</button></div>
-    <p class="meta u-ta-center u-mt-12 u-lh-1_5">Da questi dati l'app calcola in automatico<br><b class="u-c-up">€/kWh · €/giorno · ripartizione fasce · prezzo materia</b></p>
   `;
 
   // toggle tariffa: mostra fasce (bioraria) o totale (monoraria)

@@ -37,7 +37,7 @@ export const renderBilancio = async (root) => {
   const hPos = negativi ? 82 : 100;   // spazio per le barre sotto lo zero
   const grafico = `
     <div class="card">
-      <div class="meta">Tasso di risparmio · tocca un anno</div>
+      <div class="meta">Tasso di risparmio</div>
       <div class="bil-ch" style="height:${negativi ? 120 : 104}px">
         ${asc.map(x => {
           const t = x.tasso || 0;
@@ -74,7 +74,7 @@ export const renderBilancio = async (root) => {
       <div class="bil-nav">
         <button class="hbtn" data-nav="1" ${idx === righe.length - 1 ? 'disabled' : ''} aria-label="Anno precedente">‹</button>
         <div class="u-ta-center"><div style="font-size:17px;font-weight:700">${r.anno}${r.parziale ? ' · in corso' : ''}</div>
-          <div class="meta">${r.parziale ? 'gennaio–' + nomeMese(r.finoAlMese - 1).toLowerCase() : 'anno completo'}</div></div>
+          <div class="meta">${r.parziale ? 'gennaio–' + nomeMese(r.finoAlMese - 1).toLowerCase() : ''}</div></div>
         <button class="hbtn" data-nav="-1" ${idx === 0 ? 'disabled' : ''} aria-label="Anno successivo">›</button>
       </div>
       ${riga('Entrate', r.entrate, 'var(--up)')}
@@ -89,11 +89,10 @@ export const renderBilancio = async (root) => {
       <div class="bil-cr"><span><span class="nat-dot" style="background:var(--transfer)"></span>Accantonato e investito</span><span class="num">${fmtEUR0(r.accantonato)}</span></div>
       <div class="bil-cr"><span><span class="nat-dot" style="background:${r.rimasto < 0 ? 'var(--down)' : 'var(--up)'}"></span>Rimasto sui conti</span><span class="num" style="color:${r.rimasto < 0 ? 'var(--down)' : 'var(--up)'}">${_segnoEUR(r.rimasto)}</span></div>
       ${r.inRosso ? `<div class="fr-sub" style="margin:6px 0 2px;color:var(--warn)">${r.risparmiato < 0
-        ? `Hai speso più di quanto è entrato: con la quota capitale del mutuo, ${fmtEUR(Math.abs(r.rimasto))} sono usciti dalla liquidità che avevi già.`
-        : `Hai messo da parte più di quanto hai risparmiato: ${fmtEUR(Math.abs(r.rimasto))} sono usciti dalla liquidità che avevi già.`}</div>` : ''}
+        ? `Speso più delle entrate: −${fmtEUR(Math.abs(r.rimasto))} di liquidità.`
+        : `Accantonato più del risparmiato: −${fmtEUR(Math.abs(r.rimasto))} di liquidità.`}</div>` : ''}
 
-      <p class="meta" style="margin:10px 0 0;line-height:1.5">Bisogni e desideri senza la quota capitale del mutuo: quella non è spesa, riduce il debito, e la trovi qui sopra. Tocca "Desideri" per aprire quell'anno in Bisogni e desideri.</p>
-      ${r.rateDebito ? `<div class="fr-sub u-m-6-0-0">Rate del mutuo registrate: ${fmtEUR(r.rateDebito)}, di cui ${fmtEUR(r.interessiDebito)} di interessi (spesa) e ${fmtEUR(r.capitaleDebito)} di capitale.</div>` : ''}
+      ${r.rateDebito ? `<div class="fr-sub u-m-6-0-0">Rate mutuo ${fmtEUR(r.rateDebito)}: ${fmtEUR(r.interessiDebito)} interessi · ${fmtEUR(r.capitaleDebito)} capitale</div>` : ''}
       ${r.rateMancanti ? `<div class="fr-sub u-m-6-0-0 u-c-warn">Il piano prevede ${r.rateMancanti} ${r.rateMancanti > 1 ? 'rate' : 'rata'} in più di quante ne trovo fra i movimenti: ${r.rateMancanti === 1 ? 'non compare' : 'non compaiono'} qui.</div>` : ''}
       ${r.straordinari.length ? `
         <div class="fr-sub" style="margin:8px 0 2px"><b>Una tantum di quest'anno</b></div>

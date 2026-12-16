@@ -26,7 +26,7 @@ export const agganciaSceltaTipologia = (body, attuale = '') => {
 // Investimenti, dettaglio): porta alla pagina Fondo pensione. Vuota per gli altri conti.
 export const rigaContributiFondoHTML = (conto, stile = 'padding-left:16px') => eContoFondo(conto) ? `
   <div class="conto-riga strumento-riga" data-fondo-buste="1" style="${stile}">
-    <div class="conto-nome u-c-txtm2">Contributi dalle buste paga<div class="meta u-fs-11_5 u-mt-2">TFR, quota tua e del datore · dalla sezione Stipendi</div></div>
+    <div class="conto-nome u-c-txtm2">Contributi dalle buste paga<div class="meta u-fs-11_5 u-mt-2">TFR e quote · da Stipendi</div></div>
     <div class="conto-saldo num u-c-txtm2">${fmtEUR(contributiBusteFino())}</div>
     <div class="conto-chev">›</div>
   </div>` : '';

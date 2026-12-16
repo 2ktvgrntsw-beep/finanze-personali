@@ -134,7 +134,6 @@ const _disegna = (root) => {
         ${tetto ? `<div style="position:absolute;top:0;bottom:0;left:${tetto / scala * 100}%;width:2px;background:var(--txt)"></div>` : ''}
       </div>
       <div class="meta">${_eur0(quota.desideri)} di desideri su ${_eur0(quota.entrate)} di entrate${tetto ? (sopra ? ` · <span class="u-c-down">${_eur0(quota.desideri - quota.entrate * tetto / 100)} sopra il tetto</span>` : ` · margine ${_eur0(quota.entrate * tetto / 100 - quota.desideri)}`) : ''}</div>
-      <div class="meta" style="font-size:11px;margin-top:4px;opacity:.8">Entrate senza le una tantum (le vendite e simili marcate nel Bilancio).</div>
       <div class="meta" style="margin:16px 0 10px">Desideri negli anni · % delle entrate</div>
       <div style="position:relative;display:flex;align-items:flex-end;gap:5px;height:120px">
         ${tetto ? `<div style="position:absolute;left:0;right:0;bottom:${tetto / maxQ * 100}%;border-top:1.5px dashed var(--txt-2)"></div>` : ''}
@@ -144,7 +143,6 @@ const _disegna = (root) => {
         </div>`).join('')}
       </div>
       <div style="display:flex;gap:5px;margin-top:4px">${quote.map(q => `<span class="meta" style="flex:1;text-align:center;font-size:11px">${q.anno.slice(2)}</span>`).join('')}</div>
-      <div class="meta u-mt-8">${tetto ? 'La linea tratteggiata è il tetto. ' : ''}Più chiari gli anni parziali. Tocca un anno per aprirlo.</div>
     </div>`;
 
   const daClass = daClassificare();
@@ -170,7 +168,7 @@ const _disegna = (root) => {
           <div class="meta">${pct(D)}%${sel === null ? ` · ${_eur0(D / P.nMesi)}/mese` : ''}</div></div>
       </div>
       ${N ? `<div class="meta u-mt-10">Da classificare: <b class="num">${_eur0(N)}</b></div>` : ''}
-      <div class="meta u-mt-16">Per mese · tocca una barra${sel !== null ? ', di nuovo per tornare al periodo' : ''}</div>
+      <div class="meta u-mt-16">Per mese</div>
       <div style="display:flex;align-items:flex-end;gap:4px;height:120px;margin-top:10px">
         ${P.mesi.map((am, i) => `<div data-bar="${i}" style="flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;cursor:pointer;border-radius:3px;${sel === i ? 'outline:1.5px solid var(--accent);outline-offset:2px;' : ''}">
           <div style="height:${agg.N[i] / max * 100}%;background:var(--txt-3)"></div>
@@ -193,7 +191,7 @@ const _disegna = (root) => {
 
     ${blocco('D', 'Dove tagliare')}
 
-    <p class="meta u-m-10-4 u-lh-1_5">Qui la rata del mutuo conta intera, perché è quello che esce dal conto. Nel Bilancio la sua quota capitale è risparmio e sta a parte, per questo i bisogni lì risultano più bassi.</p>
+    <p class="meta u-m-10-4">Rata del mutuo intera.</p>
     <button class="btn btn-secondary" id="vai-categorie">Cambia le etichette in Categorie</button>
   `;
 

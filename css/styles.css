@@ -22,6 +22,8 @@
   --accent-2:#5FC3FF;
   --accent-deep:#1C7BE0;
   --accent-glow:rgba(46,155,255,.35);
+  /* 3.62: blu PIENO dietro testo bianco (pulsanti selezionati/primari), contrasto ≥ 4,5:1 */
+  --accent-solid:#1A6FD1; --accent-solid-2:#1559B0;
   --blue:#2E9BFF; --blue-2:#5FC3FF; --blue-deep:#1C7BE0;
   --violet:#7B6CFF; --violet-2:#9D8FFF;
 
@@ -273,7 +275,7 @@ body{
 
 .form-row .ic{width:56px;align-self:stretch;display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--txt-2);flex:none;border-right:1px solid var(--line)}
 
-.form-row .ic.act{background:var(--accent);color:#fff}
+.form-row .ic.act{background:var(--accent-solid);color:#fff}
 
 .frow > .fld{min-width:0}
 .fld input[type=date]{min-width:0;width:100%}
@@ -295,9 +297,9 @@ body{
 
 /* Tastierino numerico */
 
-.numpad button.ok{background:var(--accent);color:#fff;font-size:16px;font-weight:700}
+.numpad button.ok{background:var(--accent-solid);color:#fff;font-size:16px;font-weight:700}
 
-.numpad button.ok:active{background:var(--accent-2)}
+.numpad button.ok:active{background:var(--accent-solid-2)}
 
 
 /* --------------------------------------------------------- Bottom sheet */
@@ -321,7 +323,7 @@ body{
 
 .cat-cell:active .ci{transform:scale(.9)}
 
-.cat-cell.sel .ci{background:var(--accent);box-shadow:0 6px 18px var(--accent-glow)}
+.cat-cell.sel .ci{background:var(--accent-solid);box-shadow:0 6px 18px var(--accent-glow)}
 
 .cat-cell span{font-size:11px;color:var(--txt-2);text-align:center;line-height:1.2;max-width:70px}
 
@@ -346,7 +348,7 @@ body{
 
 .btn:active{transform:scale(.98)}
 
-.btn-primary:active{background:var(--accent-2)}
+.btn-primary:active{background:var(--accent-solid-2)}
 
 .btn-danger{background:var(--down-bg);color:var(--down)}
 
@@ -369,7 +371,7 @@ body{
 
 .chip{flex:none;padding:8px 14px;border-radius:100px;background:var(--surface-2);color:var(--txt-2);font-size:13px;font-weight:600;cursor:pointer;border:1px solid transparent;white-space:nowrap}
 
-.chip.on{background:var(--accent);color:#fff}
+.chip.on{background:var(--accent-solid);color:#fff}
 
 
 .toast{position:fixed;bottom:calc(100px + var(--safe-bottom));left:50%;transform:translateX(-50%) translateY(10px);
@@ -438,7 +440,7 @@ input[type=date]{color-scheme:dark}
 
 .type-switch-bottom button{flex:1;border:0;background:transparent;color:var(--txt-2);font-size:14px;font-weight:650;padding:11px 8px;border-radius:9px;font-family:var(--font);cursor:pointer;transition:background .15s,color .15s}
 
-.type-switch-bottom button.on{background:var(--accent);color:#fff}
+.type-switch-bottom button.on{background:var(--accent-solid);color:#fff}
 
 .type-switch-bottom button.on.en{background:var(--up)}
 
@@ -518,11 +520,11 @@ select.sheet-input{color-scheme:dark}
 
 .sel-toolbar .sel-tutti{background:var(--surface-3);color:var(--txt)}
 
-.sel-toolbar .sel-modifica{background:var(--accent);color:#fff}
+.sel-toolbar .sel-modifica{background:var(--accent-solid);color:#fff}
 
 .mov.selectable .selbox{width:24px;height:24px;border-radius:7px;border:2px solid var(--txt-3);flex:none;display:flex;align-items:center;justify-content:center;font-size:14px;margin-right:2px;align-self:flex-start;margin-top:10px}
 
-.mov.selectable.sel .selbox{background:var(--accent);border-color:var(--accent);color:#fff}
+.mov.selectable.sel .selbox{background:var(--accent-solid);border-color:var(--accent-solid);color:#fff}
 
 
 /* grafico patrimonio con assi */
@@ -647,7 +649,7 @@ button,.hbtn,.numpad button,.seg button,.mov,.catrow,.chip,.frow .fval,.type-swi
 
 .filtri-btn{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:var(--surface-3);border:0;color:var(--txt-2);font-size:11.5px;padding:6px 10px;border-radius:9px;cursor:pointer}
 
-.filtri-btn.on{background:var(--accent);color:#fff}
+.filtri-btn.on{background:var(--accent-solid);color:#fff}
 .q-clear{position:absolute;right:70px;top:50%;transform:translateY(-50%);background:none;border:0;padding:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--txt-3)}
 .q-clear svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
 .q-clear:active{color:var(--txt)}
@@ -786,7 +788,7 @@ input[type=date].sheet-input{-webkit-appearance:none;appearance:none}
 
 /* header + pulsanti: da tondi a squadrati con bordo strumento */
 .hbtn{width:36px;height:36px;border-radius:11px;background:var(--surface-2);border:1px solid var(--line);color:var(--txt-2);display:grid;align-items:center;justify-content:center;font-size:17px;flex:none;cursor:pointer;transition:transform .1s,background .15s;place-items:center}
-.hbtn.add{background:linear-gradient(135deg,var(--blue),var(--blue-deep));box-shadow:0 0 18px rgba(46,155,255,.35),0 4px 14px rgba(28,123,224,.3);font-size:22px;font-weight:300;border:0;color:#fff}
+.hbtn.add{background:linear-gradient(135deg,var(--accent-solid),var(--accent-solid-2));box-shadow:0 0 18px rgba(46,155,255,.35),0 4px 14px rgba(28,123,224,.3);font-size:22px;font-weight:300;border:0;color:#fff}
 
 .hbtn svg{stroke-width:1.8}
 
@@ -797,7 +799,7 @@ input[type=date].sheet-input{-webkit-appearance:none;appearance:none}
 
 /* selettore segmentato: attivo con gradiente blu→viola */
 .seg{display:flex;background:var(--surface);border-radius:12px;padding:4px;gap:2px;margin-bottom:4px;border:1px solid var(--line)}
-.seg button.on{background:linear-gradient(135deg,var(--blue),var(--violet));color:#fff;box-shadow:0 2px 12px rgba(46,155,255,.35)}
+.seg button.on{background:linear-gradient(135deg,var(--accent-solid),var(--accent-solid-2));color:#fff;box-shadow:0 2px 12px rgba(46,155,255,.35)}
 
 
 /* card e triple: gradiente strumento + bordo */
@@ -835,7 +837,7 @@ input[type=date].sheet-input{-webkit-appearance:none;appearance:none}
 
 
 /* pulsanti primari: gradiente blu */
-.btn-primary{background:linear-gradient(135deg,var(--blue),var(--blue-deep));color:#fff;box-shadow:0 4px 14px rgba(46,155,255,.28)}
+.btn-primary{background:linear-gradient(135deg,var(--accent-solid),var(--accent-solid-2));color:#fff;box-shadow:0 4px 14px rgba(46,155,255,.28)}
 .btn-secondary{background:var(--bg);color:var(--txt);border:1px solid var(--line)}
 
 
@@ -845,7 +847,7 @@ input[type=date].sheet-input{-webkit-appearance:none;appearance:none}
 .numpad button:active{background:var(--surface-3)}
 .numpad button.sub{background:var(--bg);color:var(--txt-2);font-size:16px}
 
-.numpad button.ok, .numpad .ok{background:linear-gradient(135deg,var(--blue),var(--blue-deep));color:#fff;border:0}
+.numpad button.ok, .numpad .ok{background:linear-gradient(135deg,var(--accent-solid),var(--accent-solid-2));color:#fff;border:0}
 
 
 /* selettore tipo (inserimento): colori per tipo */
@@ -1205,7 +1207,7 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 .ebar-seg{width:100%}
 .eslbl{font-size:10px;color:var(--txt-3);font-weight:600}
 .ebar-detail{margin-top:12px;padding:10px 12px;background:var(--surface-3);border-radius:11px;min-height:40px}
-.ebar-detail .hint{font-size:11.5px;color:var(--txt-3)}
+.ebar-detail:empty{display:none}
 .ebar-detail .ed-title{font-size:12.5px;font-weight:700;margin-bottom:6px}
 .ebar-detail .ed-rows{display:flex;flex-wrap:wrap;gap:6px 14px}
 .ebar-detail .ed-item{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--txt-2)}
@@ -1214,7 +1216,7 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 
 .eprice-toggle{display:flex;gap:4px;background:var(--surface-3);border-radius:9px;padding:3px}
 .eprice-toggle button{background:none;border:0;color:var(--txt-2);font-size:11px;font-weight:600;padding:5px 10px;border-radius:7px;cursor:pointer;font-family:var(--font)}
-.eprice-toggle button.on{background:var(--accent);color:#fff}
+.eprice-toggle button.on{background:var(--accent-solid);color:#fff}
 .eprice-note{font-size:11.5px;color:var(--txt-2);line-height:1.5;margin-top:10px}
 .eprice-note b{color:var(--blue-2)}
 .spark-energia{height:130px;position:relative}
@@ -1241,7 +1243,7 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 /* ═══ Energia: form, dettaglio, storico ═══ */
 .seg-tab{display:flex;gap:4px;background:var(--surface-2);border:1px solid var(--line);border-radius:11px;padding:3px}
 .seg-tab button{flex:1;background:none;border:0;color:var(--txt-2);font-size:13px;font-weight:600;padding:9px;border-radius:8px;font-family:var(--font);cursor:pointer}
-.seg-tab button.on{background:var(--accent);color:#fff}
+.seg-tab button.on{background:var(--accent-solid);color:#fff}
 .fasce-in{display:flex;gap:8px}
 .fasce-in .fi{flex:1}
 .fasce-in .fi label{font-size:11px;text-align:center;color:var(--txt-3);text-transform:uppercase;display:block;margin-bottom:4px}
@@ -1269,7 +1271,7 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 
 .efilters{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
 .echip{background:var(--surface-2);border:1px solid var(--line);color:var(--txt-2);font-size:12px;padding:7px 13px;border-radius:20px;cursor:pointer;white-space:nowrap}
-.echip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.echip.on{background:var(--accent-solid);color:#fff;border-color:var(--accent-solid)}
 .eyear-group{margin-bottom:8px}
 .eyear-head{display:flex;justify-content:space-between;align-items:baseline;padding:8px 4px}
 .eyear-head .yy{font-family:var(--font-disp);font-size:16px;font-weight:700}
@@ -1332,7 +1334,7 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 /* chip anno nel pannello filtri del Cerca */
 .anno-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .anno-chip{background:var(--surface-3);border:1px solid var(--line);color:var(--txt-2);font-size:12px;font-weight:650;font-family:var(--font-inst);padding:6px 11px;border-radius:9px;cursor:pointer}
-.anno-chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.anno-chip.on{background:var(--accent-solid);border-color:var(--accent-solid);color:#fff}
 
 /* ═══ Panieri (analisi) ═══ */
 .paniere-riga{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
@@ -1618,7 +1620,6 @@ input.sw:checked::after{transform:translateX(20px)}
 .u-fwr-wrap{flex-wrap:wrap!important}
 .u-lh-1_5{line-height:1.5!important}
 .u-m-10-4{margin:10px 4px!important}
-.u-m-12-4{margin:12px 4px!important}
 .u-m-4-0-12{margin:4px 0 12px!important}
 .u-m-6-0-0{margin:6px 0 0!important}
 .u-m-6-0-4{margin:6px 0 4px!important}
@@ -1650,3 +1651,16 @@ input.sw:checked::after{transform:translateX(20px)}
 .u-ta-left{text-align:left!important}
 .u-ta-right{text-align:right!important}
 .u-w-100pc{width:100%!important}
+
+/* ═══ ICONE (3.62): niente riquadri dentro riquadri ═══
+   Nelle liste l'icona è un cerchio tinto SENZA bordo; dentro una card, nel modulo
+   di inserimento e nei pulsanti delle card l'icona è nuda (nessun fondo, nessun bordo). */
+.mov .ic, .recrow .ic, .catrow .icon, .patrow .icon, .patrow .ic, .gruppo-ic{border:0;border-radius:50%}
+.card .patrow .icon, .card .patrow .ic, .card .recrow .ic, .card .gruppo-ic, .gruppo-conti .gruppo-ic,
+.eboll-ic, .cat-cell .ci, .cat-gest{background:transparent;border:0}
+.cat-cell.sel .ci{background:transparent;box-shadow:none}
+.frow .fic, .frow .fic.act{background:transparent;border:0}
+.net-ic, .spark-toggle{background:transparent;border:0}
+.net-ic.on{background:rgba(46,155,255,.16)}
+.cat-cell{border-radius:16px}
+.cat-gest > svg{width:18px;height:18px}
