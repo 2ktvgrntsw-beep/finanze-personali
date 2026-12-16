@@ -257,6 +257,9 @@ backup"), in tre passi ordinati. Da eseguire solo quando l'utente lo chiede.
   scansiona i sorgenti e fallisce se ricompare.
 - **Backup Excel simmetrico:** tutto ciò che si esporta deve potersi reimportare
   (`excelService.js`). Un nuovo store/campo va gestito in export e import.
+  Dalla 3.64 c'è il foglio "Natura" (bisogni/desideri, tetto, obiettivi KPI: `righeNatura`/
+  `naturaDaRighe`). NON sono ancora nell'Excel: strumenti, panieri, obiettivi di liquidità,
+  buste paga, consumi, regole, snapshot (il backup JSON li ha tutti).
 - **Il backup non include i flag di `meta`:** dopo un ripristino le migrazioni
   devono basarsi sui dati (impronta), non sui flag. Un flag "fatto" resta acceso
   dal primo avvio anche quando il ripristino riporta dati vecchi: è successo con le

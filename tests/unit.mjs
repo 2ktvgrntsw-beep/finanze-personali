@@ -1284,6 +1284,17 @@ console.log('\nnessun file orfano');
   try { await impostaObiettivo('risparmio', 150); } catch { rifiutato = true; }
   ok('obiettivo fuori misura rifiutato prima di scrivere', rifiutato);
   st.natura = naturaPrima;
+  // ── 3.64: il backup Excel porta anche bisogni/desideri, tetto e obiettivi ──
+  const { righeNatura, naturaDaRighe } = await import('../js/services/excelService.js');
+  const naturaProva = { 'Casa›Utenze': 'B', 'Tempo Libero›Ristoranti›Cena': 'D', __tettoDesideri: 30, __obiettivoRisparmio: 22.5, __obiettivoEmergenza: 8 };
+  const andata = naturaDaRighe(righeNatura(naturaProva));
+  ok('Excel: lo store natura va e torna identico', JSON.stringify(Object.fromEntries(andata.map(r => [r.chiave, r.valore]))) === JSON.stringify(naturaProva), JSON.stringify(andata));
+  const daExcel = naturaDaRighe([{ Chiave: '__obiettivoRisparmio', Valore: '25,5' }, { Chiave: 'Casa›Affitto', Valore: 'd' }, { Chiave: 'Casa›X', Valore: 'forse' }, { Chiave: '', Valore: 'B' }]);
+  ok('Excel: numeri con la virgola e B/D minuscoli letti, righe sporche scartate',
+    daExcel.length === 2 && daExcel[0].valore === 25.5 && daExcel[1].valore === 'D', JSON.stringify(daExcel));
+  const excelSrc = readFileSync(new URL('../js/services/excelService.js', import.meta.url), 'utf8');
+  ok("Excel: il foglio Natura si scrive e si rilegge", /sheet\('Natura'/.test(excelSrc) && /natura: 'Natura'/.test(excelSrc) && /leggi\('Natura'\)/.test(excelSrc));
+
   ok('tipo prevalente di una macro', tipoPrevalenteMacro('Casa', movsProva) === 'spesa' && tipoPrevalenteMacro('Entrate', movsProva) === 'entrata');
 }
 

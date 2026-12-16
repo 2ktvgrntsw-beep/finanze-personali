@@ -100,6 +100,9 @@ export const esportaBackup = async () => {
     Completa: b.completa ? 'Sì' : 'No', Note: b.note || '',
   })));
 
+  // Bisogni/desideri delle categorie, tetto dei desideri e obiettivi dei KPI (store 'natura')
+  sheet('Natura', righeNatura(state.natura));
+
   // Meta / impostazioni (backup automatico, versione, ecc.)
   // Meta / impostazioni — ESCLUSO il backup automatico interno ('_backup_auto'):
   // contiene tutti i dati serializzati e supererebbe il limite di 32.767 caratteri
@@ -116,6 +119,25 @@ export const esportaBackup = async () => {
   const nome = `backup_finanze_${String(oggi.getDate()).padStart(2, '0')}-${String(oggi.getMonth() + 1).padStart(2, '0')}-${oggi.getFullYear()}.xlsx`;
   XLSX().writeFile(wb, nome);
 };
+
+// --- Store 'natura' <-> foglio "Natura" (funzioni pure, testate) ---
+// Le chiavi sono 'Macro›Cat' / 'Macro›Cat›Sub' con valore 'B' o 'D', più i numeri del
+// tetto dei desideri e degli obiettivi dei KPI (chiavi che iniziano con '__').
+export const righeNatura = (natura) => Object.entries(natura || {})
+  .map(([chiave, valore]) => ({ Chiave: chiave, Valore: valore }));
+export const naturaDaRighe = (righe) => righe
+  .map(r => {
+    const chiave = String(r.Chiave ?? '').trim();
+    const grezzo = r.Valore;
+    if (!chiave || grezzo === '' || grezzo == null) return null;
+    if (chiave.startsWith('__')) {
+      const n = parseFloat(String(grezzo).replace(',', '.'));
+      return n > 0 ? { chiave, valore: round2(n) } : null;
+    }
+    const v = String(grezzo).trim().toUpperCase();
+    return v === 'B' || v === 'D' ? { chiave, valore: v } : null;
+  })
+  .filter(Boolean);
 
 // --- IMPORT (recovery completo, RESILIENTE tra versioni) ---
 // Regola di robustezza: uno store viene azzerato e reimportato SOLO se il foglio
@@ -136,7 +158,7 @@ export const importaBackup = async (file) => {
   const mappaFogli = {
     movimenti: 'Movimenti', conti: 'Conti', categorie: 'Categorie', tag: 'Tag',
     ricorrenti: 'Ricorrenti', mutuo: 'Mutuo', finanziamenti: 'Finanziamenti', eventiMutuo: 'EventiMutuo',
-    bollette: 'Bollette',
+    bollette: 'Bollette', natura: 'Natura',
   };
   const preservati = [];
   for (const [store, foglio] of Object.entries(mappaFogli)) {
@@ -240,6 +262,9 @@ export const importaBackup = async (file) => {
       completa: String(r.Completa).toLowerCase() !== 'no', note: r.Note || null, origine: 'backup',
     })).filter(b => b.dal && b.al && b.fornitore));
   }
+
+  // Bisogni/desideri, tetto e obiettivi (solo se il foglio esiste nel file)
+  if (haFoglio('Natura')) await dbBulkPut('natura', naturaDaRighe(leggi('Natura')));
 
   await refreshAll();
   return { movimenti: movs.length, preservati };
