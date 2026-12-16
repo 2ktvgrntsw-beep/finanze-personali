@@ -12,6 +12,7 @@
 import { dbAdd, dbDelete, dbGet, dbBulkPut } from '../core/db.js';
 import { state, refreshAll } from '../core/store.js';
 import { round2, todayISO } from '../core/utils.js';
+import { eUnaTantum } from './movimentiService.js';
 
 export const SEP = '›';
 const FLAG = 'natura_v1';
@@ -167,11 +168,13 @@ export const impostaTettoDesideri = async (pct) => {
 // Spese fra due date (incluse) raggruppate per voce: la categoria, oppure
 // "categoria › sottocategoria" quando la sottocategoria è un'eccezione.
 // Ritorna { B, D, N, voci: [{ chiave, macro, cat, sub, etichetta, nat, imp }] }.
-export const vociTra = (da, a) => {
+// escludiUnaTantum: per le quote sulle entrate ordinarie (il tetto dei desideri).
+export const vociTra = (da, a, { escludiUnaTantum = false } = {}) => {
   const voci = new Map();
   const tot = { B: 0, D: 0, N: 0 };
   for (const m of state.movimenti) {
     if (m.tipo !== 'spesa' || m.data < da || m.data > a) continue;
+    if (escludiUnaTantum && eUnaTantum(m)) continue;
     const nat = naturaDi(m.macro, m.cat, m.sub) || 'N';
     tot[nat] += m.imp;
     const ecc = m.sub && eccezioneSub(m.macro, m.cat, m.sub);

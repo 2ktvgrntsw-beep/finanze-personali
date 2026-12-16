@@ -172,6 +172,7 @@ try {
       analisi: [{}, { macro: s.macro }, { macro: s.macro, cat: s.cat }],
       movimenti: [{}, { periodo: 'anno' }],
       ricerca: [{}, { q: 'a' }],
+      andamento: [{ voce: 'risparmio' }, { voce: 'desideri' }, { voce: 'emergenza' }, { voce: 'investito' }],
     };
 
     for (const rotta of ROTTE) {
@@ -647,6 +648,35 @@ try {
     await page.click('#f-reset');
     const dopoReset = await leggi();
     ok('Azzera filtri svuota i filtri ma lascia il pannello aperto', dopoReset.aperto && dopoReset.btn === 'Filtri' && dopoReset.macro === '', JSON.stringify({ ...dopoReset, righe: dopoReset.righe.length }));
+    ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
+  }
+
+  console.log('\nanalisi: la card Andamento e il dettaglio di ogni voce');
+  {
+    errori.length = 0;
+    await page.goto(BASE + '#/analisi');
+    await page.waitForSelector('.kpi-card [data-kpi]');
+    const card = await page.evaluate(() => ({
+      voci: [...document.querySelectorAll('.kpi-card [data-kpi]')].map(e => e.dataset.kpi),
+      titolo: document.querySelector('.kpi-head b').textContent,
+      sintesi: !!document.querySelector('.sintesi-card'),
+      dopoIcone: !!document.querySelector('.cat-grid ~ .kpi-card'),
+    }));
+    ok('quattro voci, anno in corso, sotto le icone', card.voci.join() === 'risparmio,desideri,emergenza,investito'
+      && card.titolo === 'Andamento ' + new Date().getFullYear() && card.dopoIcone, JSON.stringify(card));
+    ok('le vecchie card Bilancio/Desideri non ci sono più', !card.sintesi);
+    await page.click('.kpi-card [data-kpi="desideri"]');
+    await page.waitForFunction(() => location.hash.startsWith('#/andamento'));
+    await page.waitForSelector('.kpi-tab');
+    const righe = await page.$$eval('.kpi-tab tr', r => r.length);
+    ok('il dettaglio ha lo storico di tutti gli anni', righe > 3, String(righe));
+    await page.click('#kpi-link');
+    await page.waitForFunction(() => location.hash.startsWith('#/bisogni'));
+    ok('dal dettaglio dei desideri si arriva a Bisogni (il tetto)', true);
+    await page.goBack(); await page.waitForFunction(() => location.hash.startsWith('#/andamento'));
+    await page.click('#btn-back');
+    await page.waitForFunction(() => location.hash.startsWith('#/analisi'));
+    ok('indietro torna ad Analisi', true);
     ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
   }
 

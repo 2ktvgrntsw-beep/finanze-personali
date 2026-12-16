@@ -92,6 +92,16 @@ straordinarie col tag 'una tantum': restano nei totali, escono dal "solito").
 `tagService.js` (tag: salvati per NOME su ogni movimento e ricorrenza, lo store 'tag'
 è solo anagrafica; rinomina/unione/eliminazione passano da qui e riscrivono tutti i
 record che li portano; 'una tantum' non si rinomina).
+`kpiService.js` (dalla 3.58: la card "Andamento" di Analisi e la sua pagina `#/andamento?voce=`.
+Sempre sull'ANNO SOLARE: l'anno in corso da gennaio a oggi contro lo STESSO TRATTO dell'anno
+prima, mai i 12 mesi mobili. Quattro voci: risparmio libero = (entrate − spese − capitale del
+mutuo) / entrate, una tantum fuori da ENTRAMBI i lati, obiettivo 20%; desideri sulle entrate
+contro il tetto; mesi di emergenza = liquidità + Salvadanaio + investimenti SENZA fondo pensione
+/ mese tipico (rata del mutuo intera), obiettivo 6; investito = versato senza fondo / 12 mesi
+tipici (versato, non valore di mercato). Risparmio marginale scartato: troppo rumoroso. Le
+fotografie passate della liquidità sono stime all'indietro (serieStoricoPatrimonio): una stima
+negativa non si mostra. Si appoggia a `bilancioTra(da, a)` di bilancioService, che condivide
+l'accumulo con `bilancioAnnuale`: niente seconda copia della logica del mutuo).
 `fondoPensioneService.js` (il conto investimenti segnato `fondoPensione: true` vale i
 contributi delle buste fino a oggi + i versamenti volontari; calcolato, mai copiato.
 Fuori dal patrimonio liquido: pseudo-tipo 'previdenza' negli esclusi. Lo storico del
