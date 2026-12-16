@@ -23,53 +23,42 @@ export const renderImpostazioni = async (root) => {
   const nTag = elencoTag().length;   // anche i tag usati solo nei movimenti, non solo l'anagrafica
 
   const giorniBackup = await giorniDaUltimoBackupExcel();
-  const promemoriaBackup = giorniBackup === null
-    ? '<span class="u-c-down">Non hai ancora mai esportato un backup.</span>'
+  const statoBackup = giorniBackup === null
+    ? '<small class="avviso">Mai esportato</small>'
     : backupDaFare(giorniBackup)
-      ? `<span class="u-c-down">Ultimo backup: ${giorniBackup} giorni fa — è ora di rifarlo.</span>`
-      : `Ultimo backup: ${giorniBackup === 0 ? 'oggi' : giorniBackup + ' giorni fa'} ✓`;
+      ? `<small class="avviso">Ultimo ${giorniBackup} giorni fa</small>`
+      : `<small>Ultimo ${giorniBackup === 0 ? 'oggi' : giorniBackup === 1 ? 'ieri' : giorniBackup + ' giorni fa'}</small>`;
+  const riga = (id, icona, testo, conta = '', extra = '') =>
+    `<div class="menu-riga ${extra}" id="${id}" role="button">${icona}<div class="mt">${testo}</div>${conta !== '' ? `<span class="mc num">${conta}</span>` : ''}<span class="chev">›</span></div>`;
 
   root.innerHTML = `
-    <div class="section-lbl"><span>Backup e ripristino</span></div>
-    <div class="card">
-      <p class="meta u-mb-14">${promemoriaBackup}</p>
-      <button class="btn btn-primary u-mb-10" id="export-json">Backup completo (JSON) — consigliato</button>
-      <button class="btn btn-secondary u-mb-10" id="export">Esporta Excel (per consultazione)</button>
-      <button class="btn btn-secondary" id="import-btn">Ripristina da backup (.json o .xlsx)</button>
-      <input type="file" id="import-file" accept=".json,.xlsx,.xls" style="display:none">
-    </div>
-
-    <div class="section-lbl"><span>Tag</span></div>
-    <div class="card">
-      <button class="btn btn-primary u-mb-10" id="gestisci-tag">Gestisci tag${nTag ? ` (${nTag})` : ''}</button>
-      <button class="btn btn-secondary" id="bulk-tag">Applica tag in blocco</button>
+    <div class="section-lbl"><span>Backup</span></div>
+    <div class="card menu">
+      ${riga('export-json', UI_SVG.backup, `Backup completo${statoBackup}`, '', 'primaria')}
+      ${riga('export', UI_SVG.excel, 'Esporta Excel')}
+      ${riga('import-btn', UI_SVG.ripristina, 'Ripristina da backup')}
+      <input type="file" id="import-file" accept=".json,.xlsx,.xls" hidden>
     </div>
 
     <div class="section-lbl"><span>Sezioni</span></div>
-    <div class="card u-p-0">
-      <div class="patrow u-cur-pointer" id="go-energia"><div class="icon">${UI_SVG.fulmine}</div><div class="body"><div class="row1"><span class="name">Energia</span><span class="meta num">${state.bollette.length}</span></div></div><div class="chev">›</div></div>
-      <div class="divider"></div>
-      <div class="patrow u-cur-pointer" id="go-stipendi"><div class="icon">${UI_SVG.busta}</div><div class="body"><div class="row1"><span class="name">Stipendi</span><span class="meta num">${state.stipendi.length}</span></div></div><div class="chev">›</div></div>
-      <div class="divider"></div>
-      <div class="patrow u-cur-pointer" id="go-fisco"><div class="icon">${UI_SVG.busta}</div><div class="body"><div class="row1"><span class="name">Fisco</span><span class="meta num">${DICHIARAZIONI.length}</span></div></div><div class="chev">›</div></div>
+    <div class="card menu">
+      ${riga('go-energia', UI_SVG.fulmine, 'Energia', state.bollette.length)}
+      ${riga('go-stipendi', UI_SVG.busta, 'Stipendi', state.stipendi.length)}
+      ${riga('go-fisco', UI_SVG.importo, 'Fisco', DICHIARAZIONI.length)}
     </div>
 
     <div class="section-lbl"><span>Gestione</span></div>
-    <div class="card u-p-0">
-      <div class="patrow u-cur-pointer" id="go-conti"><div class="icon">${UI_SVG.conto}</div><div class="body"><div class="row1"><span class="name">Conti e strumenti</span><span class="meta num">${nConti}</span></div></div><div class="chev">›</div></div>
-      <div class="divider"></div>
-      <div class="patrow u-cur-pointer" id="go-cat"><div class="icon">${UI_SVG.tag}</div><div class="body"><div class="row1"><span class="name">Categorie</span><span class="meta num">${state.categorie.length}</span></div></div><div class="chev">›</div></div>
+    <div class="card menu">
+      ${riga('go-conti', UI_SVG.conto, 'Conti e strumenti', nConti)}
+      ${riga('go-cat', UI_SVG.tag, 'Categorie', state.categorie.length)}
+      ${riga('gestisci-tag', UI_SVG.hashtag, 'Tag', nTag)}
+      ${riga('bulk-tag', UI_SVG.hashtag, 'Applica tag in blocco')}
     </div>
 
-    <div class="section-lbl"><span>Informazioni</span></div>
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;padding:5px 0"><span class="meta">Movimenti</span><span class="num">${nMov}</span></div>
-      <div style="display:flex;justify-content:space-between;padding:5px 0"><span class="meta">Tag</span><span class="num">${nTag}</span></div>
-      <div style="display:flex;justify-content:space-between;padding:5px 0"><span class="meta">Versione</span><span>${APP_VERSION}</span></div>
+    <div class="card menu u-mt-20">
+      <div class="menu-riga pericolo" id="reset" role="button"><div class="mt">Azzera tutti i dati</div></div>
     </div>
-
-    <div class="u-mt-20"><button class="btn btn-danger" id="reset">Azzera tutti i dati</button></div>
-    <p class="meta" style="text-align:center;margin-top:16px;opacity:.6">Finanze Personali · dati solo su questo dispositivo</p>
+    <p class="menu-piede num">${nMov} movimenti · versione ${APP_VERSION}</p>
   `;
 
   // export JSON (formato di recovery primario: nativo, senza librerie)
@@ -160,7 +149,7 @@ const _bulkTag = (root) => {
       if (!q.value.trim()) { ris.innerHTML = '<div class="meta" style="padding:8px">Scrivi per cercare</div>'; return; }
       ris.innerHTML = risultati.slice(0, 100).map(m => `
         <div class="mov u-cur-pointer" data-id="${m.id}">
-          <div class="ic" style="font-size:14px">${selezionati.has(m.id) ? '✅' : '⬜'}</div>
+          <div class="spunta ${selezionati.has(m.id) ? 'on' : ''}">${selezionati.has(m.id) ? '✓' : ''}</div>
           <div class="body"><div class="d1">${escapeHtml(m.desc || m.cat)}</div><div class="d2">${fmtDataEstesaAnno(m.data)} · ${fmtEUR(m.imp)}</div></div>
         </div>`).join('');
       ris.querySelectorAll('[data-id]').forEach(el => el.addEventListener('click', () => {

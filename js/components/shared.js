@@ -105,7 +105,7 @@ export const apriSelettoreCategoria = (onSelect) => {
       <div class="cat-grid">
         ${items.map(it => `
           <div class="cat-cell ${selezionato === it ? 'sel' : ''}" data-tipo="${tipo}" data-val="${escapeHtml(it)}">
-            <div class="ci">${tipo === 'macro' ? iconaMacro(it) : '🏷️'}</div>
+            <div class="ci">${iconaMacro(tipo === 'macro' ? it : sel.macro)}</div>
             <span>${escapeHtml(it)}</span>
           </div>`).join('')}
       </div>`;

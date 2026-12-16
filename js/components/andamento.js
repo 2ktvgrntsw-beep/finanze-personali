@@ -1,10 +1,11 @@
 // andamento.js — La card "Andamento" di Analisi e la pagina di dettaglio di ogni voce.
 // Solo disegno: i numeri vengono tutti da kpiService.
 
-import { escapeHtml, fmtEUR0, nomeMese } from '../core/utils.js';
+import { escapeHtml, fmtEUR0, nomeMese, toast, todayISO } from '../core/utils.js';
 import { navigate } from '../core/router.js';
-import { andamentoAnno, storicoKpi, kpiAnno, vocePer, unaTantumAnno } from '../services/kpiService.js';
-import { todayISO } from '../core/utils.js';
+import { andamentoAnno, storicoKpi, kpiAnno, vocePer, unaTantumAnno, mattoniKpi, quotaObiettivo, obiettivoDi, obiettivoPredefinito, impostaObiettivo } from '../services/kpiService.js';
+import { apriSheet } from './shared.js';
+import { UI_SVG } from '../core/icons.js';
 
 // ─── formati ────────────────────────────────────────────────────────────────
 const _uno = (n) => (Math.round(n * 10) / 10).toFixed(1).replace('.', ',');
@@ -18,12 +19,13 @@ const _colTend = { meglio: 'var(--up)', peggio: 'var(--down)', uguale: 'var(--tx
 const _freccia = (k) => (k.tendenza === 'uguale' ? '=' : k.valore > k.prec ? '▲' : '▼');
 const _giornoMese = (iso) => `${parseInt(iso.slice(8, 10), 10)} ${nomeMese(parseInt(iso.slice(5, 7), 10) - 1).slice(0, 3).toLowerCase()}`;
 
+const _num = (v) => String(v).replace('.', ',');
 // riga sotto l'etichetta: l'obiettivo, in una riga
 const _sotto = (k) => {
-  if (k.voce === 'risparmio') return `obiettivo ≥ ${k.obiettivo}%`;
+  if (k.voce === 'risparmio') return `obiettivo ≥ ${_num(k.obiettivo)}%`;
   if (k.voce === 'desideri') return k.obiettivo != null ? `tetto ${Math.round(k.obiettivo)}%` : 'nessun tetto';
-  if (k.voce === 'emergenza') return `obiettivo ${k.obiettivo} mesi`;
-  return 'versato, non valore di mercato';
+  if (k.voce === 'emergenza') return `obiettivo ${_num(k.obiettivo)} mesi`;
+  return k.obiettivo != null ? `obiettivo ${_num(k.obiettivo)} anni` : 'versato, non valore di mercato';
 };
 
 // barra verso l'obiettivo: la tacca è l'obiettivo, la scala arriva a 1,5 volte
@@ -72,12 +74,23 @@ export const bindAndamento = (el) => {
 };
 
 // ─── pagina di dettaglio ────────────────────────────────────────────────────
-// una riga sola di spiegazione: come si calcola
-const FORMULA = {
-  risparmio: 'entrate − spese − capitale mutuo, no una tantum',
-  desideri: 'desideri / entrate, no una tantum',
-  emergenza: 'liquidità + investimenti (no fondo) / mese tipico',
-  investito: 'versato (no fondo) / 12 mesi tipici',
+// anello verso l'obiettivo (o, per i desideri, quanto del tetto è usato)
+const _anello = (k) => {
+  const q = quotaObiettivo(k);
+  if (q == null) return '';
+  const r = 30, c = 2 * Math.PI * r;
+  const testo = k.voce === 'desideri' ? 'del tetto' : 'obiettivo';
+  return `<div class="kpi-anello">
+    <svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="${r}" class="kpi-anello-fondo"/>
+      <circle cx="36" cy="36" r="${r}" class="kpi-anello-pieno" stroke="${_colStato[k.stato] || 'var(--accent)'}"
+        stroke-dasharray="${(q * c).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 36 36)"/></svg>
+    <div class="kpi-anello-t"><b class="num">${Math.round(k.valore / k.obiettivo * 100)}%</b><span>${testo}</span></div>
+  </div>`;
+};
+const _mattoni = (k) => {
+  const m = mattoniKpi(k);
+  return m.length ? `<div class="kpi-mattoni">${m.map(x => `
+    <div class="kpi-mattone ${x.stato || ''}"><span>${escapeHtml(x.lbl)}</span><b class="num">${x.segno || ''}${fmtEUR0(x.val)}</b></div>`).join('')}</div>` : '';
 };
 // le colonne della tabella per anno: [intestazione, valore]
 const COLONNE = {
@@ -125,6 +138,29 @@ const _grafico = (righe, def) => {
     <line x1="${left}" x2="${W}" y1="${y(0)}" y2="${y(0)}" class="kpi-base"/>${barre}${linea}</svg>`;
 };
 
+// Sheet per cambiare l'obiettivo della voce (per i desideri: il tetto, lo stesso di Bisogni)
+const UNITA_OBIETTIVO = { risparmio: '% delle entrate', desideri: '% delle entrate', emergenza: 'mesi', investito: 'anni di spesa' };
+const _apriObiettivo = (def, dopo) => {
+  const attuale = obiettivoDi(def.voce), pred = obiettivoPredefinito(def.voce);
+  const nome = def.voce === 'desideri' ? 'Tetto' : 'Obiettivo';
+  const togli = pred != null ? (attuale !== pred ? `Ripristina ${_num(pred)}` : '') : (attuale != null ? 'Rimuovi' : '');
+  apriSheet(`${nome} · ${def.etichetta}`, `
+    <label class="meta" for="ob-val">${nome} (${UNITA_OBIETTIVO[def.voce]})</label>
+    <input type="text" inputmode="decimal" id="ob-val" class="sheet-input" value="${attuale != null ? _num(attuale) : ''}">
+    <div class="btn-row">
+      ${togli ? `<button class="btn btn-secondary" id="ob-togli">${togli}</button>` : ''}
+      <button class="btn btn-primary" id="ob-ok">Salva</button>
+    </div>`, (body, chiudi) => {
+    body.querySelector('#ob-ok').addEventListener('click', async () => {
+      const v = parseFloat(String(body.querySelector('#ob-val').value).replace(',', '.'));
+      try { await impostaObiettivo(def.voce, v); } catch (e) { toast(e.message); return; }
+      chiudi(); toast(`${nome} salvato`); dopo();
+    });
+    const t = body.querySelector('#ob-togli');
+    if (t) t.addEventListener('click', async () => { await impostaObiettivo(def.voce, null); chiudi(); dopo(); });
+  });
+};
+
 export const renderAndamento = (root, params = {}) => {
   const def = vocePer(params.voce) || vocePer('risparmio');
   document.getElementById('view-title').textContent = def.etichetta;
@@ -136,11 +172,16 @@ export const renderAndamento = (root, params = {}) => {
 
   root.innerHTML = `
     <div class="card kpi-hero">
-      <div class="meta">${k.anno} · al ${_giornoMese(k.periodo.a)}</div>
-      <div class="kpi-big num" style="color:${_colStato[k.stato] || 'var(--txt)'}">${fmtKpi(k.valore, def.unita, true)}${def.unita !== '%' ? ` <span class="kpi-unita">${def.unita}</span>` : ''}</div>
-      ${k.prec != null ? `<div class="kpi-delta" style="color:${_colTend[k.tendenza]}">${_freccia(k)} da ${fmtKpi(k.prec, def.unita, true)} · stesso periodo ${k.confronto.anno}</div>` : ''}
-      <div class="meta u-mt-6">${_sotto(k)}</div>
-      <div class="meta kpi-formula">${FORMULA[def.voce]}</div>
+      <div class="kpi-hero-top">
+        <div class="kpi-hero-sx">
+          <div class="meta">${k.anno} · al ${_giornoMese(k.periodo.a)}</div>
+          <div class="kpi-big num" style="color:${_colStato[k.stato] || 'var(--txt)'}">${fmtKpi(k.valore, def.unita, true)}${def.unita !== '%' ? ` <span class="kpi-unita">${def.unita}</span>` : ''}</div>
+          ${k.prec != null ? `<div class="kpi-delta" style="color:${_colTend[k.tendenza]}">${_freccia(k)} da ${fmtKpi(k.prec, def.unita, true)} nel ${k.confronto.anno}</div>` : ''}
+          <button class="kpi-obiettivo" id="kpi-obiettivo">${k.obiettivo == null ? (def.voce === 'desideri' ? 'Imposta un tetto' : 'Imposta un obiettivo') : _sotto(k)} ${UI_SVG.matita}</button>
+        </div>
+        ${_anello(k)}
+      </div>
+      ${_mattoni(k)}
     </div>
     <div class="card">
       ${_grafico(righe, def)}
@@ -156,5 +197,6 @@ export const renderAndamento = (root, params = {}) => {
     <button class="btn btn-ghost u-w-100pc" id="kpi-link">${testoLink} ›</button>`;
 
   root.querySelector('#kpi-link').addEventListener('click', () => navigate(rotta));
+  root.querySelector('#kpi-obiettivo').addEventListener('click', () => _apriObiettivo(def, () => renderAndamento(root, params)));
   bindAndamento(root);
 };

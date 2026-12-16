@@ -197,7 +197,7 @@ const boot = async () => {
     }
   } catch (e) {
     console.error('Errore avvio:', e);
-    document.getElementById('app-root').innerHTML = `<div class="empty"><div class="big-ic">⚠️</div>Errore all'avvio dell'app.<br><br>${e.message}</div>`;
+    document.getElementById('app-root').innerHTML = `<div class="empty"><div class="big-ic">!</div>Errore all'avvio dell'app.<br><br>${e.message}</div>`;
   }
 };
 

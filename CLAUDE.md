@@ -122,7 +122,10 @@ prima, mai i 12 mesi mobili. Quattro voci: risparmio libero = (entrate − spese
 mutuo) / entrate, una tantum fuori da ENTRAMBI i lati, obiettivo 20%; desideri sulle entrate
 contro il tetto; mesi di emergenza = liquidità + Salvadanaio + investimenti SENZA fondo pensione
 / mese tipico (rata del mutuo intera), obiettivo 6; investito = versato senza fondo / 12 mesi
-tipici (versato, non valore di mercato). Risparmio marginale scartato: troppo rumoroso. Le
+tipici (versato, non valore di mercato). Risparmio marginale scartato: troppo rumoroso. Dalla 3.63 gli
+obiettivi si cambiano dalla pagina della voce (`impostaObiettivo`; predefiniti 20% e 6 mesi,
+investito senza obiettivo finché non lo si imposta): vivono nello store 'natura' con chiavi
+`__obiettivo…`, come il tetto dei desideri (che resta l'unica fonte di quel valore). Le
 fotografie passate della liquidità sono stime all'indietro (serieStoricoPatrimonio): una stima
 negativa non si mostra. Le una tantum si segnano con l'interruttore "Una tantum" della scheda del movimento
 (`conUnaTantum`, nessuna soglia né candidati automatici); `unaTantumAnno` e la pagina
@@ -241,6 +244,11 @@ suite Playwright.
    risolto. Esempio: "Le rate del mutuo finivano nel mese precedente: `toISOString()`
    converte in UTC e in Italia la mezzanotte locale cade nel giorno prima. Ora le
    date passano da `toISO()` (giorno locale)."
+
+## Piano privacy in sospeso
+
+`docs/piano-privacy.md`: togliere i dati personali dal repository pubblico ("tutto su
+backup"), in tre passi ordinati. Da eseguire solo quando l'utente lo chiede.
 
 ## Trappole note
 

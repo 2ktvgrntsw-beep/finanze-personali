@@ -78,7 +78,7 @@ export const renderDrill = async (root, params) => {
     });
     return `
       <div class="catrow">
-        <div class="icon" data-href="${movTarget}">${livello === 'cat' ? iconaMacro(macro) : '🏷️'}</div>
+        <div class="icon" data-href="${movTarget}">${iconaMacro(macro)}</div>
         <div class="body" data-href="${drillTarget}">
           <div class="row1">
             <span class="name">${escapeHtml(r.chiave)}</span>

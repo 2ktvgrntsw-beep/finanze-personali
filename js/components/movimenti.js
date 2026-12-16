@@ -4,7 +4,7 @@
 
 import { state, movimentiDelMese } from '../core/store.js';
 import { fmtEUR, fmtDataEstesa, nomeMese, annomese, todayISO, escapeHtml, gruppoPer, toISO } from '../core/utils.js';
-import { iconaMacro, iconaTipo } from '../core/icons.js';
+import { iconaMacro, iconaTipo, UI_SVG } from '../core/icons.js';
 import { navigate } from '../core/router.js';
 import { deleteMovimento, movimentiDiVoce } from '../services/movimentiService.js';
 import { safeWrite } from '../core/db.js';
@@ -146,7 +146,7 @@ export const renderMovimenti = async (root, params = {}) => {
     return `
       <div class="day-head"><span>${fmtDataEstesa(g)}</span><b class="num">${totGiorno < 0 ? '−' : '+'}${fmtEUR(Math.abs(totGiorno))}</b></div>
       ${righe}`;
-  }).join('') : '<div class="empty"><div class="big-ic">📭</div>Nessun movimento in questo periodo</div>';
+  }).join('') : `<div class="empty"><div class="big-ic">${UI_SVG.descrizione}</div>Nessun movimento in questo periodo</div>`;
 
   const labelPeriodo = _periodo === 'anno' ? anno
     : _periodo === 'settimana' ? 'Ultimi 7 giorni'

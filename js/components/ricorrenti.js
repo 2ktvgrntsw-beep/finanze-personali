@@ -4,7 +4,7 @@
 
 import { state } from '../core/store.js';
 import { fmtEUR, escapeHtml, round2, todayISO } from '../core/utils.js';
-import { iconaMacro } from '../core/icons.js';
+import { iconaMacro, iconaTipo, UI_SVG } from '../core/icons.js';
 import { ricorrentiAttive, saveRicorrente, deleteRicorrente, FREQUENZE } from '../services/ricorrentiService.js';
 import { applicaModificaAmbito } from '../services/movimentiService.js';
 import { apriSheet, apriSelettoreCategoria, apriDataNativa } from './shared.js';
@@ -53,7 +53,7 @@ export const renderRicorrenti = async (root) => {
 
   const rigaRic = (r) => {
     const cls = r.tipo === 'trasferimento' ? 'tr' : r.tipo === 'entrata' ? 'en' : 'sp';
-    const icona = r.tipo === 'trasferimento' ? '💠' : (r.macro ? iconaMacro(r.macro) : '🔁');
+    const icona = r.tipo === 'trasferimento' ? iconaTipo('trasferimento') : (r.macro ? iconaMacro(r.macro) : UI_SVG.ripeti);
     const bg = r.tipo === 'trasferimento' ? 'rgba(61,182,255,.18)' : 'var(--surface-2)';
     const freq = FREQ_LABEL[r.frequenza] || r.frequenza;
     const extra = r.modalita === 'soglia' ? ` · a soglia ${fmtEUR(r.soglia)}` : '';
@@ -84,10 +84,10 @@ export const renderRicorrenti = async (root) => {
     ${spese.length ? `<div class="section-lbl"><span>Spese ricorrenti</span></div>${spese.map(rigaRic).join('')}` : ''}
     ${trasf.length ? `<div class="section-lbl"><span>Accantonamenti e PAC</span></div>${trasf.map(rigaRic).join('')}` : ''}
     ${entrate.length ? `<div class="section-lbl"><span>Entrate ricorrenti</span></div>${entrate.map(rigaRic).join('')}` : ''}
-    ${!ric.length ? '<div class="empty"><div class="big-ic">🔁</div>Nessuna ricorrenza.<br>Creane una col + qui sotto, o rendi ricorrente una spesa dall\u2019inserimento.</div>' : ''}
+    ${!ric.length ? `<div class="empty"><div class="big-ic">${UI_SVG.ripeti}</div>Nessuna ricorrenza</div>` : ''}
 
-    <div class="btn-row u-mt-20"><button class="btn btn-primary" id="nuova-ric">➕ Nuova ricorrenza</button></div>
-    <div class="u-mt-10"><button class="btn btn-secondary" id="nuova-regola">⚙️ Nuova regola di accantonamento</button></div>
+    <div class="btn-row u-mt-20"><button class="btn btn-primary" id="nuova-ric">Nuova ricorrenza</button></div>
+    <div class="u-mt-10"><button class="btn btn-secondary" id="nuova-regola">Nuova regola di accantonamento</button></div>
   `;
 
   root.querySelectorAll('[data-ric]').forEach(el => el.addEventListener('click', () => _modificaRic(root, el.dataset.ric)));
@@ -106,7 +106,7 @@ const _modificaRic = (root, id) => {
   if (r.origineMutuo) {
     const isMutuo = r.origineMutuo === 'mutuo-principale';
     apriSheet(escapeHtml(r.nome), `
-      <p class="meta u-mb-8">🔗 Questa ricorrenza è <b>collegata al ${isMutuo ? 'Mutuo' : 'Finanziamento'}</b>: importo, date e classificazione seguono automaticamente la scheda del prestito.</p>
+      <p class="meta u-mb-8">Questa ricorrenza è <b>collegata al ${isMutuo ? 'Mutuo' : 'Finanziamento'}</b>: importo, date e classificazione seguono automaticamente la scheda del prestito.</p>
       <p class="meta u-mb-14">Per modificarla (rata, conto, descrizione delle rate, categoria) apri la scheda: le modifiche si rifletteranno qui da sole.</p>
       <button class="btn btn-primary" id="lr-apri">Apri la scheda del ${isMutuo ? 'Mutuo' : 'Finanziamento'}</button>
     `, (body, chiudi) => {

@@ -1244,6 +1244,47 @@ console.log('\nnessun file orfano');
   const senzaCommenti = sorgenti.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   const suggerimenti = [...senzaCommenti.matchAll(/>[^<>`]*\b[Tt]occa (un|una|per|il|la|Bisogno)\b[^<]*</g)].map(m => m[0].slice(0, 50));
   ok('niente suggerimenti "Tocca…" nelle schermate', suggerimenti.length === 0, suggerimenti.join(' | '));
+
+  // ── 3.63: icone solo SVG dell'app (niente emoji), tipo prevalente di una macro ──
+  const emoji = [...senzaCommenti.matchAll(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2B1B}\u{2B1C}\u{2705}\u{2795}\u{27A1}]\u{FE0F}?/gu)].map(m => m[0]);
+  ok('nessuna emoji usata come icona nelle schermate', emoji.length === 0, [...new Set(emoji)].join(' '));
+
+  const { tipoPrevalenteMacro } = await import('../js/services/movimentiService.js');
+  const movsProva = [
+    { macro: 'Casa', tipo: 'spesa', data: '2026-03-10', imp: 100 },
+    { macro: 'Casa', tipo: 'spesa', data: '2026-12-20', imp: 999 },   // dopo "oggi": fuori
+    { macro: 'Casa', tipo: 'spesa', data: '2025-03-01', imp: 80 },
+    { macro: 'Casa', tipo: 'spesa', data: '2025-11-30', imp: 50 },
+    { macro: 'Casa', tipo: 'spesa', data: '2025-12-31', imp: 70 },    // oltre lo stesso tratto: fuori
+    { macro: 'Casa', tipo: 'entrata', data: '2026-01-05', imp: 500 }, // tipo non prevalente: fuori
+    { macro: 'Entrate', tipo: 'entrata', data: '2026-02-01', imp: 2000 },
+    { macro: 'Entrate', tipo: 'entrata', data: '2025-02-01', imp: 1000 },
+  ];
+  // card in alto delle pagine KPI: mattoni in euro e anello (cifre inventate)
+  const { mattoniKpi, quotaObiettivo } = await import('../js/services/kpiService.js');
+  const mR = mattoniKpi({ voce: 'risparmio', obiettivo: 20, entrate: 10000, libero: 1500 });
+  ok('KPI risparmio: manca la differenza fino al 20% delle entrate', mR[2].val === 500 && mR[2].stato === 'manca' && mR[2].segno === '+', JSON.stringify(mR[2]));
+  const mD = mattoniKpi({ voce: 'desideri', obiettivo: 30, entrate: 10000, desideri: 2500 });
+  ok('KPI desideri: sotto il tetto mostra il margine', mD[2].lbl === 'Margine' && mD[2].val === 500 && mD[2].stato === 'ok', JSON.stringify(mD[2]));
+  const mE = mattoniKpi({ voce: 'emergenza', obiettivo: 6, disponibile: 20000, tipica: 2000 });
+  ok('KPI emergenza: oltre i 6 mesi', mE[2].val === 8000 && mE[2].stato === 'ok', JSON.stringify(mE[2]));
+  ok('KPI emergenza senza disponibile: niente mattoni', mattoniKpi({ voce: 'emergenza', obiettivo: 6, disponibile: null, tipica: 2000 }).length === 0);
+  ok('anello: quota dell\'obiettivo tra 0 e 1, nulla senza obiettivo',
+    quotaObiettivo({ valore: 15, obiettivo: 20 }) === 0.75 && quotaObiettivo({ valore: 40, obiettivo: 20 }) === 1 && quotaObiettivo({ valore: 1, obiettivo: null }) === null);
+  // obiettivi regolabili: predefiniti finché l'utente non li cambia, valori fuori misura rifiutati
+  const { obiettivoDi, impostaObiettivo } = await import('../js/services/kpiService.js');
+  const { state: st } = await import('../js/core/store.js');
+  const naturaPrima = st.natura;
+  st.natura = {};
+  ok('obiettivi predefiniti: risparmio 20%, emergenza 6 mesi, investito nessuno',
+    obiettivoDi('risparmio') === 20 && obiettivoDi('emergenza') === 6 && obiettivoDi('investito') === null);
+  st.natura = { __obiettivoRisparmio: 25, __obiettivoEmergenza: 9, __obiettivoInvestito: 2 };
+  ok('obiettivi impostati dall\'utente prevalgono', obiettivoDi('risparmio') === 25 && obiettivoDi('emergenza') === 9 && obiettivoDi('investito') === 2);
+  let rifiutato = false;
+  try { await impostaObiettivo('risparmio', 150); } catch { rifiutato = true; }
+  ok('obiettivo fuori misura rifiutato prima di scrivere', rifiutato);
+  st.natura = naturaPrima;
+  ok('tipo prevalente di una macro', tipoPrevalenteMacro('Casa', movsProva) === 'spesa' && tipoPrevalenteMacro('Entrate', movsProva) === 'entrata');
 }
 
 console.log(`\n${passati} passati, ${falliti} falliti\n`);
