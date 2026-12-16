@@ -212,6 +212,7 @@ export const montaTastierino = (container, valoreIniziale, onChange, onDone) => 
 // IDEMPOTENTE: listener attaccati una volta sola, callback aggiornabile.
 export const abilitaSwipeIndietro = (el, onBack) => {
   el._swipeBackCb = onBack;
+  el.dataset.swipeIndietro = '1';   // lo swipe dal bordo del router lascia fare a questa pagina
   if (el._swipeBackAttivo) return;
   el._swipeBackAttivo = true;
   let x0 = null, y0 = null;
@@ -224,6 +225,6 @@ export const abilitaSwipeIndietro = (el, onBack) => {
     const dy = e.changedTouches[0].clientY - y0;
     x0 = y0 = null;
     if (dx < 80 || Math.abs(dy) > dx * 0.6) return;   // solo destra, deciso, non verticale
-    el._swipeBackCb();
+    if (el._swipeBackCb) el._swipeBackCb();   // il router la azzera a ogni cambio di pagina
   }, { passive: true });
 };

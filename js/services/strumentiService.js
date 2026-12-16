@@ -76,9 +76,15 @@ export const versamentiDi = (s) => {
   return state.movimenti.filter(m => m.tipo === 'trasferimento' && m.strumentoId === s.id && m.contoDest === c.nome);
 };
 
-export const versato = (s) => round2(
-  versamentiDi(s).reduce((a, m) => a + m.imp, 0) + (s.eventi || []).reduce((a, e) => a + (e.v || 0), 0)
-);
+// finoA (AAAA-MM-GG, facoltativo): il versato a quella data, per lo storico
+// dell'Andamento. Senza, tutto quello che c'è.
+export const versato = (s, finoA = null) => {
+  const entro = (d) => !finoA || d <= finoA;
+  return round2(
+    versamentiDi(s).filter(m => entro(m.data)).reduce((a, m) => a + m.imp, 0)
+    + (s.eventi || []).filter(e => entro(e.data || '')).reduce((a, e) => a + (e.v || 0), 0)
+  );
+};
 
 export const strumentiDelConto = (conto, { anche_chiusi = true } = {}) =>
   state.strumenti.filter(s => s.contoId === conto.id && (anche_chiusi || !s.chiuso));

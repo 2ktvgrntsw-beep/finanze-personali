@@ -3,7 +3,7 @@
 // l'app dopo un deploy, basta incrementare CACHE_VERSION: il vecchio cache viene
 // eliminato e i file ricaricati.
 
-const CACHE_VERSION = 'finanze-v3.57.0';
+const CACHE_VERSION = 'finanze-v3.59.0';
 
 const ASSETS = [
   './',
@@ -18,6 +18,7 @@ const ASSETS = [
   './js/core/store.js',
   './js/core/seed.js',
   './js/core/router.js',
+  './js/core/navigazione.js',
   './js/core/icons.js',
   './js/core/sparkline.js',
   './js/core/seedBollette.js',
@@ -51,6 +52,7 @@ const ASSETS = [
   './js/services/contiService.js',
   './js/services/strumentiService.js',
   './js/services/naturaService.js',
+  './js/services/kpiService.js',
   './js/services/prestitiService.js',
   './js/services/patrimonioService.js',
   './js/services/categorieService.js',
@@ -75,6 +77,7 @@ const ASSETS = [
   './js/components/investimenti.js',
   './js/components/operazioniInvestimento.js',
   './js/components/bisogni.js',
+  './js/components/andamento.js',
   './js/components/dettaglioInvestimento.js',
   './js/components/categorie.js',
   './js/components/tag.js',

@@ -978,6 +978,107 @@ console.log('\ntredicesime 2022-2024 separate, tredicesime parziali e ratei (3.5
   state.stipendi = [];
 }
 
+console.log('\nandamento: i KPI sull\'anno (3.58)');
+{
+  const K = await import('../js/services/kpiService.js');
+  const { bilancioTra } = await import('../js/services/bilancioService.js');
+  const { todayISO } = await import('../js/core/utils.js');
+  const idx = () => {
+    state._idxMovByMese = {};
+    for (const m of state.movimenti) (state._idxMovByMese[m.annomese] = state._idxMovByMese[m.annomese] || []).push(m);
+    state._idxContoByNome = Object.fromEntries(state.conti.map(c => [c.nome, c]));
+  };
+  const mov = (id, data, tipo, imp, extra = {}) => ({ id, data, annomese: data.slice(0, 7), tipo, imp, tag: [], macro: '', cat: '', sub: '', ...extra });
+  const base = () => {
+    state.conti = []; state.strumenti = []; state.snapshot = []; state.stipendi = []; state.finanziamenti = [];
+    state.mutuo = null; state.eventiMutuo = []; state.natura = { 'Svago›Cinema': 'D', 'Casa›Spesa': 'B' };
+  };
+
+  // Il 29 febbraio non esiste in ogni anno: il confronto non deve finire a marzo.
+  ok('stesso giorno: 29/2 diventa 28/2 nell\'anno non bisestile', K.stessoGiorno('2028-02-29', 2027) === '2027-02-28');
+
+  // "Stesso periodo dell'anno prima": l'anno in corso si ferma a oggi e si confronta
+  // con lo stesso tratto, non con l'anno intero (che sembrerebbe sempre più alto).
+  const p = K.periodoAnno(2026, '2026-06-15'), c = K.periodoConfronto(2026, '2026-06-15');
+  ok('anno in corso: da gennaio a oggi', p.da === '2026-01-01' && p.a === '2026-06-15' && p.parziale);
+  ok('confronto: lo stesso tratto dell\'anno prima', c.da === '2025-01-01' && c.a === '2025-06-15');
+  ok('anno passato: intero, confrontato con l\'anno intero prima', K.periodoConfronto(2024, '2026-06-15').a === '2023-12-31');
+
+  // Risparmio libero: una tantum fuori da ENTRAMBI i lati. La formula del compito
+  // metteva il rimborso IRPEF al numeratore ma non al denominatore (32% invece di 18%).
+  base();
+  state.movimenti = [
+    mov('e1', '2026-03-01', 'entrata', 3000, { macro: 'Entrate', cat: 'Stipendio', sub: 'Busta Paga' }),
+    mov('e2', '2026-04-01', 'entrata', 1000, { macro: 'Entrate', cat: 'Rimborsi', tag: ['una tantum'] }),
+    mov('s1', '2026-03-05', 'spesa', 1500, { macro: 'Casa', cat: 'Spesa' }),
+    mov('s2', '2026-03-06', 'spesa', 900, { macro: 'Svago', cat: 'Cinema' }),
+    mov('s3', '2026-03-07', 'spesa', 300, { macro: 'Svago', cat: 'Cinema', tag: ['una tantum'] }),
+    mov('e0', '2025-03-01', 'entrata', 2000, { macro: 'Entrate', cat: 'Stipendio', sub: 'Busta Paga' }),
+    mov('s0', '2025-03-05', 'spesa', 1800, { macro: 'Casa', cat: 'Spesa' }),
+    mov('sx', '2025-09-01', 'spesa', 5000, { macro: 'Casa', cat: 'Spesa' }),   // dopo il 15/6: fuori dal confronto
+  ];
+  idx();
+  const r = K.kpiAnno('risparmio', 2026, '2026-06-15');
+  // (3000 − (1500 + 900)) / 3000 = 20%: né i 1000 di rimborso né i 300 una tantum
+  ok('risparmio libero senza una tantum sopra e sotto', vicino(r.valore, 20, 0.01) && r.entrate === 3000, JSON.stringify({ v: r.valore, e: r.entrate }));
+  // confronto fino al 15/6/2025: (2000 − 1800) / 2000 = 10%; la spesa di settembre non c'entra
+  ok('il confronto si ferma allo stesso giorno dell\'anno prima', vicino(r.prec, 10, 0.01), String(r.prec));
+  ok('tendenza e stato: 20% contro 10%, obiettivo 20%', r.tendenza === 'meglio' && r.stato === 'ok');
+  // desideri: 900 / 3000 = 30%; il desiderio una tantum da 300 non entra (prima sì)
+  const d = K.kpiAnno('desideri', 2026, '2026-06-15');
+  ok('desideri senza il desiderio una tantum', vicino(d.valore, 30, 0.01), String(d.valore));
+
+  // bilancioTra sull'anno intero = la riga di bilancioAnnuale: il refactor non sposta
+  // niente, mutuo compreso (capitale abbinato rata per rata).
+  state.mutuo = { importo_iniziale: 12000, tasso: 2, durata_mesi: 24, rata: 510.48, data_inizio: '2025-12-31', macro: 'Casa', cat: 'Affitto/Mutuo', sub: 'Rata Mutuo' };
+  state.movimenti.push(mov('m1', '2026-01-31', 'spesa', 510.48, { macro: 'Casa', cat: 'Affitto/Mutuo', sub: 'Rata Mutuo' }));
+  idx();
+  const tra = bilancioTra('2026-01-01', '2026-12-31');
+  const ann = bilAnn().find(x => x.anno === '2026');
+  ok('bilancioTra sull\'anno = bilancioAnnuale', ['entrate', 'speso', 'capitaleDebito', 'risparmiato', 'tassoOrdinario', 'desideri'].every(k => tra[k] === ann[k]));
+  ok('libero = risparmiato ordinario − capitale del mutuo', tra.capitaleDebito > 0 && vicino(tra.liberoOrdinario, tra.risparmiatoOrdinario - tra.capitaleDebito, 0.001));
+
+  // Stato rispetto all'obiettivo: più alto è meglio (risparmio) o più basso (desideri).
+  ok('stato: 17% su 20% è "quasi", 15% è "no"', K.statoKpi(17, 20, 'alto') === 'quasi' && K.statoKpi(15, 20, 'alto') === 'no');
+  ok('stato: desideri 32% su tetto 30% "quasi", 38% "no", 28% "ok"', K.statoKpi(32, 30, 'basso') === 'quasi' && K.statoKpi(38, 30, 'basso') === 'no' && K.statoKpi(28, 30, 'basso') === 'ok');
+  ok('senza tetto nessuno stato', K.statoKpi(38, null, 'basso') === null);
+  ok('tendenza: desideri che salgono peggiorano', K.tendenza(38, 36, 'basso', '%') === 'peggio' && K.tendenza(20.2, 20, 'alto', '%') === 'uguale');
+
+  // Mesi di emergenza: liquidità + Salvadanaio + investimenti, MAI il fondo pensione.
+  base();
+  const oggi = todayISO(), Y = Number(oggi.slice(0, 4));
+  state.conti = [
+    { id: 'c', nome: 'Conto', tipo: 'liquidita', saldo_iniziale: 3000, data_saldo: `${Y - 1}-01-01` },
+    { id: 's', nome: 'Salvadanaio', tipo: 'risparmio', saldo_iniziale: 1000, data_saldo: `${Y - 1}-01-01` },
+    { id: 'i', nome: 'Broker', tipo: 'investimenti', saldo_iniziale: 0, data_saldo: `${Y - 1}-01-01` },
+    { id: 'f', nome: 'Fondo', tipo: 'investimenti', saldo_iniziale: 0, data_saldo: `${Y - 1}-01-01`, fondoPensione: true },
+  ];
+  state.strumenti = [{ id: 'si', nome: 'ETF', contoId: 'i', eventi: [{ tipo: 'sposta-in', data: `${Y - 1}-06-01`, v: 2000 }] },
+    { id: 'sf', nome: 'Volontari', contoId: 'f', eventi: [{ tipo: 'sposta-in', data: `${Y - 1}-06-01`, v: 5000 }] }];
+  // 12 mesi di spesa da 1000: il mese tipico è 1000 (spese pagate da conti non tracciati)
+  state.movimenti = Array.from({ length: 12 }, (_, i) => mov('t' + i, `${Y - 1}-${String(i + 1).padStart(2, '0')}-10`, 'spesa', 1000, { macro: 'Casa', cat: 'Spesa' }));
+  idx();
+  const em = K.kpiAnno('emergenza', Y, oggi);
+  ok('emergenza: (3000 + 1000 + 2000) / 1000 = 6 mesi, fondo escluso', vicino(em.valore, 6, 0.01) && em.disponibile === 6000 && em.stima === false, JSON.stringify({ v: em.valore, d: em.disponibile }));
+  // il versato a una data: l'ETF entra a giugno dell'anno scorso
+  ok('versato a una data', K.versatoInvestitoA(`${Y - 1}-05-31`) === 0 && K.versatoInvestitoA(oggi) === 2000);
+  const inv = K.kpiAnno('investito', Y, oggi);
+  ok('investito: 2000 / (12 × 1000) = 0,17 anni', vicino(inv.valore, 0.17, 0.001), String(inv.valore));
+
+  // Una stima di liquidità negativa (succede nel 2016: ai movimenti manca qualcosa)
+  // non diventa un numero: "non disponibile".
+  // 50.000 entrati il 1° gennaio ma oggi ce ne sono 6.000: a fine anno scorso la
+  // ricostruzione all'indietro dà 6.000 − 50.000, impossibile.
+  state.movimenti = [...state.movimenti, mov('big', `${Y}-01-01`, 'entrata', 50000, { macro: 'Entrate', cat: 'Vendite' })];
+  idx();
+  const neg = K.storicoKpi('emergenza', oggi).find(x => x.anno === String(Y - 1));
+  ok('stima negativa → nessun valore', neg && neg.valore === null, JSON.stringify(neg && { v: neg.valore, d: neg.disponibile, s: neg.stima, m: neg.mese }));
+  // il primo anno con dati parte a gennaio qui; con dati da aprile è "incompleto"
+  state.movimenti = [mov('a', `${Y - 1}-04-04`, 'spesa', 10, { macro: 'Casa', cat: 'Spesa' })]; idx();
+  ok('primo anno da aprile segnato come incompleto', K.storicoKpi('risparmio', oggi).find(x => x.anno === String(Y - 1)).incompleto === `${Y - 1}-04`);
+  base(); state.movimenti = []; idx();
+}
+
 console.log('\nnessun file orfano');
 {
   // Ogni modulo in js/ deve essere raggiungibile da app.js seguendo gli import.
@@ -1002,6 +1103,74 @@ console.log('\nnessun file orfano');
   }
   const orfani = tutti.filter(f => !visti.has(f)).map(f => f.slice(radice.href.length));
   ok('ogni modulo in js/ e\' usato dall\'app', orfani.length === 0, orfani.join(', '));
+}
+
+
+// ── navigazione: pile per scheda, indietro, pagina madre (3.59) ──
+{
+  const { creaNavigazione, genitoreDi, catenaDi, tabDi, hashDi } = await import('../js/core/navigazione.js');
+  const { buildHash } = { buildHash: hashDi };
+  // ogni rotta registrata in app.js ha una scheda (nessuna finisce nel vuoto)
+  const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+  const rotte = [...app.matchAll(/registerRoute\('([a-z-]+)'/g)].map(m => m[1]);
+  const principali = ['spese', 'movimenti', 'patrimonio', 'ricorrenti', 'analisi', 'impostazioni'];
+  const senzaMadre = rotte.filter(r => !principali.includes(r) && genitoreDi(r, {}).name === 'spese' && r !== 'drill');
+  ok('navigazione: ogni sottopagina ha una pagina madre esplicita', senzaMadre.length === 0, senzaMadre.join(', '));
+  ok('navigazione: catena andamento → analisi', catenaDi('andamento', { voce: 'risparmio' }).map(c => c.name).join('>') === 'analisi>andamento');
+  ok('navigazione: catena busta → stipendi → altro',
+    catenaDi('stipendio-dettaglio', { id: 'x' }).map(c => c.name).join('>') === 'impostazioni>stipendi>stipendio-dettaglio');
+  ok('navigazione: drill di una categoria risale al drill della macro',
+    genitoreDi('drill', { macro: 'Casa', cat: 'Bollette', periodo: 'mese', mese: '2026-03' }).params.cat === undefined);
+  ok('navigazione: movimenti filtrati hanno per madre Movimenti', tabDi('movimenti', { macro: 'Casa' }) === 'movimenti');
+
+  // riapertura su una sottopagina: l'indietro porta alla madre (mai bloccati)
+  let n = creaNavigazione();
+  n.registra('andamento', { voce: 'emergenza' });
+  ok('navigazione: avvio a freddo su sottopagina → scheda Analisi', n.tab === 'analisi');
+  ok('navigazione: avvio a freddo, indietro → Analisi', n.destinazioneIndietro()?.hash === '#/analisi');
+
+  // percorso normale dentro una scheda e cambio di scheda
+  n = creaNavigazione();
+  n.registra('analisi', {});
+  n.registra('andamento', { voce: 'desideri' });
+  n.impostaTitolo('Desideri');
+  n.registra('bisogni', {});
+  ok('navigazione: indietro torna alla pagina precedente', n.destinazioneIndietro()?.hash === buildHash('andamento', { voce: 'desideri' }));
+  ok('navigazione: l\'etichetta usa il titolo mostrato dalla pagina', n.destinazioneIndietro()?.titolo === 'Desideri');
+  n.registra('movimenti', { macro: 'Svago', da: '2026-01-01', a: '2026-12-16' });
+  ok('navigazione: un link a Movimenti filtrati resta nella scheda Analisi', n.tab === 'analisi' && n.pila().length === 4);
+  n.registra('spese', {}, 'spese');
+  ok('navigazione: toccando un\'altra scheda si cambia scheda', n.tab === 'spese');
+  ok('navigazione: tornando su Analisi la si ritrova dove era',
+    n.destinazioneTab('analisi').hash === buildHash('movimenti', { macro: 'Svago', da: '2026-01-01', a: '2026-12-16' }));
+  n.registra('movimenti', { macro: 'Svago', da: '2026-01-01', a: '2026-12-16' }, 'analisi');
+  ok('navigazione: ritrovata, l\'indietro resta dentro Analisi', n.tab === 'analisi' && n.destinazioneIndietro()?.name === 'bisogni');
+  ok('navigazione: tocco sulla scheda attiva → radice', n.destinazioneTab('analisi').hash === '#/analisi');
+  n.registra('analisi', {}, 'analisi');
+  ok('navigazione: la radice azzera la pila', n.pila().length === 1);
+
+  // indietro del browser = hash già nella pila: si taglia, non si accumula
+  n = creaNavigazione();
+  n.registra('impostazioni', {});
+  n.registra('stipendi', {});
+  n.registra('stipendi-anno', { anno: '2025' });
+  n.registra('stipendi', {});
+  ok('navigazione: tornare a una pagina della pila la taglia lì', n.pila().length === 2);
+
+  // frecce del mese nel drill: non riempiono la pila
+  n = creaNavigazione();
+  n.registra('spese', {});
+  n.registra('drill', { macro: 'Casa', periodo: 'mese', mese: '2026-11' });
+  n.registra('drill', { macro: 'Casa', periodo: 'mese', mese: '2026-10' });
+  n.registra('drill', { macro: 'Casa', periodo: 'mese', mese: '2026-09' });
+  ok('navigazione: cambiare mese non aggiunge passi', n.pila().length === 2 && n.destinazioneIndietro()?.hash === '#/spese');
+
+  // inserimento lasciato a metà: tornando sulla scheda non si riapre il modulo
+  n = creaNavigazione();
+  n.registra('movimenti', {});
+  n.registra('modifica', { id: 'm1' });
+  n.registra('patrimonio', {}, 'patrimonio');
+  ok('navigazione: tornando sulla scheda il modulo abbandonato non ricompare', n.destinazioneTab('movimenti').hash === '#/movimenti');
 }
 
 console.log(`\n${passati} passati, ${falliti} falliti\n`);

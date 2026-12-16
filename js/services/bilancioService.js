@@ -92,25 +92,26 @@ const _pianoMutuo = () => {
 const _eRataMutuo = (m, chiave) => !!chiave
   && m.macro === chiave.macro && m.cat === chiave.cat && (chiave.sub ? m.sub === chiave.sub : true);
 
-export const bilancioAnnuale = () => {
-  const piano = _pianoMutuo();
+// Riga vuota dell'accumulo: una per anno (bilancioAnnuale) o una sola (bilancioTra).
+const _rigaVuota = (chiave) => ({
+  chiave, entrate: 0, entrateStraordinarie: 0, stipendiRegistrati: 0, extraStipendio: 0, stipMese: {},
+  speso: 0, spesoStraordinario: 0, accantonato: 0, nMov: 0,
+  rateMutuo: 0, capitaleMutuo: 0, interessiMutuo: 0, rateMancanti: 0, straordinari: [],
+  // speso per natura (bisogno/desiderio/da classificare) e quota capitale del mutuo
+  // per natura: il capitale esce dallo speso, quindi esce anche dalla sua natura
+  spesoNat: { B: 0, D: 0, N: 0 }, capitaleNat: { B: 0, D: 0, N: 0 },
+});
+
+// L'ACCUMULO, unica copia della logica (dalla 3.58): prima viveva dentro
+// bilancioAnnuale e valeva solo per anno solare. chiaveDi(m) dice in quale riga va
+// il movimento (null = fuori). Ritorna { per, mesiAbbinati }.
+const _accumula = (movimenti, chiaveDi, piano) => {
   const mesiAbbinati = new Set();
-  const annoOggi = String(new Date().getFullYear());
-  const meseOggi = new Date().getMonth() + 1;
-
   const per = {};
-  const riga = (a) => (per[a] = per[a] || {
-    anno: a, entrate: 0, entrateStraordinarie: 0, stipendiRegistrati: 0, extraStipendio: 0, stipMese: {},
-    speso: 0, spesoStraordinario: 0, accantonato: 0, nMov: 0,
-    rateMutuo: 0, capitaleMutuo: 0, interessiMutuo: 0, rateMancanti: 0, straordinari: [],
-    // speso per natura (bisogno/desiderio/da classificare) e quota capitale del mutuo
-    // per natura: il capitale esce dallo speso, quindi esce anche dalla sua natura
-    spesoNat: { B: 0, D: 0, N: 0 }, capitaleNat: { B: 0, D: 0, N: 0 },
-  });
-
-  for (const m of state.movimenti) {
-    const a = _anno(m);
-    const r = riga(a);
+  for (const m of movimenti) {
+    const k = chiaveDi(m);
+    if (k == null) continue;
+    const r = (per[k] = per[k] || _rigaVuota(k));
     r.nMov++;
     const straord = _isUnaTantum(m);
     if (m.tipo === 'entrata') {
@@ -146,6 +147,64 @@ export const bilancioAnnuale = () => {
     }
     if (straord) r.straordinari.push({ id: m.id, data: m.data, tipo: m.tipo, desc: m.desc, imp: round2(m.imp) });
   }
+  return { per, mesiAbbinati };
+};
+
+// I numeri di una riga accumulata: gli stessi per un anno e per un intervallo.
+const _chiudi = (r) => {
+  const entrate = round2(r.entrate);
+  const capitaleDebito = round2(r.capitaleMutuo);
+  const interessiDebito = round2(r.rateMutuo - capitaleDebito);   // il resto della rata
+  const speso = round2(r.speso - capitaleDebito);   // gli interessi restano spesa
+  const accantonato = round2(r.accantonato);
+  const rimasto = round2(entrate - speso - capitaleDebito - accantonato);
+  const risparmiato = round2(entrate - speso);
+  // Versione "ricorrente": tolte le partite straordinarie da entrambi i lati.
+  const entrateOrd = round2(entrate - r.entrateStraordinarie);
+  const spesoOrd = round2(speso - r.spesoStraordinario);
+  const risparmiatoOrd = round2(entrateOrd - spesoOrd);
+  // RISPARMIO LIBERO (3.58): il risparmiato ordinario senza il capitale del mutuo,
+  // cioè quello che resta davvero a disposizione. Numeratore e denominatore senza
+  // una tantum TUTTI E DUE: con il rimborso IRPEF sopra e non sotto, il 2026 veniva
+  // 32% invece di 18%.
+  const liberoOrd = round2(risparmiatoOrd - capitaleDebito);
+  return {
+    entrate, speso, accantonato, rimasto, risparmiato,
+    capitaleDebito, interessiDebito, rateDebito: round2(r.rateMutuo),
+    rateMancanti: r.rateMancanti,
+    tasso: entrate > 0 ? round2(risparmiato / entrate * 100) : null,
+    // il tasso al netto delle una tantum: è quello che dice come vivi davvero
+    tassoOrdinario: entrateOrd > 0 ? round2(risparmiatoOrd / entrateOrd * 100) : null,
+    entrateStraordinarie: round2(r.entrateStraordinarie),
+    entrateOrdinarie: entrateOrd,
+    spesoOrdinario: spesoOrd,
+    risparmiatoOrdinario: risparmiatoOrd,
+    liberoOrdinario: liberoOrd,
+    tassoLibero: entrateOrd > 0 ? round2(liberoOrd / entrateOrd * 100) : null,
+    // lo speso diviso per natura, SENZA la quota capitale del mutuo (come lo speso)
+    bisogni: round2(r.spesoNat.B - r.capitaleNat.B),
+    desideri: round2(r.spesoNat.D - r.capitaleNat.D),
+    nonClassificato: round2(r.spesoNat.N - r.capitaleNat.N),
+    spesoStraordinario: round2(r.spesoStraordinario),
+    straordinari: r.straordinari.sort((a, b) => b.imp - a.imp),
+    nMov: r.nMov,
+    inRosso: rimasto < 0,
+  };
+};
+
+// Bilancio fra due date (incluse): stessi campi di una riga di bilancioAnnuale (senza
+// il riscontro con le buste). Serve all'Andamento, che confronta periodi non solari
+// (da gennaio a oggi contro lo stesso periodo dell'anno prima).
+export const bilancioTra = (da, a) => {
+  const { per } = _accumula(state.movimenti, (m) => (m.data >= da && m.data <= a ? 'p' : null), _pianoMutuo());
+  return { da, a, ..._chiudi(per.p || _rigaVuota('p')) };
+};
+
+export const bilancioAnnuale = () => {
+  const piano = _pianoMutuo();
+  const annoOggi = String(new Date().getFullYear());
+  const meseOggi = new Date().getMonth() + 1;
+  const { per, mesiAbbinati } = _accumula(state.movimenti, _anno, piano);
 
   // Rate previste dal piano che nel registro non hanno trovato un movimento: non
   // entrano nei conti (dal conto non e' uscito niente) ma vanno dichiarate.
@@ -176,46 +235,22 @@ export const bilancioAnnuale = () => {
   const riscontro = _riscontroStipendi(stipMese, nettoBusteMese);
 
   return Object.values(per).map(r => {
-    const entrate = round2(r.entrate);
-    const capitaleDebito = round2(r.capitaleMutuo);
-    const interessiDebito = round2(r.rateMutuo - capitaleDebito);   // il resto della rata
-    const speso = round2(r.speso - capitaleDebito);   // gli interessi restano spesa
-    const accantonato = round2(r.accantonato);
-    const rimasto = round2(entrate - speso - capitaleDebito - accantonato);
-    const risparmiato = round2(entrate - speso);
-    // Versione "ricorrente": tolte le partite straordinarie da entrambi i lati.
-    const entrateOrd = round2(entrate - r.entrateStraordinarie);
-    const spesoOrd = round2(speso - r.spesoStraordinario);
-    const risparmiatoOrd = round2(entrateOrd - spesoOrd);
-    const buste = round2(nettoBuste[r.anno] || 0);
+    const anno = r.chiave;
+    const c = _chiudi(r);
+    const buste = round2(nettoBuste[anno] || 0);
     return {
-      anno: r.anno,
-      parziale: r.anno === annoOggi,
-      finoAlMese: r.anno === annoOggi ? meseOggi : 12,
-      entrate, speso, accantonato, rimasto, risparmiato,
-      capitaleDebito, interessiDebito, rateDebito: round2(r.rateMutuo),
-      rateMancanti: r.rateMancanti,
-      tasso: entrate > 0 ? round2(risparmiato / entrate * 100) : null,
-      // il tasso al netto delle una tantum: è quello che dice come vivi davvero
-      tassoOrdinario: entrateOrd > 0 ? round2(risparmiatoOrd / entrateOrd * 100) : null,
-      entrateStraordinarie: round2(r.entrateStraordinarie),
-      entrateOrdinarie: entrateOrd,
-      // lo speso diviso per natura, SENZA la quota capitale del mutuo (come lo speso)
-      bisogni: round2(r.spesoNat.B - r.capitaleNat.B),
-      desideri: round2(r.spesoNat.D - r.capitaleNat.D),
-      nonClassificato: round2(r.spesoNat.N - r.capitaleNat.N),
-      spesoStraordinario: round2(r.spesoStraordinario),
-      straordinari: r.straordinari.sort((a, b) => b.imp - a.imp),
+      anno,
+      parziale: anno === annoOggi,
+      finoAlMese: anno === annoOggi ? meseOggi : 12,
+      ...c,
       // riscontro con l'archivio buste paga
       stipendiRegistrati: round2(r.stipendiRegistrati),
       extraStipendio: round2(r.extraStipendio),   // buoni pasto, welfare: non sono nel netto
       nettoBuste: buste,
       scartoBuste: buste ? round2(r.stipendiRegistrati - buste) : null,
       // riscontro MESE PER MESE: solo i mesi che hanno un cedolino
-      mesiConCedolino: Object.keys(nettoBusteMese).filter(am => am.startsWith(r.anno)).length,
-      riscontroFuori: riscontro.filter(g => g.mesi[0].startsWith(r.anno)),
-      nMov: r.nMov,
-      inRosso: rimasto < 0,
+      mesiConCedolino: Object.keys(nettoBusteMese).filter(am => am.startsWith(anno)).length,
+      riscontroFuori: riscontro.filter(g => g.mesi[0].startsWith(anno)),
     };
   }).sort((a, b) => b.anno.localeCompare(a.anno));
 };
@@ -257,8 +292,10 @@ export const entrateTra = (da, a) => {
 
 // Desideri in % delle entrate ordinarie (senza una tantum) fra due date: è la misura
 // del tetto dei desideri (pagina Bisogni e card in Analisi).
+// Le una tantum escono da ENTRAMBI i lati (dalla 3.58): prima le entrate una tantum
+// uscivano dal denominatore ma un desiderio una tantum restava al numeratore.
 export const quotaDesideriSuEntrate = (da, a) => {
-  const v = vociTra(da, a);
+  const v = vociTra(da, a, { escludiUnaTantum: true });
   const e = entrateTra(da, a).ordinarie;
   return { desideri: v.D, entrate: e, pct: e > 0 ? v.D / e * 100 : null, bisogni: v.B, nonClass: v.N };
 };
