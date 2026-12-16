@@ -98,18 +98,26 @@ export const modificaMassiva = async (ids, modifiche) => {
 
 // Modifica massiva multi-campo: applica a tutti gli id selezionati i campi indicati.
 // patch può contenere: tipo, macro, cat, sub, conto, contoDest, desc, e tagAdd (tag da aggiungere).
+// La modifica di un movimento in blocco, PURA (testabile): restituisce la copia.
+// tagRemove confronta senza maiuscole ('Una tantum' = 'una tantum').
+export const applicaPatch = (m, patch) => {
+  const nuovo = { ...m };
+  if (patch.tipo !== undefined) nuovo.tipo = patch.tipo;
+  if (patch.macro !== undefined) { nuovo.macro = patch.macro; nuovo.cat = patch.cat || ''; nuovo.sub = patch.sub || ''; }
+  if (patch.conto !== undefined) nuovo.conto = patch.conto;
+  if (patch.contoDest !== undefined) nuovo.contoDest = patch.contoDest;
+  if (patch.desc !== undefined && patch.desc !== '') nuovo.desc = patch.desc;
+  if (patch.tagAdd) nuovo.tag = Array.from(new Set([...(m.tag || []), patch.tagAdd]));
+  if (patch.tagRemove) {
+    const via = String(patch.tagRemove).toLowerCase();
+    nuovo.tag = (nuovo.tag || []).filter(t => String(t).toLowerCase() !== via);
+  }
+  return nuovo;
+};
+
 export const modificaBulk = async (ids, patch) => {
   const set = new Set(ids);
-  const daAggiornare = state.movimenti.filter(m => set.has(m.id)).map(m => {
-    const nuovo = { ...m };
-    if (patch.tipo !== undefined) nuovo.tipo = patch.tipo;
-    if (patch.macro !== undefined) { nuovo.macro = patch.macro; nuovo.cat = patch.cat || ''; nuovo.sub = patch.sub || ''; }
-    if (patch.conto !== undefined) nuovo.conto = patch.conto;
-    if (patch.contoDest !== undefined) nuovo.contoDest = patch.contoDest;
-    if (patch.desc !== undefined && patch.desc !== '') nuovo.desc = patch.desc;
-    if (patch.tagAdd) nuovo.tag = Array.from(new Set([...(m.tag || []), patch.tagAdd]));
-    return nuovo;
-  });
+  const daAggiornare = state.movimenti.filter(m => set.has(m.id)).map(m => applicaPatch(m, patch));
   await dbBulkPut('movimenti', daAggiornare);
   await refreshAll();
   if (patch.macro !== undefined) await riallineaSuggerimenti();
@@ -121,6 +129,11 @@ export const modificaBulk = async (ids, patch) => {
 export const applicaTagBulk = async (ids, tagNome) => {
   if (!tagNome) return 0;
   return modificaBulk(ids, { tagAdd: tagNome });
+};
+
+export const togliTagBulk = async (ids, tagNome) => {
+  if (!tagNome) return 0;
+  return modificaBulk(ids, { tagRemove: tagNome });
 };
 
 // --- Filtri di base ---
@@ -193,6 +206,12 @@ export const movimentiDiVoce = (movs, filtro = {}) => {
 // come vivi, non il mese in cui hai saldato l'auto. Unica fonte della regola: eUnaTantum.
 export const TAG_UNA_TANTUM = 'una tantum';
 export const eUnaTantum = (m) => (m.tag || []).some(t => String(t).toLowerCase() === TAG_UNA_TANTUM);
+// L'interruttore "Una tantum" del movimento (3.60): accende o spegne il tag, senza
+// toccare gli altri e senza badare a come era scritto ('Una Tantum').
+export const conUnaTantum = (tag = [], acceso) => {
+  const altri = tag.filter(t => String(t).toLowerCase() !== TAG_UNA_TANTUM);
+  return acceso ? [...altri, TAG_UNA_TANTUM] : altri;
+};
 
 // MEDIANA, non media. Una spesa una tantum grossa avvelena la media per un anno
 // intero: dopo il saldo dell'auto di luglio 2023, la media a 12 mesi diceva 4.120 EUR

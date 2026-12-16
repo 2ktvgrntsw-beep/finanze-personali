@@ -14,9 +14,8 @@
 // LE UNA TANTUM VANNO SEPARATE, SU ENTRAMBI I LATI. Nel 2023 c'è una vendita d'auto da
 // 24.000 € e un saldo da 18.384: senza distinguerle, quell'anno sembra al tempo stesso
 // eccezionale e disastroso, e il confronto con gli altri anni non significa niente.
-// Il marcatore è il tag 'una tantum', messo da te: l'app propone i candidati (movimenti
-// sopra la soglia, stipendi esclusi) ma non decide da sola, perché "grande" e
-// "straordinario" non sono la stessa cosa.
+// Il marcatore è il tag 'una tantum', messo da te con l'interruttore "Una tantum" del
+// movimento (dalla 3.60, senza soglie: straordinario non vuol dire grande).
 
 import { state, contoByNome } from '../core/store.js';
 import { round2, todayISO } from '../core/utils.js';
@@ -54,7 +53,6 @@ import { TAG_UNA_TANTUM, eUnaTantum } from './movimentiService.js';
 // ─────────────────────────────────────────────────────────────────────────────
 
 export { TAG_UNA_TANTUM };   // la regola vive in movimentiService (eUnaTantum)
-export const SOGLIA_CANDIDATO = 2000;
 
 // RISCONTRO STIPENDI. Si confronta solo lo stipendio vero (Entrate › Stipendio)
 // col netto del cedolino + addebiti in busta (il "netto guadagnato" dell'app).
@@ -267,16 +265,6 @@ export const bilancioComplessivo = () => {
     dal: righe[righe.length - 1].anno, al: righe[0].anno,
   };
 };
-
-// Candidati al tag 'una tantum': movimenti grossi non ancora marcati. Gli stipendi
-// restano fuori — sono grandi per definizione e non hanno niente di straordinario.
-export const candidatiUnaTantum = () => state.movimenti
-  .filter(m => (m.tipo === 'spesa' || m.tipo === 'entrata')
-    && m.imp >= SOGLIA_CANDIDATO
-    && !(m.cat === 'Stipendio')
-    && !_isUnaTantum(m))
-  .map(m => ({ id: m.id, data: m.data, tipo: m.tipo, macro: m.macro, cat: m.cat, desc: m.desc, imp: round2(m.imp) }))
-  .sort((a, b) => b.imp - a.imp);
 
 // Entrate fra due date (incluse), anche al netto delle una tantum: base del tetto
 // dei desideri, che si misura in % delle entrate.

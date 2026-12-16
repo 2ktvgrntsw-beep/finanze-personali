@@ -3,7 +3,7 @@
 // l'app dopo un deploy, basta incrementare CACHE_VERSION: il vecchio cache viene
 // eliminato e i file ricaricati.
 
-const CACHE_VERSION = 'finanze-v3.59.0';
+const CACHE_VERSION = 'finanze-v3.60.0';
 
 const ASSETS = [
   './',
@@ -78,6 +78,7 @@ const ASSETS = [
   './js/components/operazioniInvestimento.js',
   './js/components/bisogni.js',
   './js/components/andamento.js',
+  './js/components/unaTantum.js',
   './js/components/dettaglioInvestimento.js',
   './js/components/categorie.js',
   './js/components/tag.js',

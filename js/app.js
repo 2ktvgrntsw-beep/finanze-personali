@@ -43,6 +43,7 @@ import { renderStipendioForm } from './components/stipendiForm.js';
 import { renderBilancio } from './components/bilancio.js';
 import { renderBisogni } from './components/bisogni.js';
 import { renderAndamento } from './components/andamento.js';
+import { renderUnaTantum } from './components/unaTantum.js';
 import { renderPaniere } from './components/panieri.js';
 import { renderBollettaForm, renderBollettaDettaglio, renderBolletteStorico } from './components/energiaBollette.js';
 
@@ -89,6 +90,7 @@ const registraRotte = () => {
   registerRoute('bilancio', renderBilancio);
   registerRoute('bisogni', renderBisogni);
   registerRoute('andamento', renderAndamento);
+  registerRoute('una-tantum', renderUnaTantum);
   registerRoute('stipendio-nuovo', (root, params) => renderStipendioForm(root, params));
   registerRoute('paniere', renderPaniere);
   registerRoute('bolletta-nuova', renderBollettaForm);

@@ -173,6 +173,7 @@ try {
       movimenti: [{}, { periodo: 'anno' }],
       ricerca: [{}, { q: 'a' }],
       andamento: [{ voce: 'risparmio' }, { voce: 'desideri' }, { voce: 'emergenza' }, { voce: 'investito' }],
+      'una-tantum': [{}, { anno: '2025' }],
     };
 
     for (const rotta of ROTTE) {
@@ -770,6 +771,48 @@ try {
       await page.click('#btn-back');
       await aspetta('#/spese');
       ok('...e ci tornano', true);
+    }
+    ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
+  }
+
+  console.log('\nuna tantum: interruttore nel movimento, pagina per vederle e toglierle');
+  {
+    errori.length = 0;
+    const aspettaR = (h) => page.waitForFunction((h) => (document.body.dataset.rotta || '').startsWith(h), h);
+    await page.goto(BASE + '#/analisi'); await aspettaR('#/analisi');
+    ok('la card Andamento ha la riga Una tantum', !!(await page.$('.kpi-card [data-una-tantum]')));
+    await page.click('.kpi-card [data-una-tantum]'); await aspettaR('#/una-tantum');
+    ok('la pagina dice "‹ Analisi"', await page.$eval('#btn-back .back-lbl', e => e.textContent) === 'Analisi');
+    // l'interruttore "Una tantum" della modifica: si accende su un movimento qualsiasi,
+    // senza soglia, e la pagina lo mostra; da lì si toglie
+    await page.goto(BASE + '#/movimenti'); await aspettaR('#/movimenti');
+    const scelto = await page.$eval('.mov.tipo-spesa[data-mov]', e => e.dataset.mov);
+    await page.click(`.mov[data-mov="${scelto}"]`); await aspettaR('#/modifica');
+    ok('la modifica di una spesa ha l\'interruttore Una tantum', !!(await page.$('#fld-ut')));
+    const prima = await page.$eval('#fld-ut', e => e.checked);
+    await page.click('.ut-frow');
+    ok('toccandolo si accende', await page.$eval('#fld-ut', e => e.checked) === !prima);
+    await page.click('#salva');
+    await page.waitForFunction(() => !(document.body.dataset.rotta || '').startsWith('#/modifica'));
+    const dataMov = await page.evaluate(async (id) => {
+      const { state } = await import('./js/core/store.js');
+      const m = state.movimenti.find(x => x.id === id);
+      return { data: m.data, tag: m.tag || [] };
+    }, scelto);
+    ok('salvato col tag "una tantum"', dataMov.tag.some(t => t.toLowerCase() === 'una tantum') === !prima, JSON.stringify(dataMov.tag));
+    await page.goto(BASE + '#/una-tantum?anno=' + dataMov.data.slice(0, 4)); await aspettaR('#/una-tantum');
+    if (!prima) {
+      ok('la pagina Una tantum lo mostra fra le segnate', !!(await page.$(`[data-togli="${scelto}"]`)));
+      await page.click(`[data-togli="${scelto}"]`);
+      await page.waitForSelector('#cf-si'); await page.click('#cf-si');
+      await page.waitForFunction((id) => !document.querySelector(`[data-togli="${id}"]`), scelto);
+      ok('"Togli" lo toglie', true);
+    }
+    // toccando un movimento si apre la sua modifica
+    const riga = await page.$('.ut-row .mov');
+    if (riga) {
+      await riga.click(); await aspettaR('#/modifica');
+      ok('toccando un movimento si apre la modifica', true);
     }
     ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
   }

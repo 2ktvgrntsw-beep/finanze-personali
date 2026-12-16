@@ -30,7 +30,7 @@ import { state } from '../core/store.js';
 import { round2, todayISO } from '../core/utils.js';
 import { bilancioTra, quotaDesideriSuEntrate } from './bilancioService.js';
 import { tettoDesideri } from './naturaService.js';
-import { baselineSpeseMensile } from './movimentiService.js';
+import { baselineSpeseMensile, eUnaTantum } from './movimentiService.js';
 import { patrimonioLiquido, serieStoricoPatrimonio, totalePassivita } from './patrimonioService.js';
 import { ESCLUDI_PREVIDENZA, eContoFondo } from './fondoPensioneService.js';
 import { versato } from './strumentiService.js';
@@ -200,4 +200,30 @@ export const storicoKpi = (voce, oggi = todayISO()) => {
     out.push({ ...kpiAnno(voce, a, oggi), incompleto });
   }
   return out;
+};
+
+// ─── UNA TANTUM DI UN ANNO (3.60): pagina #/una-tantum ───────────────────────
+// Le segnate (restano nei totali, escono dal risparmio libero e dai desideri) e
+// quanto pesano: il risparmio libero senza (quello della card) e contandole.
+// Nessuna soglia né candidato: si segnano dall'interruttore del movimento.
+export const unaTantumAnno = (anno, oggi = todayISO()) => {
+  const p = periodoAnno(String(anno), oggi);
+  const b = bilancioTra(p.da, p.a);
+  const dentro = (m) => m.data >= p.da && m.data <= p.a;
+  const movimenti = state.movimenti.filter(m => dentro(m) && eUnaTantum(m))
+    .sort((x, y) => y.data.localeCompare(x.data));
+  const liberoCon = round2(b.risparmiato - b.capitaleDebito);
+  return {
+    anno: String(anno), periodo: p, movimenti,
+    entrate: b.entrateStraordinarie, spese: b.spesoStraordinario,
+    tassoSenza: b.tassoLibero,
+    tassoCon: b.entrate > 0 ? round2(liberoCon / b.entrate * 100) : null,
+  };
+};
+
+// anni con movimenti, dal più recente (per il selettore dell'anno)
+export const anniConMovimenti = (oggi = todayISO()) => {
+  const anni = new Set(state.movimenti.filter(m => m.data <= oggi).map(m => m.data.slice(0, 4)));
+  anni.add(oggi.slice(0, 4));
+  return [...anni].sort().reverse();
 };
