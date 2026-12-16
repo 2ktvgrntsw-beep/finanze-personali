@@ -3,7 +3,6 @@
 
 import { escapeHtml, fmtEUR0, nomeMese } from '../core/utils.js';
 import { navigate } from '../core/router.js';
-import { abilitaSwipeIndietro } from './shared.js';
 import { andamentoAnno, storicoKpi, kpiAnno, vocePer } from '../services/kpiService.js';
 import { todayISO } from '../core/utils.js';
 
@@ -144,5 +143,4 @@ export const renderAndamento = (root, params = {}) => {
     <button class="btn btn-ghost" id="kpi-link" style="width:100%">${testoLink} ›</button>`;
 
   root.querySelector('#kpi-link').addEventListener('click', () => navigate(rotta));
-  abilitaSwipeIndietro(root, () => history.back());
 };

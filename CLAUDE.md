@@ -41,7 +41,16 @@ Livelli (dipendenze solo verso il basso):
   in Node riempiendo `state` a mano, senza IndexedDB.
 - **core/** — infrastruttura: DB, stato, router, utility, icone, seed e dati seed.
 
-Routing: hash-based, `#/nome?chiave=valore` (`js/core/router.js`). Rotta sconosciuta
+Routing: hash-based, `#/nome?chiave=valore` (`js/core/router.js`).
+Navigazione indietro (dalla 3.59): `js/core/navigazione.js` (logica pura) tiene una PILA
+per scheda della barra in basso e la tabella `GENITORE` (pagina madre di ogni
+sottopagina). Il ‹ mostra "‹ Titolo" della pagina a cui torna e chiama `indietro()` del
+router: `history.back()` solo se la voce precedente della cronologia è davvero la
+destinazione, altrimenti `location.replace` (mai bloccati, anche aprendo l'app su una
+sottopagina). Swipe dal bordo sinistro = indietro in ogni sottopagina; tocco sulla scheda
+attiva = sua radice; un'altra scheda si ritrova dove la si era lasciata. **Una nuova
+sottopagina va aggiunta a `GENITORE`** (un test lo verifica). Non usare `history.back()`
+nei componenti: usare `indietro()`. Rotta sconosciuta
 → `spese`. `_updateChrome()` decide header/nav per ogni rotta (liste
 `ROTTE_PRINCIPALI` e `senzaPiu`): una nuova schermata va registrata in
 `registraRotte()` in `app.js` e, se serve, aggiunta a quelle liste.

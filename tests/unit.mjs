@@ -1105,5 +1105,73 @@ console.log('\nnessun file orfano');
   ok('ogni modulo in js/ e\' usato dall\'app', orfani.length === 0, orfani.join(', '));
 }
 
+
+// ── navigazione: pile per scheda, indietro, pagina madre (3.59) ──
+{
+  const { creaNavigazione, genitoreDi, catenaDi, tabDi, hashDi } = await import('../js/core/navigazione.js');
+  const { buildHash } = { buildHash: hashDi };
+  // ogni rotta registrata in app.js ha una scheda (nessuna finisce nel vuoto)
+  const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+  const rotte = [...app.matchAll(/registerRoute\('([a-z-]+)'/g)].map(m => m[1]);
+  const principali = ['spese', 'movimenti', 'patrimonio', 'ricorrenti', 'analisi', 'impostazioni'];
+  const senzaMadre = rotte.filter(r => !principali.includes(r) && genitoreDi(r, {}).name === 'spese' && r !== 'drill');
+  ok('navigazione: ogni sottopagina ha una pagina madre esplicita', senzaMadre.length === 0, senzaMadre.join(', '));
+  ok('navigazione: catena andamento → analisi', catenaDi('andamento', { voce: 'risparmio' }).map(c => c.name).join('>') === 'analisi>andamento');
+  ok('navigazione: catena busta → stipendi → altro',
+    catenaDi('stipendio-dettaglio', { id: 'x' }).map(c => c.name).join('>') === 'impostazioni>stipendi>stipendio-dettaglio');
+  ok('navigazione: drill di una categoria risale al drill della macro',
+    genitoreDi('drill', { macro: 'Casa', cat: 'Bollette', periodo: 'mese', mese: '2026-03' }).params.cat === undefined);
+  ok('navigazione: movimenti filtrati hanno per madre Movimenti', tabDi('movimenti', { macro: 'Casa' }) === 'movimenti');
+
+  // riapertura su una sottopagina: l'indietro porta alla madre (mai bloccati)
+  let n = creaNavigazione();
+  n.registra('andamento', { voce: 'emergenza' });
+  ok('navigazione: avvio a freddo su sottopagina → scheda Analisi', n.tab === 'analisi');
+  ok('navigazione: avvio a freddo, indietro → Analisi', n.destinazioneIndietro()?.hash === '#/analisi');
+
+  // percorso normale dentro una scheda e cambio di scheda
+  n = creaNavigazione();
+  n.registra('analisi', {});
+  n.registra('andamento', { voce: 'desideri' });
+  n.impostaTitolo('Desideri');
+  n.registra('bisogni', {});
+  ok('navigazione: indietro torna alla pagina precedente', n.destinazioneIndietro()?.hash === buildHash('andamento', { voce: 'desideri' }));
+  ok('navigazione: l\'etichetta usa il titolo mostrato dalla pagina', n.destinazioneIndietro()?.titolo === 'Desideri');
+  n.registra('movimenti', { macro: 'Svago', da: '2026-01-01', a: '2026-12-16' });
+  ok('navigazione: un link a Movimenti filtrati resta nella scheda Analisi', n.tab === 'analisi' && n.pila().length === 4);
+  n.registra('spese', {}, 'spese');
+  ok('navigazione: toccando un\'altra scheda si cambia scheda', n.tab === 'spese');
+  ok('navigazione: tornando su Analisi la si ritrova dove era',
+    n.destinazioneTab('analisi').hash === buildHash('movimenti', { macro: 'Svago', da: '2026-01-01', a: '2026-12-16' }));
+  n.registra('movimenti', { macro: 'Svago', da: '2026-01-01', a: '2026-12-16' }, 'analisi');
+  ok('navigazione: ritrovata, l\'indietro resta dentro Analisi', n.tab === 'analisi' && n.destinazioneIndietro()?.name === 'bisogni');
+  ok('navigazione: tocco sulla scheda attiva → radice', n.destinazioneTab('analisi').hash === '#/analisi');
+  n.registra('analisi', {}, 'analisi');
+  ok('navigazione: la radice azzera la pila', n.pila().length === 1);
+
+  // indietro del browser = hash già nella pila: si taglia, non si accumula
+  n = creaNavigazione();
+  n.registra('impostazioni', {});
+  n.registra('stipendi', {});
+  n.registra('stipendi-anno', { anno: '2025' });
+  n.registra('stipendi', {});
+  ok('navigazione: tornare a una pagina della pila la taglia lì', n.pila().length === 2);
+
+  // frecce del mese nel drill: non riempiono la pila
+  n = creaNavigazione();
+  n.registra('spese', {});
+  n.registra('drill', { macro: 'Casa', periodo: 'mese', mese: '2026-11' });
+  n.registra('drill', { macro: 'Casa', periodo: 'mese', mese: '2026-10' });
+  n.registra('drill', { macro: 'Casa', periodo: 'mese', mese: '2026-09' });
+  ok('navigazione: cambiare mese non aggiunge passi', n.pila().length === 2 && n.destinazioneIndietro()?.hash === '#/spese');
+
+  // inserimento lasciato a metà: tornando sulla scheda non si riapre il modulo
+  n = creaNavigazione();
+  n.registra('movimenti', {});
+  n.registra('modifica', { id: 'm1' });
+  n.registra('patrimonio', {}, 'patrimonio');
+  ok('navigazione: tornando sulla scheda il modulo abbandonato non ricompare', n.destinazioneTab('movimenti').hash === '#/movimenti');
+}
+
 console.log(`\n${passati} passati, ${falliti} falliti\n`);
 process.exit(falliti ? 1 : 0);

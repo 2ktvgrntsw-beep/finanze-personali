@@ -6,7 +6,7 @@
 import { state, movimentiDelMese } from '../core/store.js';
 import { fmtEUR, fmtPct, nomeMese, escapeHtml, toISO } from '../core/utils.js';
 import { iconaMacro } from '../core/icons.js';
-import { navigate, buildHash } from '../core/router.js';
+import { navigate, buildHash, indietro } from '../core/router.js';
 import { aggregaPerLivello, soloSpese } from '../services/movimentiService.js';
 import { categoriaHaSub } from '../services/categorieService.js';
 import { abilitaSwipeIndietro } from './shared.js';
@@ -62,7 +62,7 @@ export const renderDrill = async (root, params) => {
   document.getElementById('view-title').textContent = '';
   const suDiLivello = () => {
     if (cat) location.hash = buildHash('drill', { macro, periodo, mese });
-    else history.back();
+    else indietro();
   };
 
   const maxTot = righe.length ? righe[0].totale : 1;

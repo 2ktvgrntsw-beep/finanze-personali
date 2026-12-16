@@ -6,7 +6,7 @@ import { seedStoricoSeNecessario } from './core/seed.js';
 import { seedConsumiMensiliSeNecessario } from './core/seedConsumiMensili.js';
 import { seedBolletteSeNecessario } from './core/seedBollette.js';
 import { seedStipendiSeNecessario } from './core/seedStipendi.js';
-import { registerRoute, initRouter, navigate, renderCurrent, currentRoute } from './core/router.js';
+import { registerRoute, initRouter, navigate, renderCurrent, currentRoute, indietro, vaiTab, ETICHETTA_TAB } from './core/router.js';
 import { NAV_SVG } from './core/icons.js';
 import { ensureContoDefault } from './services/contiService.js';
 import { generaScaduti } from './services/ricorrentiService.js';
@@ -104,7 +104,7 @@ const costruisciChrome = () => {
     <button class="hbtn" id="btn-search" title="Cerca" aria-label="Cerca movimenti" style="order:1">
       <svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
     </button>
-    <button class="hbtn back" id="btn-back" aria-label="Indietro" style="display:none;order:1">‹</button>
+    <button class="hbtn back" id="btn-back" aria-label="Indietro" style="display:none;order:1"><span class="back-chev">‹</span><span class="back-lbl"></span></button>
     <button id="btn-annulla" style="display:none;order:1;background:none;border:0;color:var(--down);font-size:15px;font-weight:600;padding:6px 4px;cursor:pointer">Annulla</button>
     <button class="hbtn" id="btn-filtro-pat" title="Filtra patrimonio" aria-label="Filtra patrimonio" style="display:none;order:1">
       <svg viewBox="0 0 24 24" style="width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linejoin:round"><path d="M4 5h16l-6 8v5l-4 2v-7z"/></svg>
@@ -115,21 +115,18 @@ const costruisciChrome = () => {
     <button class="hbtn add" id="btn-add" title="Aggiungi" aria-label="Nuovo movimento" style="order:9">+</button>
   `;
 
-  document.getElementById('btn-back').addEventListener('click', () => history.back());
-  document.getElementById('btn-annulla').addEventListener('click', () => { if (history.length > 1) history.back(); else navigate('spese'); });
+  document.getElementById('btn-back').addEventListener('click', indietro);
+  document.getElementById('btn-annulla').addEventListener('click', indietro);
   document.getElementById('btn-add').addEventListener('click', () => navigate('nuovo'));
   document.getElementById('btn-search').addEventListener('click', () => navigate('ricerca'));
 
 
   // Bottom nav (5 icone uniformi)
   const nav = document.getElementById('bottom-nav');
-  const voci = [
-    ['spese', 'Spese'], ['movimenti', 'Movimenti'], ['patrimonio', 'Patrimonio'],
-    ['ricorrenti', 'Ricorrenti'], ['analisi', 'Analisi'], ['impostazioni', 'Altro'],
-  ];
+  const voci = Object.entries(ETICHETTA_TAB);
   nav.innerHTML = voci.map(([r, label]) =>
     `<a data-route="${r}"><span class="ni">${NAV_SVG[r]}</span>${label}</a>`).join('');
-  nav.querySelectorAll('a').forEach(a => a.addEventListener('click', () => navigate(a.dataset.route)));
+  nav.querySelectorAll('a').forEach(a => a.addEventListener('click', () => vaiTab(a.dataset.route)));
 };
 
 const boot = async () => {

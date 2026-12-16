@@ -3,7 +3,7 @@
 // l'app dopo un deploy, basta incrementare CACHE_VERSION: il vecchio cache viene
 // eliminato e i file ricaricati.
 
-const CACHE_VERSION = 'finanze-v3.58.0';
+const CACHE_VERSION = 'finanze-v3.59.0';
 
 const ASSETS = [
   './',
@@ -18,6 +18,7 @@ const ASSETS = [
   './js/core/store.js',
   './js/core/seed.js',
   './js/core/router.js',
+  './js/core/navigazione.js',
   './js/core/icons.js',
   './js/core/sparkline.js',
   './js/core/seedBollette.js',

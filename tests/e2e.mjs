@@ -680,6 +680,100 @@ try {
     ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
   }
 
+  console.log('\nnavigazione: indietro con etichetta, swipe dal bordo, schede che ricordano');
+  {
+    errori.length = 0;
+    // aspetta che la pagina sia DISEGNATA (l'hash cambia prima dell'evento hashchange)
+    const aspetta = (h, esatto = false) => page.waitForFunction(([h, esatto]) => {
+      const r = document.body.dataset.rotta || '';
+      return esatto ? r === h : r.startsWith(h);
+    }, [h, esatto]);
+    const etichetta = () => page.evaluate(() => {
+      const b = document.getElementById('btn-back');
+      return b.style.display === 'none' ? null : b.querySelector('.back-lbl').textContent;
+    });
+    const attivo = () => page.$eval('.bottom-nav a.active', a => a.dataset.route).catch(() => null);
+    const swipeBordo = () => page.evaluate(() => {
+      const el = document.getElementById('app-root');
+      const t = (x) => new Touch({ identifier: 1, target: el, clientX: x, clientY: 400 });
+      el.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [t(8)], changedTouches: [t(8)] }));
+      el.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [t(200)] }));
+    });
+
+    // aperta a freddo su una sottopagina (link diretto, app riaperta): l'indietro
+    // porta comunque alla pagina madre
+    await page.goto(BASE + '#/stipendi-fondo');
+    await attendiAvvio(page);
+    await page.reload(); await attendiAvvio(page);
+    ok('a freddo: la sottopagina dice dove torna', await etichetta() === 'Stipendi', String(await etichetta()));
+    ok('a freddo: la scheda evidenziata è quella giusta', await attivo() === 'impostazioni', String(await attivo()));
+    await page.click('#btn-back');
+    await aspetta('#/stipendi');
+    ok('a freddo: indietro porta alla madre, non resta bloccato', true);
+    await page.click('#btn-back');
+    await aspetta('#/impostazioni');
+    ok('...e poi alla radice della scheda', true);
+
+    // percorso in Analisi, etichetta col titolo vero
+    await page.click('.bottom-nav a[data-route="analisi"]');
+    await page.waitForSelector('.kpi-card [data-kpi]');
+    await page.click('.kpi-card [data-kpi="desideri"]');
+    await page.waitForSelector('.kpi-tab');
+    ok('il dettaglio mostra "‹ Analisi"', await etichetta() === 'Analisi', String(await etichetta()));
+    await page.click('#kpi-link');
+    await aspetta('#/bisogni');
+    const tit = await page.$eval('#btn-back .back-lbl', e => e.textContent);
+    ok('Bisogni dice di tornare alla voce da cui si viene', tit.length > 0 && tit !== 'Analisi', tit);
+
+    // cambio scheda e ritorno: Analisi si ritrova su Bisogni
+    await page.click('.bottom-nav a[data-route="spese"]');
+    await aspetta('#/spese');
+    await page.click('.bottom-nav a[data-route="analisi"]');
+    await aspetta('#/bisogni');
+    ok('tornando su Analisi la si ritrova dove era', true);
+    await page.click('#btn-back');
+    await aspetta('#/andamento');
+    ok('...e l\'indietro resta dentro Analisi (non salta a Spese)', true);
+
+    // swipe dal bordo sinistro
+    await swipeBordo();
+    await aspetta('#/analisi', true);
+    ok('swipe dal bordo sinistro = indietro', true);
+
+    // tocco sulla scheda attiva da una sottopagina → radice
+    await page.click('.kpi-card [data-kpi="risparmio"]');
+    await page.waitForSelector('.kpi-tab');
+    await page.click('.bottom-nav a[data-route="analisi"]');
+    await aspetta('#/analisi', true);
+    ok('tocco sulla scheda attiva riporta alla sua radice', true);
+
+    // regressione: lo swipe "su di livello" del drill (agganciato al contenitore
+    // dell'app, che sopravvive ai cambi di pagina) scattava anche sulle pagine dopo
+    await page.goto(BASE + '#/drill?macro=Casa&periodo=anno&mese=2025-01'); await aspetta('#/drill');
+    await page.click('.bottom-nav a[data-route="ricorrenti"]'); await aspetta('#/ricorrenti', true);
+    await page.evaluate(() => {
+      const el = document.getElementById('app-root');
+      const t = (x) => new Touch({ identifier: 2, target: el, clientX: x, clientY: 400 });
+      el.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [t(120)], changedTouches: [t(120)] }));
+      el.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [t(320)] }));
+    });
+    await page.waitForTimeout(300);
+    ok('lo swipe del drill non sopravvive al cambio di pagina', await page.evaluate(() => location.hash) === '#/ricorrenti', await page.evaluate(() => location.hash));
+
+    // Movimenti filtrati da Spese: si torna indietro a Spese
+    await page.goto(BASE + '#/spese'); await attendiAvvio(page);
+    const pr = await page.$('[data-macro-mov]');
+    if (pr) {
+      await pr.click();
+      await aspetta('#/movimenti?');
+      ok('Movimenti filtrati mostrano "‹ Spese"', await etichetta() === 'Spese', String(await etichetta()));
+      await page.click('#btn-back');
+      await aspetta('#/spese');
+      ok('...e ci tornano', true);
+    }
+    ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
+  }
+
   console.log('\nfunziona offline');
   {
     await page.goto(BASE + '#/spese');

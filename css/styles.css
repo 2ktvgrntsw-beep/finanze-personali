@@ -71,7 +71,10 @@ body{
 
 .hbtn:active{transform:scale(.9)}
 
-.hbtn.back{background:transparent;font-size:26px;font-weight:300;margin-left:-6px;width:34px}
+.hbtn.back{background:transparent;border-color:transparent;font-size:26px;font-weight:300;margin-left:-6px;width:auto;min-width:34px;
+  gap:3px;padding:0 6px 0 4px;color:var(--accent,#0a84ff);flex-shrink:0}
+.hbtn.back .back-lbl{font-size:16px;font-weight:500;max-width:104px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hbtn.back .back-lbl:empty{display:none}
 
 .hbtn.back:active{background:var(--surface-2)}
 
