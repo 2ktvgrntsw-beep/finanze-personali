@@ -62,7 +62,7 @@ const contaRecord = (page) => page.evaluate(() => new Promise((res, rej) => {
   req.onsuccess = () => {
     const db = req.result;
     const nomi = ['movimenti', 'conti', 'categorie', 'ricorrenti', 'stipendi', 'bollette',
-      'consumiMensili', 'strumenti', 'natura', 'finanziamenti', 'mutuo']
+      'consumiMensili', 'strumenti', 'natura', 'finanziamenti', 'mutuo', 'fisco']
       .filter(n => db.objectStoreNames.contains(n));
     const t = db.transaction(nomi);
     const out = {};
@@ -124,6 +124,7 @@ try {
     ok('bollette caricate', primo.bollette > 0, `bollette: ${primo.bollette}`);
     ok('consumi mensili caricati', primo.consumiMensili > 0, `consumi: ${primo.consumiMensili}`);
     ok('conti caricati', primo.conti > 0, `conti: ${primo.conti}`);
+    ok('730, CU e interventi nello store fisco (3.65)', primo.fisco > 0, `fisco: ${primo.fisco}`);
     ok('nessun errore JavaScript al primo avvio', errori.length === 0, errori.join(' | '));
   }
 
@@ -137,6 +138,25 @@ try {
       ok(`${store}: stesso numero di record (${n})`, secondo[store] === n, `prima ${n}, dopo ${secondo[store]}`);
     }
     ok('nessun errore JavaScript al secondo avvio', errori.length === 0, errori.join(' | '));
+  }
+
+  console.log('\nstore fisco svuotato (ripristino da un backup senza fisco): torna al riavvio');
+  {
+    await page.evaluate(() => new Promise((res, rej) => {
+      const req = indexedDB.open('FinanzePersonaliDB');
+      req.onsuccess = () => {
+        const db = req.result, t = db.transaction('fisco', 'readwrite');
+        t.objectStore('fisco').clear();
+        t.oncomplete = () => { db.close(); res(); };
+        t.onerror = () => rej(t.error);
+      };
+      req.onerror = () => rej(req.error);
+    }));
+    await page.reload();
+    await attendiAvvio(page);
+    const dopo = await contaRecord(page);
+    ok(`fisco di nuovo completo (${primo.fisco})`, dopo.fisco === primo.fisco, `dopo ${dopo.fisco}`);
+    ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
   }
 
   console.log('\nogni schermata si apre');

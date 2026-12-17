@@ -18,7 +18,7 @@ import {
   rimborsoAtteso, cassaRealeAnnuale, SEG_FISCO,
 } from '../services/stipendiService.js';
 import { deduzioniAnno, detrazioniAnnuali, attesoAnno } from '../services/fiscoService.js';
-import { DICHIARAZIONI } from '../core/dichiarazioni.js';
+import { dichiarazioni } from '../core/dichiarazioni.js';
 
 // Riga d'anno che si apre al tocco: un solo numero visibile, il resto dentro.
 const _riga = (chiave, anno, valore, corpo, aperta, nota) => `
@@ -124,7 +124,7 @@ const _apertiDich = { passi: false, cassa: false };
 
 export const renderFiscoDichiarazioni = async (root) => {
   document.getElementById('view-title').textContent = 'Dichiarazioni';
-  const anni = DICHIARAZIONI.map(d => d.anno).sort((a, b) => b - a);
+  const anni = dichiarazioni().map(d => d.anno).sort((a, b) => b - a);
   if (_annoDich == null || !anni.includes(_annoDich)) _annoDich = anni[0];
   const s = saldoDichiarazioni();
   const att = attesoAnno(new Date().getFullYear());

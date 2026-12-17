@@ -8,21 +8,31 @@ dell'utente, un passo alla volta, nell'ordine.
 - `data/storico.js` — tutti i movimenti (seed iniziale).
 - `js/core/stipendiSeedData.js` — buste paga (datori, importi).
 - `js/core/bolletteSeedData.js`, `js/core/consumiMensiliSeedData.js` — bollette e consumi.
-- `js/core/dichiarazioni.js` (730 per anno) e `js/core/fiscoUfficiale.js` (CU) — costanti
-  nel codice, NON nel backup. Gli scaglioni IRPEF e i plafond sono dati pubblici: restano.
+- `js/core/fiscoSeedData.js` — 730, CU/conguagli e interventi in detrazione. Dalla 3.65
+  serve solo alla prima copia nello store `fisco` (via `seedFisco.js`); l'app legge lo
+  store, che e' nel backup. Gli scaglioni IRPEF e i plafond sono dati pubblici: restano.
+- Commenti e costanti con riferimenti personali: nomi dei datori e loro colori
+  (`stipendiService.js`), esempi con importi veri nei commenti (`dichiarazioni.js`,
+  `fiscoUfficiale.js`), anno di adesione al fondo (`ANNO_ADESIONE`, `PRIMI_CINQUE`).
 - Test in `tests/unit.mjs` che usano cifre vere.
 
-## Passo 1 — nessuna perdita (versione A)
-- Nuovo store (es. `fisco`) con 730 e CU; migrazione che lo riempie dalle costanti attuali;
-  `stipendiService`/`fiscoService` leggono dallo store.
-- Lo store entra nel backup JSON ed Excel (export + import, simmetrico).
-- L'utente aggiorna l'iPhone e fa un BACKUP COMPLETO, da conservare (es. iCloud Drive).
+## Passo 1 — nessuna perdita (versione A) — FATTO nella 3.65
+- Store `fisco` (730, CU, interventi; `fiscoDati.js`), riempito da `seedFisco.js` con i
+  soli record MANCANTI per id (mai sovrascritture, nessun flag). I calcoli leggono
+  `state.fisco` tramite `dichiarazioni()`, `certificati()`, `interventiPluriennali()`.
+- Lo store e' nel backup JSON (`STORE_DATI`) e nell'Excel (foglio "Fisco").
+- Da fare dall'utente: aggiornare l'iPhone alla 3.65 e fare un BACKUP COMPLETO (JSON),
+  da conservare (es. iCloud Drive). Un backup fatto PRIMA della 3.65 non contiene il
+  fisco: dopo il passo 2 non basterebbe.
 
 ## Passo 2 — codice senza dati (versione B)
 - Eliminare i file di dati personali e le relative voci di `ASSETS`.
 - Togliere le chiamate ai seed SENZA svuotare i seed: un seed vuoto con la logica a
   impronta cancellerebbe i record sul telefono. I dati già sul telefono non si toccano.
 - Primo avvio a database vuoto: l'app propone "Ripristina da backup".
+- Schermate Fisco/Stipendi con archivio fiscale vuoto: stato vuoto invece di errori
+  (`saldoDichiarazioni` restituisce gia' null).
+- Togliere `fiscoSeedData.js`, `seedFisco.js` e la chiamata in `app.js`.
 - Test unitari ed e2e su un backup di prova con dati INVENTATI (fixture in `tests/`).
 
 ## Passo 3 — pulizia della storia (irreversibile)

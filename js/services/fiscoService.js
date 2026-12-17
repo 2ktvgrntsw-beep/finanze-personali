@@ -10,7 +10,7 @@
 //    aliquota marginale: 1.000 EUR dedotti a chi sta nel 35% valgono 350 EUR.
 //  · una DETRAZIONE abbassa l'imposta già calcolata, euro su euro.
 
-import { DICHIARAZIONI, dichiarazioneDi, creditiInMaturazione, dedottoDi } from '../core/dichiarazioni.js';
+import { dichiarazioni, dichiarazioneDi, creditiInMaturazione, dedottoDi } from '../core/dichiarazioni.js';
 import { round2 } from '../core/utils.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -69,7 +69,7 @@ const VOCI_DETR = [
   ['altre', 'Altre detrazioni', '#9AA7BD'],
 ];
 
-export const detrazioniAnnuali = () => DICHIARAZIONI.slice().sort((a, b) => b.anno - a.anno).map(d => {
+export const detrazioniAnnuali = () => dichiarazioni().slice().sort((a, b) => b.anno - a.anno).map(d => {
   const voci = VOCI_DETR
     .map(([k, nome, colore]) => ({ k, nome, colore, val: round2(d.detr[k] || 0) }))
     .filter(v => v.val > 0);

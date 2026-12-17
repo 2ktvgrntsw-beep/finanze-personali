@@ -8,11 +8,13 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { APP_VERSION } from '../js/core/version.js';
 import { toISO, toAnnomese } from '../js/core/utils.js';
 import {
-  DICHIARAZIONI, verificaIdentita, irpefPerScaglioni, scaglioniDi,
+  dichiarazioni, verificaIdentita, irpefPerScaglioni, scaglioniDi,
   plafondPrimaOccupazione, detrazionePluriennale, detrazionePluriennaleCalcolata, creditiInMaturazione,
   plafondOrdinarioDi, plafondAnno, anniPlafond,
 } from '../js/core/dichiarazioni.js';
 import { certificatoDi } from '../js/core/fiscoUfficiale.js';
+import { recordFiscoSeed, pianoSeedFisco } from '../js/core/seedFisco.js';
+import { recordFisco, dividiFisco, righeFisco, fiscoDaRighe } from '../js/core/fiscoDati.js';
 import { pianoSeed } from '../js/core/seedStipendi.js';
 import { state } from '../js/core/store.js';
 import { round2 } from '../js/core/utils.js';
@@ -29,6 +31,11 @@ const ok = (nome, cond, extra = '') => {
   else { falliti++; console.log(`  FAIL ${nome}${extra ? ' — ' + extra : ''}`); }
 };
 const vicino = (a, b, tol = 0.6) => Math.abs(a - b) <= tol;
+
+// Dalla 3.65 i dati fiscali vivono nello store 'fisco': qui si caricano in state come
+// farebbe refreshAll() dopo il primo seed.
+state.fisco = dividiFisco(recordFiscoSeed());
+const DICHIARAZIONI = dichiarazioni();
 
 console.log('\nversioni');
 {
@@ -509,7 +516,6 @@ console.log('\nCometa: buste = 730, anno per anno (3.42)');
   // buste in app erano più basse del 730 (fino a 90 €/anno): mancavano le quote datore
   // della busta AGG di dicembre e le quote welfare versate a Cometa.
   const { STIPENDI_SEED } = await import('../js/core/stipendiSeedData.js');
-  const { DICHIARAZIONI } = await import('../js/core/dichiarazioni.js');
   for (const d of DICHIARAZIONI.filter(x => x.anno >= 2017)) {
     const buste = STIPENDI_SEED.filter(s => s.anno === d.anno)
       .reduce((x, s) => x + (s.cometa_dipendente || 0) + (s.cometa_azienda || 0), 0);
@@ -1074,6 +1080,93 @@ console.log('\nandamento: i KPI sull\'anno (3.58)');
   state.movimenti = [mov('a', `${Y - 1}-04-04`, 'spesa', 10, { macro: 'Casa', cat: 'Spesa' })]; idx();
   ok('primo anno da aprile segnato come incompleto', K.storicoKpi('risparmio', oggi).find(x => x.anno === String(Y - 1)).incompleto === `${Y - 1}-04`);
   base(); state.movimenti = []; idx();
+}
+
+console.log('\ndati fiscali nello store \'fisco\' (3.65, piano privacy passo 1)');
+{
+  // Dati INVENTATI: qui si prova il meccanismo, non i numeri veri.
+  const finto = {
+    dichiarazioni: [
+      { anno: 2021, presentata: 2022, imponibile: 1000, ritenute: 300, impostaNetta: 200, rimborsoBusta: 100,
+        detr: { lavDip: 10, recupero: 20, arredo: 0, totale: 30 } },
+      { anno: 2020, presentata: 2021, imponibile: 900, ritenute: 250, impostaNetta: 250, rimborsoBusta: 0,
+        detr: { lavDip: 5, recupero: 0, arredo: 0, totale: 5 } },
+    ],
+    certificati: [
+      { anno: 2021, datore: 'Beta Srl', fonte: 'CU', imponibile: 400, irpefTrattenuta: 90 },
+      { anno: 2021, datore: 'Alfa Spa', fonte: 'busta', imponibile: 600, irpefTrattenuta: 210, daVerificare: 'riga dubbia' },
+      { anno: 2020, datore: 'Beta Srl', fonte: 'CU', imponibile: 900, irpefTrattenuta: 250 },
+    ],
+    interventi: [
+      { tipo: 'Recupero edilizio', annoSpesa: 2021, spesa: 2000, rate: 10 },
+      { tipo: 'Bonus arredo', annoSpesa: 2019, rataAnnua: 50, rate: 10 },
+    ],
+  };
+  const rec = recordFisco(finto);
+  ok('un record per riga, id unici', rec.length === 7 && new Set(rec.map(r => r.id)).size === 7);
+  ok('id leggibili', rec.some(r => r.id === '730-2021') && rec.some(r => r.id === 'cu-2021-alfa-spa')
+    && rec.some(r => r.id === 'int-bonus-arredo-2019'));
+  // l'ordine dello store (per id) non e' quello giusto: dividiFisco lo ricostruisce
+  const mescolati = [...rec].sort((a, b) => a.id < b.id ? 1 : -1);
+  const st = dividiFisco(mescolati);
+  ok('730 in ordine di anno', st.dichiarazioni.map(d => d.anno).join() === '2020,2021');
+  ok('CU per anno, a parita\' nell\'ordine originale dei datori',
+    st.certificati.map(c => `${c.anno} ${c.datore}`).join('|') === '2020 Beta Srl|2021 Beta Srl|2021 Alfa Spa');
+  ok('interventi nell\'ordine originale', st.interventi.map(i => i.tipo).join() === 'Recupero edilizio,Bonus arredo');
+  ok('in memoria niente campi tecnici', [...st.dichiarazioni, ...st.certificati, ...st.interventi]
+    .every(r => !('id' in r) && !('genere' in r) && !('ordine' in r)));
+  ok('stato -> record -> stato: identico', JSON.stringify(dividiFisco(recordFisco(st))) === JSON.stringify(st));
+
+  // Excel: righe piatte e ritorno
+  const righe = righeFisco(rec);
+  ok('Excel: le detrazioni diventano colonne detr.*', righe[0]['detr.recupero'] === 20 && !('detr' in righe[0]));
+  // simula sheet_to_json con defval '': ogni riga ha tutte le colonne, vuote dove manca il dato
+  const colonne = [...new Set(righe.flatMap(r => Object.keys(r)))];
+  const dalFoglio = righe.map(r => Object.fromEntries(colonne.map(c => [c, r[c] ?? ''])));
+  const ritorno = fiscoDaRighe([...dalFoglio, { id: '', genere: '' }]);
+  ok('Excel: andata e ritorno identici', JSON.stringify(ritorno.map(r => Object.keys(r).sort().map(k => [k, r[k]])))
+    === JSON.stringify(rec.map(r => Object.keys(r).sort().map(k => [k, r[k]]))));
+  ok('Excel: le righe vuote si scartano', ritorno.length === rec.length);
+
+  // Il seed aggiunge solo cio' che manca e non tocca i record presenti
+  const presenti = [{ ...rec[0], imponibile: 1234 }];
+  const piano = pianoSeedFisco(presenti, rec);
+  ok('seed: solo i mancanti', piano.length === rec.length - 1 && !piano.some(r => r.id === rec[0].id));
+  ok('seed: niente da fare se ci sono tutti', pianoSeedFisco(rec, rec).length === 0);
+  ok('seed: store vuoto (ripristino da backup vecchio) -> tutto', pianoSeedFisco([], rec).length === rec.length);
+
+  // I calcoli leggono lo store, non il codice
+  const salvato = state.fisco;
+  state.fisco = st;
+  ok('certificato dell\'anno dai dati dello store', certificatoDi(2021).imponibile === 1000
+    && certificatoDi(2021).datori.join() === 'Beta Srl,Alfa Spa');
+  ok('730 dai dati dello store', dichiarazioni().length === 2 && dichiarazioni()[1].anno === 2021);
+  ok('detrazione pluriennale calcolata dagli interventi dello store', detrazionePluriennaleCalcolata(2022) === 150);
+  const { saldoDichiarazioni } = await import('../js/services/stipendiService.js');
+  ok('saldo dichiarazioni dai dati dello store', saldoDichiarazioni().anni === 2 && saldoDichiarazioni().ultimo.anno === 2021);
+  state.fisco = { dichiarazioni: [], certificati: [], interventi: [] };
+  ok('archivio fiscale vuoto: nessun errore', saldoDichiarazioni() === null && certificatoDi(2021) === null
+    && creditiInMaturazione(2030).righe.length === 0);
+  state.fisco = salvato;
+
+  // Il seed riproduce esattamente i dati di prima
+  const seed = dividiFisco(recordFiscoSeed());
+  ok('seed: 730, CU e interventi tutti presenti', seed.dichiarazioni.length === 10
+    && seed.certificati.length === 11 && seed.interventi.length === 8);
+  ok('seed: id unici', new Set(recordFiscoSeed().map(r => r.id)).size === recordFiscoSeed().length);
+
+  // Lo store e' dichiarato, caricato e nel backup (JSON ed Excel)
+  const src = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  ok('store \'fisco\' dichiarato in db.js', /fisco:\s*\{\s*keyPath:\s*'id'/.test(src('js/core/db.js')));
+  ok('store \'fisco\' nel backup JSON', /STORE_DATI = \[[^\]]*'fisco'/.test(src('js/services/backupService.js')));
+  const xl = src('js/services/excelService.js');
+  ok('foglio Fisco in export e import', xl.includes("sheet('Fisco'") && xl.includes("fisco: 'Fisco'")
+    && xl.includes("haFoglio('Fisco')"));
+  ok('seed fiscale chiamato all\'avvio', src('js/app.js').includes('await seedFiscoSeNecessario()'));
+  // i dati personali stanno solo nel file seed (che il passo 2 cancellera')
+  const fuori = ['js/core/dichiarazioni.js', 'js/core/fiscoUfficiale.js']
+    .filter(f => /\{ anno: 20\d\d, (presentata|datore):/.test(src(f)));
+  ok('nessun 730 o CU scritto nei moduli di calcolo', fuori.length === 0, fuori.join(', '));
 }
 
 console.log('\nnessun file orfano');

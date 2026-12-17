@@ -92,8 +92,10 @@ js/core/
   icons.js, sparkline.js
   seed*.js            logica di seed/migrazione dei dati di app
   *SeedData.js        dati seed (stipendi, bollette, consumi mensili)
-  dichiarazioni.js    730 per anno, scaglioni IRPEF storici, plafond previdenza
-  fiscoUfficiale.js   dati fiscali ufficiali (CU)
+  dichiarazioni.js    calcoli sul 730 (dati da state.fisco), scaglioni IRPEF storici, plafond
+  fiscoUfficiale.js   calcoli sulle CU/conguagli (dati da state.fisco)
+  fiscoDati.js        store 'fisco' <-> state.fisco e foglio Excel "Fisco" (3.65)
+  fiscoSeedData.js    730/CU/interventi della prima copia (seedFisco.js; via col passo 2)
 js/services/          logica di dominio (movimenti, conti, patrimonio, prestiti,
                       ricorrenti, bilancio, fisco, natura, strumenti, stipendi,
                       energia, panieri, suggerimenti, backup, excel, pdf*)
@@ -249,6 +251,8 @@ suite Playwright.
 
 `docs/piano-privacy.md`: togliere i dati personali dal repository pubblico ("tutto su
 backup"), in tre passi ordinati. Da eseguire solo quando l'utente lo chiede.
+Passo 1 fatto nella 3.65: 730, CU e interventi in detrazione sono nello store `fisco`
+(nel backup JSON ed Excel); non leggerli mai da costanti nel codice.
 
 ## Trappole note
 
@@ -258,7 +262,7 @@ backup"), in tre passi ordinati. Da eseguire solo quando l'utente lo chiede.
 - **Backup Excel simmetrico:** tutto ciò che si esporta deve potersi reimportare
   (`excelService.js`). Un nuovo store/campo va gestito in export e import.
   Dalla 3.64 c'è il foglio "Natura" (bisogni/desideri, tetto, obiettivi KPI: `righeNatura`/
-  `naturaDaRighe`). NON sono ancora nell'Excel: strumenti, panieri, obiettivi di liquidità,
+  `naturaDaRighe`) e dalla 3.65 il foglio "Fisco" (`righeFisco`/`fiscoDaRighe`). NON sono ancora nell'Excel: strumenti, panieri, obiettivi di liquidità,
   buste paga, consumi, regole, snapshot (il backup JSON li ha tutti).
 - **Il backup non include i flag di `meta`:** dopo un ripristino le migrazioni
   devono basarsi sui dati (impronta), non sui flag. Un flag "fatto" resta acceso

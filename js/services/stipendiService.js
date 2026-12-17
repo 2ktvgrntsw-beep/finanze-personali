@@ -10,10 +10,10 @@
 import { state, refreshAll } from '../core/store.js';
 import { round2 } from '../core/utils.js';
 import { dbAdd, dbDelete } from '../core/db.js';
-import { FISCO_UFFICIALE, certificatoDi } from '../core/fiscoUfficiale.js';
+import { certificati, certificatoDi } from '../core/fiscoUfficiale.js';
 import { volontariTotale } from './fondoPensioneService.js';
 import {
-  DICHIARAZIONI, dichiarazioneDi, dichiarazioneIncassataNel, irpefPerScaglioni,
+  dichiarazioni, dichiarazioneDi, dichiarazioneIncassataNel, irpefPerScaglioni,
   plafondPrimaOccupazione, seriePlafond, plafondAnno, anniPlafond, plafondOrdinarioDi,
   creditiInMaturazione,
 } from '../core/dichiarazioni.js';
@@ -401,7 +401,7 @@ export const elencoRimborsi = () => state.stipendi
 // non e' piu' "hai pagato il giusto?" ma "quanto ti hanno trattenuto in piu' rispetto
 // a quello che dovevi, e quando te l'hanno ridato?".
 export const verificaFiscale = () => {
-  const anni = [...new Set([...DICHIARAZIONI.map(d => d.anno), ...FISCO_UFFICIALE.map(x => x.anno)])]
+  const anni = [...new Set([...dichiarazioni().map(d => d.anno), ...certificati().map(x => x.anno)])]
     .sort((a, b) => b - a);
   return anni.map(anno => {
     const d = dichiarazioneDi(anno);
@@ -484,6 +484,8 @@ export const cassaRealeAnnuale = () => anniDisponibili().slice().reverse().map(a
 
 // Totale storico: quanto e' stato trattenuto in eccesso e poi restituito.
 export const saldoDichiarazioni = () => {
+  const DICHIARAZIONI = dichiarazioni();
+  if (!DICHIARAZIONI.length) return null;   // nessun 730 (archivio vuoto, prima del ripristino)
   const ecc = DICHIARAZIONI.reduce((s, d) => s + (d.ritenute - d.impostaNetta), 0);
   const rim = DICHIARAZIONI.reduce((s, d) => s + (d.rimborsoBusta || 0), 0);
   const ultimo = DICHIARAZIONI[DICHIARAZIONI.length - 1];
@@ -500,7 +502,7 @@ export const saldoDichiarazioni = () => {
 // dice se e' gia' arrivato. Quando i due non coincidono c'e' del denaro in viaggio, e
 // vale la pena dirlo in home invece di farselo trovare per caso nel cedolino.
 export const rimborsoAtteso = () => {
-  for (const d of [...DICHIARAZIONI].reverse()) {
+  for (const d of [...dichiarazioni()].reverse()) {
     if (!d.rimborsoBusta) continue;
     const incassato = stipendiAnno(d.presentata).reduce((s, b) => s + (b.rimborso_730 || 0), 0);
     if (round2(incassato) < d.rimborsoBusta - 1) {
