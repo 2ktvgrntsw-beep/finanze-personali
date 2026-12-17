@@ -4,7 +4,7 @@
 // aggiungere store/indici senza perdere i dati esistenti dell'utente.
 
 const DB_NAME = 'FinanzePersonaliDB';
-const DB_VERSION = 6;   // v6: store 'strumenti' (strumenti di investimento) e 'natura' (bisogno/desiderio)
+const DB_VERSION = 7;   // v6: 'strumenti' e 'natura'; v7: 'fisco' (730, CU, interventi in detrazione)
                         // v5: store 'consumiMensili' (consumo elettrico reale mese per mese)
                         // v4: store 'stipendi' (buste paga per la sezione Stipendi)
                         // v3: store 'obiettivi' (liquidità per anno) e 'panieri' (analisi)
@@ -45,6 +45,7 @@ const STORES = {
                   ]},
   strumenti:      { keyPath: 'id' },          // strumenti di investimento dentro i conti 'investimenti'
   natura:         { keyPath: 'chiave' },      // bisogno/desiderio per categoria ('Macro›Cat') o eccezione ('Macro›Cat›Sub')
+  fisco:          { keyPath: 'id' },          // 730, CU/conguagli, interventi in detrazione (vedi fiscoDati.js)
 };
 
 let _db = null;

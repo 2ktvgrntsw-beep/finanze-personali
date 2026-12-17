@@ -7,7 +7,7 @@ import { escapeHtml, fmtEUR, fmtDataEstesa, fmtDataEstesaAnno } from '../core/ut
 import { navigate } from '../core/router.js';
 import { esportaBackup, importaBackup, caricaXlsx } from '../services/excelService.js';
 import { registraBackupExcelFatto, giorniDaUltimoBackupExcel, esportaJSON, importaJSON, backupDaFare } from '../services/backupService.js';
-import { DICHIARAZIONI } from '../core/dichiarazioni.js';
+import { dichiarazioni } from '../core/dichiarazioni.js';
 import { applicaTagBulk, cercaMovimenti } from '../services/movimentiService.js';
 import { elencoTag } from '../services/tagService.js';
 import { STORE_NAMES } from '../core/db.js';
@@ -44,7 +44,7 @@ export const renderImpostazioni = async (root) => {
     <div class="card menu">
       ${riga('go-energia', UI_SVG.fulmine, 'Energia', state.bollette.length)}
       ${riga('go-stipendi', UI_SVG.busta, 'Stipendi', state.stipendi.length)}
-      ${riga('go-fisco', UI_SVG.importo, 'Fisco', DICHIARAZIONI.length)}
+      ${riga('go-fisco', UI_SVG.importo, 'Fisco', dichiarazioni().length)}
     </div>
 
     <div class="section-lbl"><span>Gestione</span></div>

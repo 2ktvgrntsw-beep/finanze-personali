@@ -6,6 +6,7 @@
 import { state, refreshAll } from '../core/store.js';
 import { dbBulkPut, dbClear, dbAll, dbAdd } from '../core/db.js';
 import { uid, round2, annomese, parseDataEU } from '../core/utils.js';
+import { righeFisco, fiscoDaRighe } from '../core/fiscoDati.js';
 
 const XLSX = () => window.XLSX;
 
@@ -103,6 +104,10 @@ export const esportaBackup = async () => {
   // Bisogni/desideri delle categorie, tetto dei desideri e obiettivi dei KPI (store 'natura')
   sheet('Natura', righeNatura(state.natura));
 
+  // 730, CU e interventi in detrazione (store 'fisco'): una riga per record, le
+  // detrazioni del 730 in colonne 'detr.*' (righeFisco/fiscoDaRighe di fiscoDati.js)
+  sheet('Fisco', righeFisco(await dbAll('fisco')));
+
   // Meta / impostazioni (backup automatico, versione, ecc.)
   // Meta / impostazioni — ESCLUSO il backup automatico interno ('_backup_auto'):
   // contiene tutti i dati serializzati e supererebbe il limite di 32.767 caratteri
@@ -158,7 +163,7 @@ export const importaBackup = async (file) => {
   const mappaFogli = {
     movimenti: 'Movimenti', conti: 'Conti', categorie: 'Categorie', tag: 'Tag',
     ricorrenti: 'Ricorrenti', mutuo: 'Mutuo', finanziamenti: 'Finanziamenti', eventiMutuo: 'EventiMutuo',
-    bollette: 'Bollette', natura: 'Natura',
+    bollette: 'Bollette', natura: 'Natura', fisco: 'Fisco',
   };
   const preservati = [];
   for (const [store, foglio] of Object.entries(mappaFogli)) {
@@ -265,6 +270,9 @@ export const importaBackup = async (file) => {
 
   // Bisogni/desideri, tetto e obiettivi (solo se il foglio esiste nel file)
   if (haFoglio('Natura')) await dbBulkPut('natura', naturaDaRighe(leggi('Natura')));
+
+  // 730, CU e interventi in detrazione (solo se il foglio esiste nel file)
+  if (haFoglio('Fisco')) await dbBulkPut('fisco', fiscoDaRighe(leggi('Fisco')));
 
   await refreshAll();
   return { movimenti: movs.length, preservati };
