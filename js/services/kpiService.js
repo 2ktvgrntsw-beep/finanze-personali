@@ -33,7 +33,7 @@ import { tettoDesideri, impostaTettoDesideri } from './naturaService.js';
 import { dbAdd, dbDelete } from '../core/db.js';
 import { baselineSpeseMensile, eUnaTantum } from './movimentiService.js';
 import { patrimonioLiquido, serieStoricoPatrimonio, totalePassivita } from './patrimonioService.js';
-import { ESCLUDI_PREVIDENZA, eContoFondo } from './fondoPensioneService.js';
+import { ESCLUDI_PREVIDENZA, eContoFondo, versatoFondoA } from './fondoPensioneService.js';
 import { versato } from './strumentiService.js';
 
 // Obiettivi PREDEFINITI: valgono finché l'utente non ne imposta uno suo (impostaObiettivo).
@@ -137,8 +137,15 @@ const _emergenza = (am, oggi) => {
 };
 
 const _investito = (am, oggi) => {
-  const v = versatoInvestitoA(_dataFoto(am, oggi)), tipica = spesaTipicaA(am, oggi);
-  return { valore: tipica > 0 ? round2(v / (12 * tipica)) : null, versato: v, spesaAnnua: round2(12 * tipica), mese: am };
+  const data = _dataFoto(am, oggi);
+  const v = versatoInvestitoA(data), tipica = spesaTipicaA(am, oggi);
+  // secondo numero, solo informativo (3.70): lo stesso rapporto contando anche il fondo
+  // pensione. La voce resta SENZA fondo: quei soldi sono bloccati fino alla pensione.
+  const fondo = versatoFondoA(data);
+  return {
+    valore: tipica > 0 ? round2(v / (12 * tipica)) : null, versato: v, spesaAnnua: round2(12 * tipica), mese: am,
+    fondo, conFondo: tipica > 0 && fondo > 0 ? round2((v + fondo) / (12 * tipica)) : null,
+  };
 };
 
 const _calcola = (voce, p, oggi) => {

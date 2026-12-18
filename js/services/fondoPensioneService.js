@@ -58,6 +58,11 @@ export const versamentiVolontari = (anno = null) => {
 };
 export const volontariTotale = (anno = null) => round2(versamentiVolontari(anno).reduce((s, m) => s + m.imp, 0));
 
+// Versato al fondo fino alla data 'AAAA-MM-GG': contributi delle buste fino a quel mese
+// + versamenti volontari fino a quel giorno (versato, non valore di mercato).
+export const versatoFondoA = (data = todayISO()) => round2(contributiBusteFino(data.slice(0, 7))
+  + versamentiVolontari().filter(m => m.data <= data).reduce((s, m) => s + m.imp, 0));
+
 // Decisione pura del collegamento automatico (una volta sola, poi decide l'utente):
 // se nessun conto è già il fondo, e c'è UN solo conto investimenti attivo che si
 // chiama Cometa o "fondo pensione", è quello.
