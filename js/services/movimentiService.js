@@ -214,11 +214,10 @@ export const conUnaTantum = (tag = [], acceso) => {
 };
 
 // MEDIANA, non media. Una spesa una tantum grossa avvelena la media per un anno
-// intero: dopo il saldo dell'auto di luglio 2023, la media a 12 mesi diceva 4.120 EUR
-// al mese contro una mediana di 2.619 — per dodici mesi l'app avrebbe dichiarato ogni
-// mese "molto sotto la media", che e' esattamente il momento in cui NON vuoi essere
-// rassicurato. La mediana in quello stesso periodo e' rimasta ferma: 2.619, 2.622,
-// 2.540. E' il mese tipico, non il mese medio.
+// intero: dopo l'acquisto di un'auto la media a 12 mesi sale di oltre il 50% mentre
+// la mediana resta ferma — per dodici mesi l'app dichiarerebbe ogni mese "molto sotto
+// la media", che e' esattamente il momento in cui NON vuoi essere rassicurato.
+// E' il mese tipico, non il mese medio.
 const FINESTRA_MESI = 12;
 
 export const baselineSpeseMensile = (meseCorrente) => {

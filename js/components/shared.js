@@ -5,6 +5,11 @@ import { iconaMacro, iconaTipo } from '../core/icons.js';
 import { listaMacro, categorieDi, sottocategorieDi } from '../services/categorieService.js';
 import { eContoFondo, contributiBusteFino } from '../services/fondoPensioneService.js';
 import { TIPOLOGIE, MACRO_INVESTIMENTI } from '../services/strumentiService.js';
+import { importaBackup, caricaXlsx } from '../services/excelService.js';
+import { importaJSON } from '../services/backupService.js';
+import { state } from '../core/store.js';
+import { toast } from '../core/utils.js';
+import { navigate } from '../core/router.js';
 
 // Scelta della tipologia di uno strumento (ETF, Fondi, Azioni…): pulsanti a scelta
 // singola. agganciaSceltaTipologia ritorna una funzione che legge la scelta.
@@ -227,4 +232,28 @@ export const abilitaSwipeIndietro = (el, onBack) => {
     if (dx < 80 || Math.abs(dy) > dx * 0.6) return;   // solo destra, deciso, non verticale
     if (el._swipeBackCb) el._swipeBackCb();   // il router la azzera a ogni cambio di pagina
   }, { passive: true });
+};
+
+// RIPRISTINO DA UN FILE DI BACKUP (.json o .xlsx). Unico flusso, usato da Impostazioni
+// e dal benvenuto ad app vuota (dalla 3.66 i dati arrivano SOLO dal backup). Chiede
+// conferma solo se c'e' qualcosa da sostituire. Ritorna true se il ripristino e' fatto.
+export const ripristinaDaFile = async (file) => {
+  if (!file) return false;
+  if (state.movimenti.length && !(await conferma('Il ripristino SOSTITUISCE i dati attuali con quelli presenti nel backup. Continuare?', { titolo: 'Ripristino backup', ok: 'Ripristina', danger: true }))) return false;
+  try {
+    const isJSON = file.name.toLowerCase().endsWith('.json');
+    if (!isJSON) {
+      try { await caricaXlsx(); } catch { toast('Per i file Excel serve la connessione la prima volta. Usa un backup .json.'); return false; }
+    }
+    const r = isJSON ? await importaJSON(file) : await importaBackup(file);
+    let msg = `Ripristinati ${r.movimenti} movimenti`;
+    if (r.preservati && r.preservati.length) {
+      const nomi = { mutuo: 'mutuo', finanziamenti: 'finanziamenti', ricorrenti: 'ricorrenti', eventiMutuo: 'eventi', tag: 'tag' };
+      const lista = r.preservati.map(s => nomi[s] || s).filter(Boolean);
+      if (lista.length) msg += ` · ${lista.join(', ')} mantenuti dal dispositivo`;
+    }
+    toast(msg);
+    navigate('spese');
+    return true;
+  } catch (e) { console.error('Errore import:', e); toast('Errore import: ' + (e.message || e)); return false; }
 };

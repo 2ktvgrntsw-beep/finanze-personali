@@ -9,10 +9,9 @@ import { navigate } from '../core/router.js';
 import { safeWrite } from '../core/db.js';
 import { saveMovimento, deleteMovimento, eUnaTantum, conUnaTantum } from '../services/movimentiService.js';
 import { saveRicorrente } from '../services/ricorrentiService.js';
-import { suggerisciPerTesto, suggerisciTag } from '../services/suggerimentiService.js';
+import { suggerisciPerTesto, suggerisciTag, _normDesc } from '../services/suggerimentiService.js';
 import { apriSelettoreCategoria, apriSheet, conferma, sceltaTipologiaHTML, agganciaSceltaTipologia } from './shared.js';
 import { strumentoById, risolviStrumento, creaStrumento, allineaStrumenti, classificazioneDi } from '../services/strumentiService.js';
-import { _normDesc } from '../core/seed.js';
 import { toast } from '../core/utils.js';
 
 let d = null;
@@ -24,7 +23,7 @@ const nuovaBozza = () => ({
 });
 
 // L'ultimo trasferimento con la stessa descrizione: è da lì che un nome noto
-// ("Versamento PAC Fideuram") ricava da solo conto di partenza, destinazione e strumento.
+// ("Versamento PAC") ricava da solo conto di partenza, destinazione e strumento.
 const _ultimoTrasferimentoUguale = (desc) => {
   const k = _normDesc(desc);
   if (!k) return null;

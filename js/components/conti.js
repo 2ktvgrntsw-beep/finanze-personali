@@ -145,7 +145,7 @@ const _nuovoConto = (onFatto, tipoPre) => {
   const tipoIniziale = tipoPre && TIPI_VISIBILI.includes(tipoPre) ? tipoPre : 'liquidita';
   apriSheet('Nuovo conto', `
     <label class="meta">Nome</label>
-    <input id="c-nome" class="sheet-input" placeholder="Es. Trade Republic">
+    <input id="c-nome" class="sheet-input" placeholder="Es. Conto corrente">
     <label class="meta">Tipo</label>
     <select id="c-tipo" class="sheet-input">
       ${TIPI_VISIBILI.map(t => `<option value="${t}" ${t === tipoIniziale ? 'selected' : ''}>${LABEL_TIPO[t]}</option>`).join('')}

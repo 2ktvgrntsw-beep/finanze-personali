@@ -171,7 +171,7 @@ const _nuovaRegola = (root) => {
   const conti = state.conti.filter(c => c.attivo !== false).map(c => c.nome);
   apriSheet('Nuova regola', `
     <label class="meta">Nome</label>
-    <input id="g-nome" placeholder="Es. Accantono Satispay" class="sheet-input">
+    <input id="g-nome" placeholder="Es. Accantono mensile" class="sheet-input">
     <label class="meta">Frequenza</label>
     <select id="g-freq" class="sheet-input">${FREQUENZE.map(f => `<option value="${f}">${FREQ_LABEL[f]}</option>`).join('')}</select>
     <label class="meta">Modalità</label>

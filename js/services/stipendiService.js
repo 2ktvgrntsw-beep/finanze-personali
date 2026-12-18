@@ -3,7 +3,7 @@
 // per anno e per datore, serie storiche. Il componente stipendi.js la consuma.
 //
 // NOTA SUI DATI: 'netto' è ESATTO ovunque. 'lordo'/'trattenute' sono gonfiati nei
-// mesi con Anticipo/Recupero (alcuni mesi Marposs e Schneider): le viste che
+// mesi con Anticipo/Recupero (alcuni datori): le viste che
 // contano davvero (netto per anno, netto medio, heatmap) usano il netto; la
 // scomposizione del lordo è offerta come vista secondaria, con avviso.
 
@@ -19,19 +19,23 @@ import {
 } from '../core/dichiarazioni.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Datori: ordine cronologico e colori scelti dall'utente (identità aziendale).
-//  Marposs = blu Marposs · SASIB = rosso Coesia · Bonfiglioli = grigio chiaro ·
-//  Schneider = verde acceso (Schneider green).
+// Datori: RICAVATI dalle buste (dalla 3.66 nessun nome sta nel codice), in ordine
+// cronologico della prima busta. Il colore va per posizione: il primo datore prende
+// il primo colore della tavolozza, e cosi' via.
 // ─────────────────────────────────────────────────────────────────────────────
-export const DATORI = [
-  { nome: 'Marposs', colore: '#1E56D6' },
-  { nome: 'SASIB', colore: '#E2001A' },
-  { nome: 'Bonfiglioli', colore: '#AEB7C4' },
-  { nome: 'Schneider', colore: '#3DCD58' },
-];
-const _COL = Object.fromEntries(DATORI.map(d => [d.nome, d.colore]));
-export const coloreDatore = (nome) => _COL[nome] || '#8B96AB';
-export const ordineDatore = (nome) => { const i = DATORI.findIndex(d => d.nome === nome); return i < 0 ? 99 : i; };
+export const PALETTA_DATORI = ['#1E56D6', '#E2001A', '#AEB7C4', '#3DCD58', '#FFB020', '#7B6CFF', '#22E39A', '#FF6B8A'];
+export const datori = () => {
+  const primo = {};
+  for (const b of state.stipendi) {
+    if (!b.datore) continue;
+    const k = (b.anno || 0) * 100 + (b.mese || 0);
+    if (primo[b.datore] == null || k < primo[b.datore]) primo[b.datore] = k;
+  }
+  return Object.keys(primo).sort((a, b) => primo[a] - primo[b] || a.localeCompare(b))
+    .map((nome, i) => ({ nome, colore: PALETTA_DATORI[i % PALETTA_DATORI.length] }));
+};
+export const coloreDatore = (nome) => (datori().find(d => d.nome === nome) || {}).colore || '#8B96AB';
+export const ordineDatore = (nome) => { const i = datori().findIndex(d => d.nome === nome); return i < 0 ? 99 : i; };
 
 // Tutte le buste ordinate dalla più recente alla più vecchia (per id 'YYYY-MM').
 export const stipendiOrdinati = () => state.stipendi.slice().sort((a, b) => (b.id || '').localeCompare(a.id || ''));
@@ -50,7 +54,7 @@ export const anniDisponibili = () => {
 
 // Buste di un anno, in ordine cronologico crescente (mese).
 // TREDICESIMA A PARTE (dalla 3.55). Quando il datore la paga con un cedolino suo
-// (Schneider: "Dicembre AGG."), è una busta a sé, accanto a quella del mese, con
+// (es. "Dicembre AGG."), è una busta a sé, accanto a quella del mese, con
 // tipo 'tredicesima' e un id suo (…-13): prima l'id anno-mese-datore era unico e una
 // delle due sovrascriveva l'altra, per questo nello storico erano state accorpate.
 // Le buste che la contengono dentro restano "tredicesima_inclusa".
@@ -119,12 +123,12 @@ export const variazioneAnno = (anno, campo) => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 // Netto ANNO PER ANNO, ripartito per datore (barre impilate: mostra le transizioni).
-// Ritorna [{ anno, valori:{Marposs,SASIB,...}, tot }] in ordine cronologico.
+// Ritorna [{ anno, valori:{<datore>: netto, ...}, tot }] in ordine cronologico.
 export const nettoPerAnnoPerDatore = () => {
   return anniDisponibili().slice().reverse().map(anno => {
     const agg = aggregatoAnno(anno);
     const valori = {};
-    for (const d of DATORI) valori[d.nome] = agg.perDatore[d.nome] || 0;
+    for (const d of datori()) valori[d.nome] = agg.perDatore[d.nome] || 0;
     return { anno, valori, tot: agg.netto };
   });
 };
@@ -199,7 +203,7 @@ export const serieNetto = () => stipendiOrdinati().slice().reverse().map(b => ({
 
 // MENSILITÀ: la tredicesima è dentro la busta di dicembre, quindi un anno pieno vale
 // 13 mensilità. Contarle come 12 buste gonfierebbe la media mensile di circa l'8%.
-// La 13ma non e' sempre a dicembre: SASIB la pagava a NOVEMBRE. Per questo conto le
+// La 13ma non e' sempre a dicembre: c'e' chi la paga a NOVEMBRE. Per questo conto le
 // mensilita' sul CONTRASSEGNO della busta, non sul mese.
 // Un mese parziale (assunzione o cessazione) NON vale una mensilita' intera: pesa per i
 // giorni di rapporto effettivi, letti dal campo "Giorni Detrazioni" della busta. Senza
@@ -209,9 +213,9 @@ export const serieNetto = () => stipendiOrdinati().slice().reverse().map(b => ({
 export const nettoGuadagnato = (b) => round2((b.netto || 0) + (b.addebiti_netti || 0));
 
 // La tredicesima a parte vale una mensilità, o la sua frazione se l'anno è stato
-// lavorato in parte (frazione_mensilita, dalle ore: 7/12 da fine maggio). Quella dentro
-// la busta del mese aggiunge 1, o la quota dei soli ratei (quota_tredicesima: 5/12 nella
-// busta di cessazione di maggio).
+// lavorato in parte (frazione_mensilita, dalle ore lavorate). Quella dentro la busta del
+// mese aggiunge 1, o la quota dei soli ratei (quota_tredicesima, nella busta di
+// cessazione).
 export const mensilitaDi = (buste) => round2(
   buste.reduce((t, b) => t + (eTredicesima(b) ? (b.frazione_mensilita || 1)
     : (b.frazione_mensilita || 1) + (b.quota_tredicesima ?? (b.tredicesima_inclusa ? 1 : 0))), 0));
@@ -394,7 +398,7 @@ export const elencoRimborsi = () => state.stipendi
 // Prima confrontavo le ritenute del datore con "IRPEF per scaglioni meno le detrazioni
 // certificate in busta". Due errori in uno: gli scaglioni erano quelli sbagliati per
 // gli anni fino al 2021, e le detrazioni di busta sono una frazione di quelle vere
-// (mancavano ~1.880 EUR l'anno di recupero edilizio e 500 di bonus arredo). Risultato:
+// (mancavano le detrazioni edilizie e i bonus). Risultato:
 // scarti a tre cifre segnalati in rosso che non esistevano.
 //
 // Adesso il metro e' il 730, che l'imposta la calcola per davvero. Il confronto utile

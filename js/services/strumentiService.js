@@ -1,8 +1,8 @@
 // strumentiService.js — Strumenti di investimento: la FONTE UNICA del versato.
 //
 // MODELLO (concordato con l'utente):
-//  - Un CONTO di tipo 'investimenti' è dove stanno i soldi (Fideuram, Binance...).
-//  - Uno STRUMENTO è cosa c'è dentro (PAC Fideuram, PAC Binance...). È un oggetto
+//  - Un CONTO di tipo 'investimenti' è dove stanno i soldi (una banca, un exchange...).
+//  - Uno STRUMENTO è cosa c'è dentro (un PAC in fondi, un PAC in crypto...). È un oggetto
 //    vero, salvato nello store 'strumenti', con un id: rinominarlo non stacca nulla.
 //  - Conta SOLO il versato. Nessun valore di mercato, nessuna plusvalenza latente.
 //
@@ -36,8 +36,8 @@ export const CAT_PLUSVALENZE = 'Plusvalenze';   // Entrate › Plusvalenze (stor
 
 // ─── TIPOLOGIA e CLASSIFICAZIONE (dalla 3.51) ───────────────────────────────
 // Prima un investimento aveva DUE classificazioni che si pestavano i piedi: la
-// categoria del movimento (Investimenti › Azioni/ETF › PAC Fideuram) e lo strumento
-// (PAC Fideuram). L'inserimento chiedeva solo lo strumento e svuotava la categoria,
+// categoria del movimento (Investimenti › Azioni/ETF › <PAC>) e lo strumento
+// (<PAC>). L'inserimento chiedeva solo lo strumento e svuotava la categoria,
 // quindi i versamenti nuovi restavano "Investimenti" senza classificazione.
 // Adesso la verità è lo STRUMENTO, che ha una TIPOLOGIA; la categoria di ogni
 // versamento è RICAVATA: Investimenti › <tipologia> › <nome strumento>. Si classifica
@@ -57,7 +57,7 @@ export const tipologiaProposta = (s, conto, vecchiaCat = '') => {
   if (/crypto|binance|bitcoin|btc|eth\b|coinbase/.test(n) || /crypto/i.test(vecchiaCat)) return 'Crypto';
   if (/azion|stock|share/.test(n)) return 'Azioni';
   if (/etf|msci|s&p|world|ishares|vanguard|xtrackers|gold|etc\b/.test(n)) return 'ETF';
-  if (/fideuram|fond[oi]\b|sicav/.test(n)) return 'Fondi';
+  if (/fond[oi]\b|sicav/.test(n)) return 'Fondi';
   if (/obbligaz|bond|btp/.test(n)) return 'Fondi';
   if (/azioni\/etf|etf/i.test(vecchiaCat)) return 'ETF';
   return '';

@@ -5,14 +5,14 @@ import { state, refreshAll } from '../core/store.js';
 import { APP_VERSION } from '../core/version.js';
 import { escapeHtml, fmtEUR, fmtDataEstesa, fmtDataEstesaAnno } from '../core/utils.js';
 import { navigate } from '../core/router.js';
-import { esportaBackup, importaBackup, caricaXlsx } from '../services/excelService.js';
-import { registraBackupExcelFatto, giorniDaUltimoBackupExcel, esportaJSON, importaJSON, backupDaFare } from '../services/backupService.js';
+import { esportaBackup, caricaXlsx } from '../services/excelService.js';
+import { registraBackupExcelFatto, giorniDaUltimoBackupExcel, esportaJSON, backupDaFare } from '../services/backupService.js';
 import { dichiarazioni } from '../core/dichiarazioni.js';
 import { applicaTagBulk, cercaMovimenti } from '../services/movimentiService.js';
 import { elencoTag } from '../services/tagService.js';
 import { STORE_NAMES } from '../core/db.js';
 import { dbClear } from '../core/db.js';
-import { apriSheet, conferma } from './shared.js';
+import { apriSheet, conferma, ripristinaDaFile } from './shared.js';
 import { toast } from '../core/utils.js';
 
 export const renderImpostazioni = async (root) => {
@@ -87,25 +87,9 @@ export const renderImpostazioni = async (root) => {
   const fileInp = root.querySelector('#import-file');
   root.querySelector('#import-btn').addEventListener('click', () => fileInp.click());
   fileInp.addEventListener('change', async () => {
-    if (!fileInp.files.length) return;
-    if (!(await conferma('Il ripristino SOSTITUISCE i dati attuali con quelli presenti nel backup. Continuare?', { titolo: 'Ripristino backup', ok: 'Ripristina', danger: true }))) { fileInp.value = ''; return; }
-    try {
-      const file = fileInp.files[0];
-      const isJSON = file.name.toLowerCase().endsWith('.json');
-      if (!isJSON) {
-        try { await caricaXlsx(); } catch { toast('Per i file Excel serve la connessione la prima volta. Usa un backup .json.'); fileInp.value = ''; return; }
-      }
-      const r = isJSON ? await importaJSON(file) : await importaBackup(file);
-      let msg = `Ripristinati ${r.movimenti} movimenti`;
-      if (r.preservati && r.preservati.length) {
-        const nomi = { mutuo: 'mutuo', finanziamenti: 'finanziamenti', ricorrenti: 'ricorrenti', eventiMutuo: 'eventi', tag: 'tag' };
-        const lista = r.preservati.map(s => nomi[s] || s).filter(Boolean);
-        if (lista.length) msg += ` · ${lista.join(', ')} mantenuti dal dispositivo`;
-      }
-      toast(msg);
-      navigate('spese');
-    } catch (e) { console.error('Errore import:', e); toast('Errore import: ' + (e.message || e)); }
+    const file = fileInp.files[0];
     fileInp.value = '';
+    await ripristinaDaFile(file);
   });
 
   // bulk tag

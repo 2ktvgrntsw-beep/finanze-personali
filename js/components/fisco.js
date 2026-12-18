@@ -125,6 +125,7 @@ const _apertiDich = { passi: false, cassa: false };
 export const renderFiscoDichiarazioni = async (root) => {
   document.getElementById('view-title').textContent = 'Dichiarazioni';
   const anni = dichiarazioni().map(d => d.anno).sort((a, b) => b - a);
+  if (!anni.length) { root.innerHTML = '<div class="empty">Nessun dato</div>'; return; }
   if (_annoDich == null || !anni.includes(_annoDich)) _annoDich = anni[0];
   const s = saldoDichiarazioni();
   const att = attesoAnno(new Date().getFullYear());

@@ -10,12 +10,10 @@ import { toISO, toAnnomese } from '../js/core/utils.js';
 import {
   dichiarazioni, verificaIdentita, irpefPerScaglioni, scaglioniDi,
   plafondPrimaOccupazione, detrazionePluriennale, detrazionePluriennaleCalcolata, creditiInMaturazione,
-  plafondOrdinarioDi, plafondAnno, anniPlafond,
+  plafondOrdinarioDi, plafondAnno, anniPlafond, annoAdesione,
 } from '../js/core/dichiarazioni.js';
 import { certificatoDi } from '../js/core/fiscoUfficiale.js';
-import { recordFiscoSeed, pianoSeedFisco } from '../js/core/seedFisco.js';
 import { recordFisco, dividiFisco, righeFisco, fiscoDaRighe } from '../js/core/fiscoDati.js';
-import { pianoSeed } from '../js/core/seedStipendi.js';
 import { state } from '../js/core/store.js';
 import { round2 } from '../js/core/utils.js';
 import { bilancioAnnuale, TAG_UNA_TANTUM } from '../js/services/bilancioService.js';
@@ -24,6 +22,7 @@ import { pianoMigrazione, versato, versatoConto, risolviStrumento, risultatiReal
 import { naturaDi, aggregaNatura, vociTra } from '../js/services/naturaService.js';
 import { quotaDesideriSuEntrate, bilancioAnnuale as bilAnn } from '../js/services/bilancioService.js';
 import { calcolaPiano } from '../js/services/prestitiService.js';
+import { backupProva, DATORI_PROVA } from './fixture/backupProva.mjs';
 
 let falliti = 0, passati = 0;
 const ok = (nome, cond, extra = '') => {
@@ -32,9 +31,11 @@ const ok = (nome, cond, extra = '') => {
 };
 const vicino = (a, b, tol = 0.6) => Math.abs(a - b) <= tol;
 
-// Dalla 3.65 i dati fiscali vivono nello store 'fisco': qui si caricano in state come
-// farebbe refreshAll() dopo il primo seed.
-state.fisco = dividiFisco(recordFiscoSeed());
+// Dalla 3.66 il codice non contiene dati: i test partono da un backup INVENTATO
+// (tests/fixture/backupProva.mjs), caricato in state come farebbe refreshAll().
+const PROVA = backupProva();
+state.fisco = dividiFisco(PROVA.fisco);
+state.stipendi = PROVA.stipendi;
 const DICHIARAZIONI = dichiarazioni();
 
 console.log('\nversioni');
@@ -48,9 +49,9 @@ console.log('\nversioni');
 
 console.log('\n730 — identita' + ' contabili');
 {
-  ok('dieci anni d\'imposta', DICHIARAZIONI.length === 10, `trovati ${DICHIARAZIONI.length}`);
-  ok('anni consecutivi 2016-2025',
-    DICHIARAZIONI.every((d, i) => d.anno === 2016 + i));
+  ok('quattro anni d\'imposta nel backup di prova', DICHIARAZIONI.length === 4, `trovati ${DICHIARAZIONI.length}`);
+  ok('anni consecutivi 2022-2025',
+    DICHIARAZIONI.every((d, i) => d.anno === 2022 + i));
   ok('ogni dichiarazione e\' presentata l\'anno dopo',
     DICHIARAZIONI.every(d => d.presentata === d.anno + 1));
   for (const v of verificaIdentita()) {
@@ -64,7 +65,7 @@ console.log('\n730 — identita' + ' contabili');
 console.log('\nscaglioni storici');
 {
   // Tre regimi diversi. La regressione da evitare e' usare quelli del 2022 per il 2021:
-  // sull'imponibile 2021 fa 586 EUR di differenza.
+  // sullo stesso imponibile l'imposta cambia di centinaia di euro.
   ok('2021 ha cinque scaglioni', scaglioniDi(2021).length === 5);
   ok('2022 ne ha quattro', scaglioniDi(2022).length === 4);
   ok('2024 ne ha tre', scaglioniDi(2024).length === 3);
@@ -72,7 +73,7 @@ console.log('\nscaglioni storici');
   ok('20.000 nel 2021 = 4.800', vicino(irpefPerScaglioni(20000, 2021), 4800, 0.01));
   ok('20.000 nel 2024 = 4.600', vicino(irpefPerScaglioni(20000, 2024), 4600, 0.01));
   ok('gli scaglioni 2021 non sono quelli del 2022',
-    irpefPerScaglioni(38869, 2021) !== irpefPerScaglioni(38869, 2022));
+    irpefPerScaglioni(40000, 2021) !== irpefPerScaglioni(40000, 2022));
 }
 
 console.log('\nplafond previdenza complementare');
@@ -83,7 +84,9 @@ console.log('\nplafond previdenza complementare');
   ok('incremento annuo mai oltre 2.582,29', p.incrementoAnnuo <= 2582.29);
   ok('tetto annuo = ordinario + incremento',
     vicino(p.tettoAnnuo, p.ordinario + p.incrementoAnnuo, 0.01));
-  ok('finestra chiusa al 25esimo anno di adesione', p.scadenza === 2040);
+  ok('anno di adesione ricavato dalle buste (prima busta con contributi al fondo)', annoAdesione() === 2022, `${annoAdesione()}`);
+  ok('i cinque anni partono dall\'adesione', p.primiCinqueAnni.join() === '2022,2023,2024,2025,2026');
+  ok('finestra chiusa al 25esimo anno di adesione', p.scadenza === 2046);
 
   // Il tetto ORDINARIO non e' una costante: la legge di bilancio 2026 lo ha portato da
   // 5.164,57 a 5.300. Trattarlo come fisso avrebbe falsato ogni percentuale dal 2026.
@@ -92,7 +95,7 @@ console.log('\nplafond previdenza complementare');
   ok('tetto con recupero 2026 = 7.882,29',
     vicino(plafondPrimaOccupazione(2026).tettoAnnuo, 7882.29, 0.01),
     `${plafondPrimaOccupazione(2026).tettoAnnuo}`);
-  ok('il plafond arretrato non cambia con l\'anno: guarda il 2016-2020',
+  ok('il plafond arretrato non cambia con l\'anno: guarda i primi cinque',
     plafondPrimaOccupazione(2026).residuo === plafondPrimaOccupazione(2025).residuo);
 
   // riga della barra: l'anno in corso non ha ancora un 730 ma ha comunque un tetto
@@ -109,7 +112,7 @@ console.log('\nplafond previdenza complementare');
 console.log('\ndetrazioni pluriennali');
 {
   // Sugli anni dichiarati deve rispondere il 730, non la ricostruzione.
-  for (const d of DICHIARAZIONI.filter(x => x.anno >= 2019)) {
+  for (const d of DICHIARAZIONI) {
     ok(`${d.anno}: detrazione pluriennale presa dal 730`,
       detrazionePluriennale(d.anno) === d.detr.recupero + d.detr.arredo);
   }
@@ -131,15 +134,14 @@ console.log('\nincrocio 730 / dato certificato dal datore');
 {
   // L'imponibile del 730 deve ritrovarsi nei dati di busta o CU, a meno degli oneri
   // deducibili e degli altri redditi che il datore non vede.
-  for (const d of DICHIARAZIONI.filter(x => x.anno >= 2017)) {
+  for (const d of DICHIARAZIONI) {
     const c = certificatoDi(d.anno);
     if (!c) continue;
     const atteso = c.imponibile + (d.altriRedditi || 0) - (d.oneriDeducibili || 0);
     ok(`${d.anno}: imponibile 730 spiegato dal certificato`, vicino(atteso, d.imponibile, 1.5),
       `certificato ${c.imponibile} + altri ${d.altriRedditi} - oneri ${d.oneriDeducibili} = ${atteso.toFixed(2)} vs 730 ${d.imponibile}`);
   }
-  const c25 = certificatoDi(2025);
-  ok('la riga 2025 e\' marcata da verificare', c25.daVerificare.length === 1);
+  ok('nessuna riga da verificare nel backup di prova', certificatoDi(2025).daVerificare.length === 0);
 }
 
 console.log('\ndate: ora locale, non UTC');
@@ -277,74 +279,27 @@ console.log('\nbilancio: entrate, uscite, quel che resta');
 
 }
 
-console.log('\nseed buste paga: la correzione a mano vince sul seed');
-{
-  // Il seed delle buste e' autoritativo per scelta, ma una busta corretta a mano no:
-  // chi l'ha corretta ha guardato il cedolino. Fino alla 3.35 la busta modificata
-  // teneva l'id del seed, rientrava nel confronto, l'impronta non tornava mai e a ogni
-  // avvio veniva riscritta. Questi controlli stanno di guardia proprio li'.
-  const SEED = [
-    { id: 'a', anno: 2024, mese: 1, datore: 'X', netto: 100, lordo: 200, cometa_azienda: 0 },
-    { id: 'b', anno: 2024, mese: 2, datore: 'X', netto: 110, lordo: 210, cometa_azienda: 0 },
-  ];
-
-  const uguale = pianoSeed(SEED.map(b => ({ ...b })), SEED);
-  ok('database identico al seed: non si tocca niente', uguale.allineato === true);
-
-  // una busta corretta a mano, con importi diversi
-  const conManuale = [
-    { ...SEED[0], netto: 999, manuale: true },
-    { ...SEED[1] },
-  ];
-  const pm = pianoSeed(conManuale, SEED);
-  ok('con una busta manuale il seed resta allineato', pm.allineato === true,
-    `allineato=${pm.allineato}`);
-  ok('la busta manuale non viene riscritta',
-    !pm.daSeminare.some(b => b.id === 'a'), pm.daSeminare.map(b => b.id).join(','));
-  ok('la busta manuale non viene cancellata',
-    !pm.obsoleti.some(b => b.id === 'a'));
-
-  // una busta di seed davvero mancante: li' il riallineamento deve scattare
-  const mancante = pianoSeed([{ ...SEED[0] }], SEED);
-  ok('se manca una busta di seed, si risemina', mancante.allineato === false);
-  ok('e si riscrivono entrambe', mancante.daSeminare.length === 2);
-
-  // residuo di un seed vecchio (stesso periodo, id diverso, non manuale)
-  const conResiduo = pianoSeed(
-    [...SEED.map(b => ({ ...b })), { id: 'vecchio', anno: 2024, mese: 1, datore: 'X', netto: 1, lordo: 1 }],
-    SEED);
-  ok('un residuo di seed vecchio viene rimosso',
-    conResiduo.obsoleti.length === 1 && conResiduo.obsoleti[0].id === 'vecchio',
-    conResiduo.obsoleti.map(b => b.id).join(','));
-
-  // busta aggiunta dall'utente su un periodo che il seed non copre
-  const conAggiunta = pianoSeed(
-    [...SEED.map(b => ({ ...b })), { id: 'c', anno: 2024, mese: 3, datore: 'Y', netto: 50, lordo: 60, manuale: true }],
-    SEED);
-  ok('una busta aggiunta a mano non fa riseminare', conAggiunta.allineato === true);
-  ok('e non viene rimossa', conAggiunta.obsoleti.length === 0);
-}
-
 console.log('\nsezione fisco: deduzioni e detrazioni');
 {
-  // DEDUZIONI. Il rigo 13 del 730 e' zero in nove anni su dieci, ma non perche' non ci
-  // siano deduzioni: i contributi al fondo li deduce il sostituto in busta, quindi al
-  // 730 il reddito arriva gia' al netto. Elencare solo il rigo 13 avrebbe mostrato una
-  // riga vuota; qui devono esserci tutte e tre le voci che abbassano l'imponibile.
-  const d25 = deduzioniAnno(2025);
-  ok('la previdenza complementare e\' fra le deduzioni',
-    d25.voci.some(v => v.k === 'previdenza' && v.val === 3174));
-  ok('e cosi\' l\'abitazione principale',
-    d25.voci.some(v => v.k === 'abitazione' && v.val === 563));
-  ok('totale dedotto = somma delle voci', d25.totale === 3737, `${d25.totale}`);
-  ok('reddito complessivo - abitazione = imponibile',
-    d25.redditoComplessivo - 563 === d25.imponibile);
-  ok('aliquota marginale 2025 al 43%', d25.aliquotaMarginale === 43, `${d25.aliquotaMarginale}`);
+  // DEDUZIONI. Il rigo 13 del 730 e' quasi sempre zero, ma non perche' non ci siano
+  // deduzioni: i contributi al fondo li deduce il sostituto in busta, quindi al 730 il
+  // reddito arriva gia' al netto. Qui devono esserci tutte le voci che abbassano
+  // l'imponibile. Un 730 inventato con abitazione e oneri, sopra quelli di prova.
+  const salvaFisco = state.fisco;
+  const d25 = DICHIARAZIONI.find(d => d.anno === 2025);
+  state.fisco = { ...salvaFisco, dichiarazioni: [...salvaFisco.dichiarazioni.filter(d => d.anno !== 2025),
+    { ...d25, deduzioneAbit: 500, oneriDeducibili: 45, redditoComplessivo: d25.imponibile + 545 }] };
+  const ded = deduzioniAnno(2025);
+  const prev = d25.cometaOrdinario + d25.cometaPrimaOccupazione;
+  ok('la previdenza complementare e\' fra le deduzioni', ded.voci.some(v => v.k === 'previdenza' && v.val === prev));
+  ok('e cosi\' l\'abitazione principale', ded.voci.some(v => v.k === 'abitazione' && v.val === 500));
+  ok('gli altri oneri deducibili compaiono quando ci sono', ded.voci.some(v => v.k === 'altri' && v.val === 45));
+  ok('totale dedotto = somma delle voci', ded.totale === prev + 545, `${ded.totale}`);
+  ok('aliquota marginale 2025 dagli scaglioni del 2025', ded.aliquotaMarginale === (d25.imponibile > 28000 ? 35 : 23), `${ded.aliquotaMarginale}`);
   ok('il risparmio stimato usa la marginale',
-    vicino(d25.risparmioStimato, 3737 * 0.43, 0.01), `${d25.risparmioStimato}`);
-  const d23 = deduzioniAnno(2023);
-  ok('gli altri oneri deducibili compaiono quando ci sono',
-    d23.voci.some(v => v.k === 'altri' && v.val === 45));
+    vicino(ded.risparmioStimato, ded.totale * ded.aliquotaMarginale / 100, 0.01), `${ded.risparmioStimato}`);
+  state.fisco = salvaFisco;
+  ok('senza abitazione ne\' oneri restano solo le voci presenti', deduzioniAnno(2025).voci.length === 1);
   ok('un anno senza dichiarazione non inventa deduzioni', deduzioniAnno(2030) === null);
 
   // DETRAZIONI. La somma delle voci esposte piu' il resto dichiarato deve sempre
@@ -486,38 +441,36 @@ console.log('\nbilancio: rate non ancora scadute e riscontro stipendi');
 
 console.log('\nbusta paga da PDF: imponibili e IRPEF (3.41)');
 {
-  // Righe vere della busta Schneider di agosto 2026. Prima il parser non leggeva
+  // Struttura vera di un cedolino, importi inventati. Prima il parser non leggeva
   // imponibili e IRPEF lorda: le buste caricate da PDF restavano senza, e il form non
   // permetteva nemmeno di scriverli a mano.
   const { parseBusta } = await import('../js/services/pdfBustaPaga.js');
   const testo = [
     'Agosto 2026',
-    '* Z00000 Contributo IVS 4.179,00 % 9,19000 384,05',
-    '* Z00071 Contributo CIGS 4.179,00 % 0,30000 12,53',
-    'F02000 Imponibile IRPEF 3.615,09',
-    'F02010 IRPEF lorda 1.034,49',
-    'F03020 Ritenute IRPEF 1.034,49',
-    'Imp. INPS', '40.295,00', 'Imp. IRPEF', '34.809,53',
+    '* Z00000 Contributo IVS 3.900,00 % 9,19000 358,41',
+    '* Z00071 Contributo CIGS 3.900,00 % 0,30000 11,70',
+    'F02000 Imponibile IRPEF 3.400,00',
+    'F02010 IRPEF lorda 950,00',
+    'F03020 Ritenute IRPEF 950,00',
+    'Imp. INPS', '31.000,00', 'Imp. IRPEF', '27.500,00',
   ].join('\n');
   const r = parseBusta(testo);
-  ok('imponibile INPS = base del contributo IVS', r.imponibile_inps === 4179);
-  ok('imponibile IRPEF del mese (non il progressivo annuo)', r.imponibile_irpef === 3615.09);
-  ok('IRPEF lorda letta', r.irpef_lorda === 1034.49);
-  ok('contributi INPS = IVS + CIGS', r.contributi_inps === 396.58);
+  ok('imponibile INPS = base del contributo IVS', r.imponibile_inps === 3900);
+  ok('imponibile IRPEF del mese (non il progressivo annuo)', r.imponibile_irpef === 3400);
+  ok('IRPEF lorda letta', r.irpef_lorda === 950);
+  ok('contributi INPS = IVS + CIGS', r.contributi_inps === 370.11);
   ok('nessuna detrazione inventata se la voce non c\'è', r.detrazioni == null);
-  const dic = parseBusta('Dicembre 2025\nF03300 Premi/altre somme detassati 1.356,07\nF03310 Imposta sost.premi/altSomme 67,80\nOneriDed Imponibile IRPEF lorda Detrazioni IRPEF trattenuta');
-  ok('premi detassati e imposta sostitutiva letti', dic.premi_detassati === 1356.07 && dic.imposta_sostitutiva === 67.8);
+  const dic = parseBusta('Dicembre 2025\nF03300 Premi/altre somme detassati 1.200,00\nF03310 Imposta sost.premi/altSomme 60,00\nOneriDed Imponibile IRPEF lorda Detrazioni IRPEF trattenuta');
+  ok('premi detassati e imposta sostitutiva letti', dic.premi_detassati === 1200 && dic.imposta_sostitutiva === 60);
   ok('la riga di intestazione senza importi non dà valori', dic.imponibile_irpef == null && dic.irpef_lorda == null);
 }
 
-console.log('\nCometa: buste = 730, anno per anno (3.42)');
+console.log('\nfondo pensione: buste = 730, anno per anno (3.42)');
 {
-  // La quota deducibile di ogni cedolino è quota tua + quota datore. Nel 2022-2025 le
-  // buste in app erano più basse del 730 (fino a 90 €/anno): mancavano le quote datore
-  // della busta AGG di dicembre e le quote welfare versate a Cometa.
-  const { STIPENDI_SEED } = await import('../js/core/stipendiSeedData.js');
-  for (const d of DICHIARAZIONI.filter(x => x.anno >= 2017)) {
-    const buste = STIPENDI_SEED.filter(s => s.anno === d.anno)
+  // La quota deducibile di ogni cedolino e' quota tua + quota datore: sommata sulle buste
+  // dell'anno deve ridare quanto dichiarato al 730.
+  for (const d of DICHIARAZIONI) {
+    const buste = PROVA.stipendi.filter(s => s.anno === d.anno)
       .reduce((x, s) => x + (s.cometa_dipendente || 0) + (s.cometa_azienda || 0), 0);
     const dich = (d.cometaOrdinario || 0) + (d.cometaPrimaOccupazione || 0);
     ok(`${d.anno}: buste ${buste.toFixed(2)} = 730 ${dich} (all'euro)`, Math.abs(buste - dich) < 0.5);
@@ -538,52 +491,12 @@ console.log('\nservice worker: nuovi file in cache');
   for (const f of ['strumentiService.js', 'naturaService.js', 'operazioniInvestimento.js', 'bisogni.js']) ok(`${f} in cache`, sw.includes(f));
 }
 
-console.log('\nbollette precaricate: seed per impronta');
+console.log('\nbollette: la modifica conserva i campi');
 {
-  const { BOLLETTE_SEED } = await import('../js/core/bolletteSeedData.js');
-  const { pianoSeedBollette, improntaBollette, cancellateIniziali } = await import('../js/core/seedBollette.js');
   const { componiBolletta } = await import('../js/services/energiaService.js');
-  const copia = () => BOLLETTE_SEED.map(b => ({ ...b }));
-  const campione = BOLLETTE_SEED.find(b => b.canone != null);
-
-  ok('database vuoto: si scrivono tutte le bollette',
-    pianoSeedBollette([], BOLLETTE_SEED).daScrivere.length === BOLLETTE_SEED.length);
-  ok('database uguale al seed: niente da scrivere', pianoSeedBollette(copia(), BOLLETTE_SEED).allineato);
-
-  // correzione ai dati del seed: prima della 3.44 non arrivava (flag gia' acceso)
-  const seedCorretto = copia(); seedCorretto[3] = { ...seedCorretto[3], oneri: (seedCorretto[3].oneri || 0) + 1 };
-  const p1 = pianoSeedBollette(copia(), seedCorretto);
-  ok('una correzione al seed arriva sul telefono', p1.daScrivere.length === 1 && p1.daScrivere[0].id === seedCorretto[3].id,
-    `scritte ${p1.daScrivere.length}`);
-  ok("l'impronta cambia con un solo campo", improntaBollette(seedCorretto) !== improntaBollette(BOLLETTE_SEED));
-  const invertita = BOLLETTE_SEED.map(b => Object.fromEntries(Object.entries(b).reverse()));
-  ok("l'impronta non dipende dall'ordine delle chiavi", improntaBollette(invertita) === improntaBollette(BOLLETTE_SEED));
-
-  // regressione: la bolletta campione corretta a mano col canone svuotato faceva
-  // riscrivere tutte le 50 bollette a ogni avvio, correzione compresa
-  const conModifica = copia().map(b => b.id === campione.id ? { ...b, canone: null, totale: 1, origine: 'manuale' } : b);
-  const p2 = pianoSeedBollette(conModifica, BOLLETTE_SEED);
-  ok('una bolletta corretta a mano non viene riscritta', p2.allineato && !p2.daScrivere.some(b => b.id === campione.id));
-  ok('...anche se e\' la campione col canone svuotato', p2.nManuali === 1);
-
-  const senzaUna = copia().filter(b => b.id !== BOLLETTE_SEED[0].id);
-  ok('una bolletta cancellata dall\'utente non ricompare',
-    pianoSeedBollette(senzaUna, BOLLETTE_SEED, [BOLLETTE_SEED[0].id]).allineato);
-  ok('senza la lista delle cancellate invece tornerebbe',
-    pianoSeedBollette(senzaUna, BOLLETTE_SEED, []).daScrivere.length === 1);
-
-  // backup vecchio ripristinato: bollette senza canone (dati v1), non manuali
-  const v1 = copia().map(b => { const { canone, bonus, altri, ...resto } = b; return resto; });
-  ok('bollette vecchie da un backup ripristinato vengono riallineate',
-    pianoSeedBollette(v1, BOLLETTE_SEED).daScrivere.length === BOLLETTE_SEED.length);
-
-  ok('passaggio dalla 3.43: le bollette del seed gia\' cancellate restano cancellate',
-    JSON.stringify(cancellateIniziali(senzaUna, BOLLETTE_SEED, true)) === JSON.stringify([BOLLETTE_SEED[0].id]));
-  ok('primo avvio assoluto: nessuna cancellata', cancellateIniziali([], BOLLETTE_SEED, false).length === 0);
-
   // regressione: modificare una bolletta precaricata azzerava bonus e nota
-  const conBonus = BOLLETTE_SEED.find(b => b.bonus != null && b.note);
-  const mod = componiBolletta({ ...conBonus, bonus: conBonus.bonus, note: conBonus.note }, conBonus.id);
+  const conBonus = { ...PROVA.bollette[0], bonus: 12.5, note: 'nota di prova' };
+  const mod = componiBolletta({ ...conBonus }, conBonus.id);
   ok('la modifica conserva il bonus', mod.bonus === conBonus.bonus, `${mod.bonus} vs ${conBonus.bonus}`);
   ok('la modifica conserva la nota', mod.note === conBonus.note);
   ok('la modifica marca la bolletta come manuale', mod.origine === 'manuale' && mod.id === conBonus.id);
@@ -766,7 +679,7 @@ console.log('\nfondo pensione come conto del patrimonio');
 
   // collegamento automatico, una volta sola
   const inv = (nome, extra = {}) => ({ nome, tipo: 'investimenti', attivo: true, ...extra });
-  ok('si collega il conto investimenti che si chiama Cometa', F.contoDaCollegare([inv('Fideuram'), inv('Cometa')])?.nome === 'Cometa');
+  ok('si collega il conto investimenti che si chiama Cometa', F.contoDaCollegare([inv('Banca Invest'), inv('Cometa')])?.nome === 'Cometa');
   ok('...anche "Fondo pensione"', F.contoDaCollegare([inv('Fondo Pensione')])?.nome === 'Fondo Pensione');
   ok('con due candidati non si indovina', F.contoDaCollegare([inv('Cometa'), inv('Fondo pensione')]) === null);
   ok('un conto gia\' segnato vince sempre', F.contoDaCollegare([inv('Cometa'), inv('Altro', { fondoPensione: true })]) === null);
@@ -811,27 +724,27 @@ console.log('\nfondo pensione come conto del patrimonio');
 console.log('\ninvestimenti: tipologia dello strumento e classificazione ricavata');
 {
   const ST = await import('../js/services/strumentiService.js');
-  const { classificazioneSuggerimento } = await import('../js/core/seed.js');
+  const { classificazioneSuggerimento } = await import('../js/services/suggerimentiService.js');
   const conto = (nome, extra = {}) => ({ id: 'c-' + nome, nome, tipo: 'investimenti', attivo: true, ...extra });
   const prop = (nome, c, vecchia = '') => ST.tipologiaProposta({ nome }, c, vecchia);
   // le scelte dell'utente sui suoi strumenti
-  ok('PAC Fideuram -> Fondi', prop('PAC Fideuram', conto('Fideuram'), 'Azioni/ETF') === 'Fondi');
-  ok('PAC ETF S&P500 (su Fideuram) -> ETF', prop('PAC ETF S&P500', conto('Fideuram'), 'Azioni/ETF') === 'ETF');
-  ok('MSCI World USD -> ETF', prop('MSCI World USD', conto('Trade Republic')) === 'ETF');
-  ok('Physical Gold USD -> ETF (e\' un ETC, come chiesto)', prop('Physical Gold USD', conto('Trade Republic')) === 'ETF');
-  ok('azioni di un\'azienda -> Azioni', prop('Azioni Acme', conto('Trade Republic')) === 'Azioni' && prop('PAC Azioni Schneider', conto('Uptevia'), 'Azioni/ETF') === 'Azioni');
-  ok('PAC Binance -> Crypto', prop('PAC Binance', conto('Binance'), 'Crypto') === 'Crypto');
+  ok('PAC Fondi -> Fondi', prop('PAC Fondi', conto('Banca Invest'), 'Azioni/ETF') === 'Fondi');
+  ok('PAC ETF (in banca) -> ETF', prop('PAC ETF Europa', conto('Banca Invest'), 'Azioni/ETF') === 'ETF');
+  ok('indice MSCI -> ETF', prop('MSCI Europa', conto('Broker')) === 'ETF');
+  ok('oro -> ETF (e\' un ETC, come chiesto)', prop('Oro Gold', conto('Broker')) === 'ETF');
+  ok('azioni di un\'azienda -> Azioni', prop('Azioni Acme', conto('Broker')) === 'Azioni' && prop('PAC Azioni Acme', conto('Broker Azioni'), 'Azioni/ETF') === 'Azioni');
+  ok('PAC Crypto -> Crypto', prop('PAC Crypto', conto('Exchange'), 'Crypto') === 'Crypto');
   ok('nel conto del fondo pensione -> Fondo pensione', prop('Versamenti volontari', conto('Cometa', { fondoPensione: true })) === 'Fondo pensione');
-  ok('PAC generico con vecchia categoria Azioni/ETF -> ETF', prop('PAC Revolut', conto('Revolut Investimenti'), 'Azioni/ETF') === 'ETF');
+  ok('PAC generico con vecchia categoria Azioni/ETF -> ETF', prop('PAC Mensile', conto('Broker'), 'Azioni/ETF') === 'ETF');
   ok('senza indizi resta da scegliere', prop('Boh', conto('Broker')) === '');
   ok('un conto che si chiama Cometa e\' previdenza anche senza il segno di fondo', prop('Versamenti volontari', conto('Cometa')) === 'Fondo pensione');
 
-  const s1 = { id: 's1', nome: 'PAC Fideuram', contoId: 'c-Fideuram', tipologia: 'Fondi' };
-  const s2 = { id: 's2', nome: 'Senza tipo', contoId: 'c-Fideuram' };
-  ok('classificazione ricavata: Investimenti › tipologia › nome', JSON.stringify(ST.classificazioneDi(s1)) === '{"macro":"Investimenti","cat":"Fondi","sub":"PAC Fideuram"}');
+  const s1 = { id: 's1', nome: 'PAC Fondi', contoId: 'c-Banca', tipologia: 'Fondi' };
+  const s2 = { id: 's2', nome: 'Senza tipo', contoId: 'c-Banca' };
+  ok('classificazione ricavata: Investimenti › tipologia › nome', JSON.stringify(ST.classificazioneDi(s1)) === '{"macro":"Investimenti","cat":"Fondi","sub":"PAC Fondi"}');
   const movs = [
-    { id: 'm1', tipo: 'trasferimento', strumentoId: 's1', macro: 'Investimenti', cat: 'Azioni/ETF', sub: 'PAC Fideuram', imp: 500 },
-    { id: 'm2', tipo: 'trasferimento', strumentoId: 's1', macro: 'Investimenti', cat: 'Fondi', sub: 'PAC Fideuram', imp: 500 },
+    { id: 'm1', tipo: 'trasferimento', strumentoId: 's1', macro: 'Investimenti', cat: 'Azioni/ETF', sub: 'PAC Fondi', imp: 500 },
+    { id: 'm2', tipo: 'trasferimento', strumentoId: 's1', macro: 'Investimenti', cat: 'Fondi', sub: 'PAC Fondi', imp: 500 },
     { id: 'm3', tipo: 'trasferimento', strumentoId: 's1', macro: 'Investimenti', cat: '', sub: '', imp: 2000 },
     { id: 'm4', tipo: 'trasferimento', strumentoId: 's2', macro: 'Investimenti', cat: '', sub: '', imp: 10 },
     { id: 'm5', tipo: 'spesa', macro: 'Casa', cat: 'Utenze', sub: '', imp: 50 },
@@ -844,27 +757,27 @@ console.log('\ninvestimenti: tipologia dello strumento e classificazione ricavat
 
   // elenco Categorie degli investimenti: rispecchia gli strumenti aperti
   const cat = [
-    { id: 'k1', macro: 'Investimenti', cat: 'Azioni/ETF', sub: 'PAC Fideuram' },
-    { id: 'k2', macro: 'Investimenti', cat: 'Fondi', sub: 'PAC Fideuram' },
+    { id: 'k1', macro: 'Investimenti', cat: 'Azioni/ETF', sub: 'PAC Fondi' },
+    { id: 'k2', macro: 'Investimenti', cat: 'Fondi', sub: 'PAC Fondi' },
     { id: 'k3', macro: 'Casa', cat: 'Utenze', sub: '' },
   ];
-  const chiuso = { id: 's3', nome: 'PAC chiuso', contoId: 'c-Fideuram', tipologia: 'ETF', chiuso: true };
-  const pc = ST.pianoCategorieInvestimenti(cat, [s1, chiuso], [conto('Fideuram')]);
+  const chiuso = { id: 's3', nome: 'PAC chiuso', contoId: 'c-Banca', tipologia: 'ETF', chiuso: true };
+  const pc = ST.pianoCategorieInvestimenti(cat, [s1, chiuso], [conto('Banca')]);
   ok('categorie: tolta la vecchia voce Azioni/ETF', pc.daTogliere.map(c => c.id).join() === 'k1');
   ok('categorie: le altre macro non si toccano', !pc.daTogliere.some(c => c.macro !== 'Investimenti'));
   ok('categorie: nessuna voce per gli strumenti chiusi', !pc.daAggiungere.length);
 
   // suggerimenti: un trasferimento ricorda dove vanno i soldi e in quale strumento
-  const sugg = classificazioneSuggerimento({ tipo: 'trasferimento', macro: 'Investimenti', cat: 'Fondi', sub: 'PAC Fideuram', conto: 'Credem', contoDest: 'Fideuram', strumentoId: 's1' });
-  ok('il suggerimento di un trasferimento ricorda destinazione e strumento', sugg.contoDest === 'Fideuram' && sugg.strumentoId === 's1');
+  const sugg = classificazioneSuggerimento({ tipo: 'trasferimento', macro: 'Investimenti', cat: 'Fondi', sub: 'PAC Fondi', conto: 'Conto Corrente', contoDest: 'Banca', strumentoId: 's1' });
+  ok('il suggerimento di un trasferimento ricorda destinazione e strumento', sugg.contoDest === 'Banca' && sugg.strumentoId === 's1');
   ok('quello di una spesa no', !('contoDest' in classificazioneSuggerimento({ tipo: 'spesa', macro: 'Casa' })));
 
   // ripartizione per tipologia
-  state.conti = [conto('Fideuram'), conto('Binance')];
-  state.strumenti = [s1, { id: 's4', nome: 'PAC Binance', contoId: 'c-Binance', tipologia: 'Crypto' }];
+  state.conti = [conto('Banca'), conto('Exchange')];
+  state.strumenti = [s1, { id: 's4', nome: 'PAC Crypto', contoId: 'c-Exchange', tipologia: 'Crypto' }];
   state.movimenti = [
-    { id: 'v1', tipo: 'trasferimento', strumentoId: 's1', contoDest: 'Fideuram', imp: 1000, data: '2025-01-01' },
-    { id: 'v2', tipo: 'trasferimento', strumentoId: 's4', contoDest: 'Binance', imp: 250, data: '2025-01-01' },
+    { id: 'v1', tipo: 'trasferimento', strumentoId: 's1', contoDest: 'Banca', imp: 1000, data: '2025-01-01' },
+    { id: 'v2', tipo: 'trasferimento', strumentoId: 's4', contoDest: 'Exchange', imp: 250, data: '2025-01-01' },
   ];
   const rip = ST.ripartizionePerTipologia();
   ok('ripartizione del versato per tipologia', rip.Fondi === 1000 && rip.Crypto === 250, JSON.stringify(rip));
@@ -897,18 +810,19 @@ console.log('\ntredicesima in busta separata e lettore PDF (3.55)');
 {
   const { parseBusta } = await import('../js/services/pdfBustaPaga.js');
   const S = await import('../js/services/stipendiService.js');
-  const { pianoSeed } = await import('../js/core/seedStipendi.js');
-  // struttura vera dei cedolini Zucchetti, importi inventati
+  // struttura vera dei cedolini, nomi e importi inventati
   const tredicesima = parseBusta([
-    'SCHNEIDER ELECTRIC S.P.A.', 'Dicembre 2026 AGG.',
+    'ALFA SPA', 'Dicembre 2026 AGG.',
     "* * Z50000 13ma Mensilita' 20,00000 173,00000 ORE 3.460,00",
     '* Z00000 Contributo IVS 3.460,00 % 9,19000 317,97',
     'F03020 Ritenute IRPEF 1.000,00',
-  ].join('\n'));
+  ].join('\n'), null, DATORI_PROVA);
   ok('cedolino "AGG." con la 13ma Mensilita\' = tredicesima a parte', tredicesima.tipo === 'tredicesima' && !tredicesima.tredicesima_inclusa);
-  ok('il datore e\' quello dell\'elenco dell\'app (Schneider)', tredicesima.datore === 'Schneider');
+  // 3.66: i datori non sono piu' scritti nel codice, si riconoscono fra quelli gia' nelle buste
+  ok('il datore e\' riconosciuto fra quelli gia\' nelle buste', tredicesima.datore === DATORI_PROVA[0], `${tredicesima.datore}`);
+  ok('datore sconosciuto: nessun datore inventato', !parseBusta('GAMMA SNC\nDicembre 2026', null, DATORI_PROVA).datore);
   const dicembre = parseBusta([
-    'SCHNEIDER ELECTRIC S.P.A.', 'Dicembre 2026', 'Variabili di 11/2026',
+    'ALFA SPA', 'Dicembre 2026', 'Variabili di 11/2026',
     '* * Z00020 Retribuzione Ordinaria MP 20,00000 173,00000 ORE 3.460,00',
     '* Z00000 Contributo IVS 3.500,00 % 9,19000 321,65',
     '* Z00010 Contributo IVS agg. -8.000,00 CNG -80,00',
@@ -922,42 +836,33 @@ console.log('\ntredicesima in busta separata e lettore PDF (3.55)');
   ok('contributi INPS col conguaglio negativo: 321,65 - 80 + 75 + 10,50', dicembre.contributi_inps === 327.15, `${dicembre.contributi_inps}`);
   ok('IRPEF trattenuta comprende il conguaglio', dicembre.irpef_netta === 712.34, `${dicembre.irpef_netta}`);
   const inclusa = parseBusta([
-    'BONFIGLIOLI', 'Dicembre 2023',
+    'BETA SRL', 'Dicembre 2023',
     '* * Z00020 Retribuzione Ordinaria 3.000,00',
     "* * Z50000 13ma Mensilita' 3.000,00",
   ].join('\n'));
   ok('13ª pagata dentro la busta del mese = "inclusa"', inclusa.tredicesima_inclusa === true && !inclusa.tipo);
 
-  ok('la tredicesima ha un id suo, accanto al mese', S.idBusta(2026, 12, 'Schneider', 'tredicesima') === '2026-12-Schneider-13' && S.idBusta(2026, 12, 'Schneider') === '2026-12-Schneider');
-  const anno = Array.from({ length: 12 }, (_, i) => ({ anno: 2026, mese: i + 1, datore: 'Schneider' }));
+  ok('la tredicesima ha un id suo, accanto al mese', S.idBusta(2026, 12, 'Alfa', 'tredicesima') === '2026-12-Alfa-13' && S.idBusta(2026, 12, 'Alfa') === '2026-12-Alfa');
+  const anno = Array.from({ length: 12 }, (_, i) => ({ anno: 2026, mese: i + 1, datore: 'Alfa' }));
   ok('anno pieno con la tredicesima a parte = 13 mensilita\'', S.mensilitaDi([...anno, { anno: 2026, mese: 12, tipo: 'tredicesima' }]) === 13);
   ok('...come con la tredicesima inclusa', S.mensilitaDi(anno.map(b => b.mese === 12 ? { ...b, tredicesima_inclusa: true } : b)) === 13);
   ok('etichetta della busta', S.etichettaBusta({ anno: 2026, mese: 12, tipo: 'tredicesima' }) === 'Tredicesima 2026' && S.etichettaBusta({ anno: 2026, mese: 12 }) === 'Dicembre 2026');
-  state.stipendi = [{ id: '2026-12-Schneider-13', anno: 2026, mese: 12, tipo: 'tredicesima' }, { id: '2026-12-Schneider', anno: 2026, mese: 12 }, { id: '2026-11-Schneider', anno: 2026, mese: 11 }];
-  ok('nell\'anno la tredicesima viene dopo dicembre', S.stipendiAnno(2026).map(b => b.id).join() === '2026-11-Schneider,2026-12-Schneider,2026-12-Schneider-13');
+  state.stipendi = [{ id: '2026-12-Alfa-13', anno: 2026, mese: 12, tipo: 'tredicesima' }, { id: '2026-12-Alfa', anno: 2026, mese: 12 }, { id: '2026-11-Alfa', anno: 2026, mese: 11 }];
+  ok('nell\'anno la tredicesima viene dopo dicembre', S.stipendiAnno(2026).map(b => b.id).join() === '2026-11-Alfa,2026-12-Alfa,2026-12-Alfa-13');
   ok('nel grafico mese per mese ha l\'etichetta 13ª', S.nettoMensile(2026).map(x => x.label).join() === 'Nov,Dic,13ª');
   state.stipendi = [];
 
-  // storico 2025: dicembre e tredicesima separati, la somma e' la busta accorpata di prima
-  const { STIPENDI_SEED } = await import('../js/core/stipendiSeedData.js');
-  const dic25 = STIPENDI_SEED.filter(b => b.anno === 2025 && b.mese === 12 && b.datore === 'Schneider');
-  ok('storico: dicembre 2025 e la sua tredicesima sono due buste', dic25.length === 2 && dic25.some(S.eTredicesima));
-  ok('...la cui somma e\' la busta accorpata di prima', Math.round(dic25.reduce((s, b) => s + b.netto, 0) * 100) / 100 === 4767.87);
+  // backup di prova: dicembre e tredicesima sono due buste, ognuna con lordo = netto + trattenute
+  const dic25 = PROVA.stipendi.filter(b => b.anno === 2025 && b.mese === 12);
+  ok('dicembre e la sua tredicesima sono due buste', dic25.length === 2 && dic25.some(S.eTredicesima));
   ok('...ognuna con lordo = netto + trattenute', dic25.every(b => Math.abs(b.netto + b.trattenute - b.lordo) < 0.01));
-
-  // protezione: busta del mese corretta a mano che contiene ancora la 13ª
-  const seed = [{ id: '2025-12-X', anno: 2025, mese: 12, datore: 'X', netto: 1 }, { id: '2025-12-X-13', anno: 2025, mese: 12, datore: 'X', netto: 1, tipo: 'tredicesima' }];
-  const p = pianoSeed([{ id: '2025-12-X', anno: 2025, mese: 12, datore: 'X', netto: 2, manuale: true, tredicesima_inclusa: true }], seed);
-  ok('busta corretta a mano con la 13ª dentro: la 13ª separata non si aggiunge', !p.daSeminare.some(b => b.id === '2025-12-X-13'));
-  ok('senza correzione a mano invece si aggiunge', pianoSeed([], seed).daSeminare.length === 2);
 }
 
-console.log('\ntredicesime 2022-2024 separate, tredicesime parziali e ratei (3.56)');
+console.log('\ntredicesime parziali e ratei (3.56)');
 {
   const { parseBusta } = await import('../js/services/pdfBustaPaga.js');
   const S = await import('../js/services/stipendiService.js');
-  const { STIPENDI_SEED } = await import('../js/core/stipendiSeedData.js');
-  // struttura vera, importi inventati: 13ª parziale (assunzione a fine maggio = 7/12)
+  // struttura vera, importi inventati: 13ª parziale (7 mesi su 12)
   const parz = parseBusta(['Dicembre 2026 AGG.', "* * Z50000 13ma Mensilita' 20,00000 100,91666 ORE 2.018,33"].join('\n'));
   ok('tredicesima parziale: frazione dalle ore (100,92 su 173 = 7/12)', parz.tipo === 'tredicesima' && parz.frazione_mensilita === 0.583, `${parz.frazione_mensilita}`);
   const piena = parseBusta(['Dicembre 2026 AGG.', '* * 000250 GRATIFICA NATALIZIA 20,00000 173,00000 ORE 3.460,00'].join('\n'));
@@ -965,18 +870,7 @@ console.log('\ntredicesime 2022-2024 separate, tredicesime parziali e ratei (3.5
   ok('mensilita\': tredicesima parziale = la sua frazione', S.mensilitaDi([{ tipo: 'tredicesima', frazione_mensilita: 0.583 }]) === 0.58);
   ok('mensilita\': ratei di tredicesima nella busta di cessazione = la loro quota', S.mensilitaDi([{ frazione_mensilita: 0.613, tredicesima_inclusa: true, quota_tredicesima: 0.417 }]) === 1.03);
 
-  // storico: dicembre e tredicesima separati; la somma e' la busta accorpata di prima
-  const accorpate = { 2022: ['Bonfiglioli', 4033.58], 2023: ['Bonfiglioli', 3972.87], 2024: ['Schneider', 3499.8] };
-  for (const [anno, [datore, netto]] of Object.entries(accorpate)) {
-    const dic = STIPENDI_SEED.filter(b => b.anno === +anno && b.mese === 12 && b.datore === datore);
-    ok(`storico ${anno}: dicembre e tredicesima separati, somma uguale a prima`,
-      dic.length === 2 && dic.some(S.eTredicesima) && Math.round(dic.reduce((s, b) => s + b.netto, 0) * 100) / 100 === netto && dic.every(b => Math.abs(b.netto + b.trattenute - b.lordo) < 0.01));
-  }
-  const t24 = STIPENDI_SEED.find(b => b.id === '2024-12-Schneider-13');
-  ok('la tredicesima Schneider 2024 vale 7/12', t24 && t24.frazione_mensilita === 0.583);
-  const mag24 = STIPENDI_SEED.find(b => b.id === '2024-05-Bonfiglioli');
-  ok('maggio 2024 Bonfiglioli: ratei di tredicesima (5/12)', mag24.tredicesima_inclusa === true && mag24.quota_tredicesima === 0.417);
-  state.stipendi = STIPENDI_SEED;
+  state.stipendi = PROVA.stipendi;
   for (const anno of ['2023', '2024', '2025']) ok(`${anno}: 13 mensilita\'`, S.mensilitaDi(S.stipendiAnno(anno)) === 13, `${S.mensilitaDi(S.stipendiAnno(anno))}`);
   state.stipendi = [];
 }
@@ -1128,13 +1022,6 @@ console.log('\ndati fiscali nello store \'fisco\' (3.65, piano privacy passo 1)'
     === JSON.stringify(rec.map(r => Object.keys(r).sort().map(k => [k, r[k]]))));
   ok('Excel: le righe vuote si scartano', ritorno.length === rec.length);
 
-  // Il seed aggiunge solo cio' che manca e non tocca i record presenti
-  const presenti = [{ ...rec[0], imponibile: 1234 }];
-  const piano = pianoSeedFisco(presenti, rec);
-  ok('seed: solo i mancanti', piano.length === rec.length - 1 && !piano.some(r => r.id === rec[0].id));
-  ok('seed: niente da fare se ci sono tutti', pianoSeedFisco(rec, rec).length === 0);
-  ok('seed: store vuoto (ripristino da backup vecchio) -> tutto', pianoSeedFisco([], rec).length === rec.length);
-
   // I calcoli leggono lo store, non il codice
   const salvato = state.fisco;
   state.fisco = st;
@@ -1149,12 +1036,6 @@ console.log('\ndati fiscali nello store \'fisco\' (3.65, piano privacy passo 1)'
     && creditiInMaturazione(2030).righe.length === 0);
   state.fisco = salvato;
 
-  // Il seed riproduce esattamente i dati di prima
-  const seed = dividiFisco(recordFiscoSeed());
-  ok('seed: 730, CU e interventi tutti presenti', seed.dichiarazioni.length === 10
-    && seed.certificati.length === 11 && seed.interventi.length === 8);
-  ok('seed: id unici', new Set(recordFiscoSeed().map(r => r.id)).size === recordFiscoSeed().length);
-
   // Lo store e' dichiarato, caricato e nel backup (JSON ed Excel)
   const src = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
   ok('store \'fisco\' dichiarato in db.js', /fisco:\s*\{\s*keyPath:\s*'id'/.test(src('js/core/db.js')));
@@ -1162,11 +1043,52 @@ console.log('\ndati fiscali nello store \'fisco\' (3.65, piano privacy passo 1)'
   const xl = src('js/services/excelService.js');
   ok('foglio Fisco in export e import', xl.includes("sheet('Fisco'") && xl.includes("fisco: 'Fisco'")
     && xl.includes("haFoglio('Fisco')"));
-  ok('seed fiscale chiamato all\'avvio', src('js/app.js').includes('await seedFiscoSeNecessario()'));
-  // i dati personali stanno solo nel file seed (che il passo 2 cancellera')
+  // dalla 3.66 i dati arrivano solo dal backup: nessun 730 nel codice
   const fuori = ['js/core/dichiarazioni.js', 'js/core/fiscoUfficiale.js']
     .filter(f => /\{ anno: 20\d\d, (presentata|datore):/.test(src(f)));
   ok('nessun 730 o CU scritto nei moduli di calcolo', fuori.length === 0, fuori.join(', '));
+}
+
+console.log('\nniente dati nel codice: tutto dal backup (3.66, piano privacy passo 2)');
+{
+  const leggi = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  const esiste = (f) => { try { readFileSync(new URL('../' + f, import.meta.url)); return true; } catch { return false; } };
+  // I seed sono stati TOLTI, non svuotati: un seed vuoto con la logica a impronta avrebbe
+  // cancellato dal telefono le buste e le bollette che ci sono gia'.
+  const via = ['data/storico.js', 'js/core/seed.js', 'js/core/seedStipendi.js', 'js/core/seedBollette.js',
+    'js/core/seedConsumiMensili.js', 'js/core/seedFisco.js', 'js/core/stipendiSeedData.js',
+    'js/core/bolletteSeedData.js', 'js/core/consumiMensiliSeedData.js', 'js/core/fiscoSeedData.js'];
+  ok('i file di dati e di seed non esistono piu\'', via.every(f => !esiste(f)), via.filter(esiste).join(', '));
+  const sw = leggi('service-worker.js');
+  ok('...e non sono nella cache del service worker', via.every(f => !sw.includes(f.split('/').pop())));
+  const app = leggi('js/app.js');
+  ok('l\'avvio non chiama nessun seed', !/seed\w*SeNecessario|from '\.\/core\/seed/i.test(app));
+  const dati = readdirSync(new URL('../js/core/', import.meta.url)).filter(f => /SeedData/.test(f));
+  ok('nessun nuovo file *SeedData in js/core', dati.length === 0, dati.join(', '));
+
+  // app vuota: la prima schermata propone il ripristino, lo stesso di Impostazioni
+  const spese = leggi('js/components/spese.js'), imp = leggi('js/components/impostazioni.js');
+  ok('Spese vuota: "Ripristina da backup"', /if \(!state\.movimenti\.length\) return _benvenuto/.test(spese)
+    && spese.includes('benv-ripristina') && spese.includes('ripristinaDaFile('));
+  ok('Impostazioni usa lo stesso ripristino', imp.includes('ripristinaDaFile('));
+
+  // datori: ricavati dalle buste, in ordine di prima busta, colori fissi per posizione
+  const S = await import('../js/services/stipendiService.js');
+  state.stipendi = PROVA.stipendi;
+  ok('datori dalle buste, dal primo all\'ultimo', S.datori().map(d => d.nome).join() === DATORI_PROVA.join());
+  ok('colori della paletta in ordine', S.datori().map(d => d.colore).join() === S.PALETTA_DATORI.slice(0, 2).join());
+  ok('datore sconosciuto: colore neutro e in fondo', S.coloreDatore('Gamma') === '#8B96AB' && S.ordineDatore('Gamma') === 99);
+  state.stipendi = [];
+  ok('senza buste nessun datore', S.datori().length === 0);
+
+  // anno di adesione al fondo: dalle buste, poi dai 730, poi l'anno in corso
+  ok('adesione senza buste: dal primo 730 con contributi al fondo', annoAdesione() === 2022, `${annoAdesione()}`);
+  const salvaFisco = state.fisco;
+  state.fisco = { dichiarazioni: [], certificati: [], interventi: [] };
+  ok('adesione senza dati: l\'anno in corso', annoAdesione() === new Date().getFullYear());
+  ok('plafond senza dati: nessun errore', plafondPrimaOccupazione(new Date().getFullYear()).residuo >= 0);
+  state.fisco = salvaFisco;
+  state.stipendi = PROVA.stipendi;
 }
 
 console.log('\nnessun file orfano');
@@ -1307,7 +1229,6 @@ console.log('\nnessun file orfano');
   const url = (src) => (src.match(/URL_XLSX = '([^']+)'/) || [])[1];
   ok('la libreria Excel: stessa URL in excelService e nel service worker', url(sw) && url(sw) === url(excel), `${url(sw)} / ${url(excel)}`);
   ok('index.html non carica la libreria Excel all\'avvio', !/xlsx/i.test(leggi('index.html').replace(/<!--[\s\S]*?-->/g, '')));
-  ok('lo storico si importa solo al primo avvio (import dinamico)', !/^import .*storico\.js/m.test(leggi('js/core/seed.js')) && /import\('\.\.\/\.\.\/data\/storico\.js'\)/.test(leggi('js/core/seed.js')));
 
   // contrasto: il grigio delle scritte secondarie deve leggersi su ogni sfondo (WCAG AA 4,5:1)
   const css = leggi('css/styles.css');

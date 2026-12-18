@@ -1,11 +1,20 @@
 // suggerimentiService.js — Motore di suggerimento descrizione -> classificazione.
-// Impara da ogni movimento inserito (e dallo storico al seed). Quando l'utente scrive
+// Impara da ogni movimento inserito. Quando l'utente scrive
 // 2-3 lettere nella descrizione, propone la classificazione (macro/cat/sub/conto) usata
 // più spesso per descrizioni simili. Distingue descrizione (libera) da classificazione.
 
 import { dbAdd, dbGet, dbBulkPut, dbDelete } from '../core/db.js';
 import { state, refreshAll } from '../core/store.js';
-import { _normDesc, classificazioneSuggerimento } from '../core/seed.js';
+
+// La classificazione che un suggerimento ricorda per una descrizione. Unica fonte. Per
+// un trasferimento ricorda anche DOVE vanno i soldi e in quale strumento: scrivendo
+// "Versamento PAC" l'inserimento compila da solo destinazione e strumento (dalla 3.51).
+export const classificazioneSuggerimento = (m) => ({
+  macro: m.macro, cat: m.cat, sub: m.sub, conto: m.conto, tipo: m.tipo,
+  ...(m.tipo === 'trasferimento' ? { contoDest: m.contoDest || '', strumentoId: m.strumentoId || null } : {}),
+});
+
+export const _normDesc = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 40);
 
 // Apprende (o rinforza) l'associazione descrizione -> classificazione da un movimento.
 export const apprendiDaMovimento = async (m) => {

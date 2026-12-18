@@ -2,11 +2,6 @@
 
 import { openDB, setWriteErrorHandler } from './core/db.js';
 import { refreshAll } from './core/store.js';
-import { seedStoricoSeNecessario } from './core/seed.js';
-import { seedConsumiMensiliSeNecessario } from './core/seedConsumiMensili.js';
-import { seedBolletteSeNecessario } from './core/seedBollette.js';
-import { seedStipendiSeNecessario } from './core/seedStipendi.js';
-import { seedFiscoSeNecessario } from './core/seedFisco.js';
 import { registerRoute, initRouter, navigate, renderCurrent, currentRoute, indietro, vaiTab, ETICHETTA_TAB } from './core/router.js';
 import { NAV_SVG } from './core/icons.js';
 import { ensureContoDefault } from './services/contiService.js';
@@ -147,11 +142,9 @@ const boot = async () => {
     }
 
     await openDB();
-    await seedStoricoSeNecessario();   // carica lo storico al primo avvio
-    await seedBolletteSeNecessario();  // carica le bollette energia (una tantum)
-    await seedConsumiMensiliSeNecessario();  // consumi mensili reali (sezione Energia)
-    await seedStipendiSeNecessario();  // carica le buste paga (una tantum)
-    await seedFiscoSeNecessario();     // 730, CU e interventi nello store 'fisco' (solo i mancanti)
+    // Dalla 3.66 nessun dato arriva col codice: tutto viene dal backup dell'utente.
+    // (I vecchi seed sono stati TOLTI, non svuotati: un seed vuoto con la logica a
+    // impronta avrebbe cancellato i record gia' sul telefono.)
     await refreshAll();
 
     // RILEVAMENTO PERDITA DATI: se i dati principali sono vuoti ma esiste un backup

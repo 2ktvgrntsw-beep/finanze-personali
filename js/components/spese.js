@@ -3,12 +3,12 @@
 
 import { state, movimentiDelMese } from '../core/store.js';
 import { fmtEUR, fmtEUR0, fmtPct, nomeMese, annomese, todayISO, toISO, escapeHtml } from '../core/utils.js';
-import { iconaMacro } from '../core/icons.js';
+import { iconaMacro, UI_SVG } from '../core/icons.js';
 import { navigate } from '../core/router.js';
 import {
   totaliPeriodo, aggregaPerLivello, baselineSpeseMensile, soloSpese,
 } from '../services/movimentiService.js';
-import { calcolaDelta } from './shared.js';
+import { calcolaDelta, ripristinaDaFile } from './shared.js';
 import { ritmoMese, ritmoAnno } from '../services/ritmoService.js';
 import { giorniDaUltimoBackupExcel, backupDaFare } from '../services/backupService.js';
 
@@ -34,6 +34,8 @@ const movimentiPeriodo = () => {
 };
 
 export const renderSpese = async (root) => {
+  // App vuota (primo avvio, nessun dato): i dati arrivano dal backup (dalla 3.66).
+  if (!state.movimenti.length) return _benvenuto(root);
   const movs = movimentiPeriodo();
   const tot = totaliPeriodo(movs);
 
@@ -338,3 +340,22 @@ const _agganciaRitmo = (card, r) => {
 
 // esportati per il drill-down (condivide il periodo corrente)
 export const periodoCorrente = () => ({ periodo: _periodo, mese: _meseCorrente });
+
+// BENVENUTO ad app vuota: un solo pulsante, il ripristino. Sparisce col primo
+// movimento (ripristinato o inserito a mano col +).
+const _benvenuto = (root) => {
+  root.innerHTML = `
+    <div class="empty benvenuto">
+      <div class="big-ic">${UI_SVG.backup}</div>
+      <div class="benvenuto-tit">Nessun dato</div>
+      <button class="btn btn-primary u-mt-16" id="benv-ripristina">Ripristina da backup</button>
+      <input type="file" id="benv-file" accept=".json,.xlsx,.xls" hidden>
+    </div>`;
+  const inp = root.querySelector('#benv-file');
+  root.querySelector('#benv-ripristina').addEventListener('click', () => inp.click());
+  inp.addEventListener('change', async () => {
+    const file = inp.files[0];
+    inp.value = '';
+    await ripristinaDaFile(file);
+  });
+};
