@@ -1,6 +1,6 @@
 // bisogni.js — Bisogni e desideri (pagina a sé, ci si arriva dalla card in Analisi).
 //
-// Ordine della pagina (scelto da Lorenzo, 3.40):
+// Ordine della pagina (scelto dall'utente, 3.40):
 //  1. bisogni/desideri del periodo, col grafico per mese nella stessa card (tocca un
 //     mese e la card mostra quello);
 //  2. il tetto: desideri in % delle ENTRATE (al netto delle una tantum), col grafico

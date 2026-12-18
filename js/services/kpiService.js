@@ -128,7 +128,7 @@ const _dataFoto = (am, oggi) => (am >= oggi.slice(0, 7) ? oggi : `${am}-31`);
 const _emergenza = (am, oggi) => {
   const d = disponibileA(am, oggi), tipica = spesaTipicaA(am, oggi);
   // Una stima negativa vuol dire che, così indietro, ai movimenti manca qualcosa
-  // (succede nel 2016): meglio "non disponibile" che un numero falso.
+  // (succede nel primo anno di dati): meglio "non disponibile" che un numero falso.
   const attendibile = d.valore != null && !(d.stima && d.valore < 0);
   return {
     valore: attendibile && tipica > 0 ? round2(d.valore / tipica) : null,

@@ -1,23 +1,23 @@
 // fondoPensioneService.js — Il fondo pensione come CONTO del patrimonio.
 //
-// DUE MONDI CHE NON SI PARLAVANO. Fino alla 3.49 il fondo (Cometa) viveva solo nella
+// DUE MONDI CHE NON SI PARLAVANO. Fino alla 3.49 il fondo pensione viveva solo nella
 // sezione Stipendi, calcolato dalle buste paga (TFR, quota tua, quota datore); fra i
 // conti non c'era. Un versamento VOLONTARIO registrato come trasferimento verso un
-// conto "Cometa" non arrivava né al totale versato né alla barra della deduzione,
-// e il patrimonio ignorava ~50.000 € di contributi.
+// conto del fondo non arrivava né al totale versato né alla barra della deduzione,
+// e il patrimonio ignorava tutti i contributi versati.
 //
 // IL MODELLO. Un conto di tipo 'investimenti' segnato `fondoPensione: true` è il fondo.
 // Il suo valore =
 //     contributi dalle buste fino al mese indicato (TFR + quota tua + quota datore)
 //   + quello che vale come conto investimento (i versamenti volontari: trasferimenti
-//     verso il conto, gestiti dagli strumenti come per Fideuram o Binance).
+//     verso il conto, gestiti dagli strumenti come per ogni altro investimento).
 // Calcolato, mai copiato: le buste restano la fonte unica dei contributi, e se ne
 // correggi una il conto si aggiorna da solo.
 //
 // PERCHÉ LO STORICO DEL PATRIMONIO VA CORRETTO. La serie si ricostruisce a ritroso dal
 // netto di oggi togliendo entrate e spese di ogni mese. I contributi in busta non sono
 // movimenti (lo stipendio arriva già al netto), quindi senza correzione il fondo
-// varrebbe 53.000 € anche nel 2016. Si sottrae, mese per mese, quello che non era
+// varrebbe quanto oggi anche nel primo anno. Si sottrae, mese per mese, quello che non era
 // ancora stato versato. I volontari invece sono trasferimenti interni: il patrimonio
 // non cambia quando li fai, e la serie è già giusta.
 //

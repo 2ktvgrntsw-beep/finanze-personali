@@ -181,6 +181,7 @@ export const renderEnergia = async (root) => {
 // ═══════════════════════════════════════════════════════════════════════════
 export const renderEnergiaAnno = async (root) => {
   const anni = anniDisponibili();
+  if (!anni.length) { document.getElementById('view-title').textContent = 'Riepilogo'; root.innerHTML = '<div class="empty">Nessun dato</div>'; return; }
   if (_annoRiep == null || !anni.includes(_annoRiep)) _annoRiep = anni[0];
   document.getElementById('view-title').textContent = `Riepilogo ${_annoRiep}`;
 

@@ -14,8 +14,7 @@ dell'utente vivono in **IndexedDB** sul dispositivo (uso principale: iPhone,
 Dipendenze esterne: solo **SheetJS** (`xlsx 0.18.5`) da cdnjs, per backup/import Excel.
 Dalla 3.61 NON è più in `index.html`: si carica solo quando serve con `caricaXlsx()` di
 `excelService.js` (URL unico `URL_XLSX`, lo stesso nel service worker, che la mette in cache
-all'installazione nella cache `<CACHE_VERSION>-cdn`, stale-while-revalidate). Anche lo storico
-(`data/storico.js`, ~1 MB) si importa con `import()` dinamico solo al primo seed. Il parsing dei PDF
+all'installazione nella cache `<CACHE_VERSION>-cdn`, stale-while-revalidate). Il parsing dei PDF
 (bollette, buste paga) è fatto in casa, senza librerie.
 
 ## Architettura
@@ -24,8 +23,9 @@ Flusso di avvio (`js/app.js` → `boot()`):
 
 1. `openDB()` — apre/aggiorna IndexedDB (`js/core/db.js`, `DB_VERSION` + dichiarazione
    centralizzata `STORES`; l'upgrade crea solo store/indici mancanti, mai distruttivo).
-2. Seed dei dati di app: `seedStoricoSeNecessario`, `seedBolletteSeNecessario`,
-   `seedConsumiMensiliSeNecessario`, `seedStipendiSeNecessario`.
+2. Nessun seed (dalla 3.66): il codice non contiene dati. Su un database vuoto la pagina
+   Spese mostra "Ripristina da backup" (`ripristinaDaFile` di `shared.js`, lo stesso di
+   Impostazioni) e tutto arriva dal backup dell'utente.
 3. `refreshAll()` — carica tutto in memoria in `state` (`js/core/store.js`) e
    ricostruisce gli indici derivati (`_idxMovByMese`, `_idxContoByNome`).
 4. Rilevamento perdita dati + eventuale ripristino dal backup automatico interno.
@@ -41,7 +41,7 @@ Livelli (dipendenze solo verso il basso):
   HTML in `root` e legge da `state` / chiama i service. Niente calcoli di dominio qui.
 - **services/** — logica di dominio pura (calcoli, aggregazioni, CRUD). Testabile
   in Node riempiendo `state` a mano, senza IndexedDB.
-- **core/** — infrastruttura: DB, stato, router, utility, icone, seed e dati seed.
+- **core/** — infrastruttura: DB, stato, router, utility, icone. Nessun dato.
 
 Routing: hash-based, `#/nome?chiave=valore` (`js/core/router.js`).
 Navigazione indietro (dalla 3.59): `js/core/navigazione.js` (logica pura) tiene una PILA
@@ -80,7 +80,6 @@ index.html            entry point (carica js/app.js come modulo)
 manifest.json         manifest PWA (icone con ?v=216)
 service-worker.js     cache offline: CACHE_VERSION + array ASSETS
 css/styles.css        tema unico
-data/storico.js       storico movimenti/conti/categorie precaricato (seed iniziale)
 icons/                icone PWA 192/512
 js/app.js             bootstrap, rotte, chrome
 js/core/
@@ -90,12 +89,9 @@ js/core/
   utils.js            formattazione €, date locali (toISO, todayISO, annomese...), uid, toast
   version.js          APP_VERSION (unica fonte di verità della versione)
   icons.js, sparkline.js
-  seed*.js            logica di seed/migrazione dei dati di app
-  *SeedData.js        dati seed (stipendi, bollette, consumi mensili)
   dichiarazioni.js    calcoli sul 730 (dati da state.fisco), scaglioni IRPEF storici, plafond
   fiscoUfficiale.js   calcoli sulle CU/conguagli (dati da state.fisco)
   fiscoDati.js        store 'fisco' <-> state.fisco e foglio Excel "Fisco" (3.65)
-  fiscoSeedData.js    730/CU/interventi della prima copia (seedFisco.js; via col passo 2)
 js/services/          logica di dominio (movimenti, conti, patrimonio, prestiti,
                       ricorrenti, bilancio, fisco, natura, strumenti, stipendi,
                       energia, panieri, suggerimenti, backup, excel, pdf*)
@@ -151,7 +147,7 @@ poi aprire `http://localhost:8000/`. Attenzione al service worker in cache-first
 durante lo sviluppo usare una finestra anonima o "Bypass for network" nei DevTools,
 altrimenti si vede il codice vecchio.
 
-Test di logica pura (versioni, date, fisco, bilancio, ammortamenti, seed, asset SW):
+Test di logica pura (versioni, date, fisco, bilancio, ammortamenti, asset SW):
 
 ```bash
 node tests/unit.mjs
@@ -168,17 +164,24 @@ Lo script avvia da sé un server statico sulla radice del repo, apre l'app su un
 profilo pulito (viewport iPhone, fuso Europe/Rome) con internet bloccato e
 verifica:
 - ogni file in `ASSETS` del service worker risponde 200;
-- il primo avvio carica storico, buste paga, bollette, consumi e conti senza
-  errori JavaScript;
-- il secondo avvio non duplica nessun record (seed e migrazioni idempotenti);
+- il primo avvio parte VUOTO, propone "Ripristina da backup" e ogni schermata si apre
+  anche senza dati;
+- il ripristino dal benvenuto del backup di prova carica movimenti, buste paga,
+  bollette, consumi e conti senza errori JavaScript;
+- il secondo avvio non duplica nessun record (migrazioni idempotenti);
 - ogni rotta registrata in `app.js` si apre senza eccezioni, senza schermata
   vuota e senza `NaN`/`undefined` a video (le schermate di dettaglio ricevono id
-  presi dai dati veri);
+  presi dai dati di prova);
 - con il service worker attivo l'app riparte senza rete.
 
 Rotte e asset sono letti dai sorgenti: una nuova schermata registrata in
 `registraRotte()` viene collaudata automaticamente. Se richiede parametri,
 aggiungerli alla tabella `PARAMETRI` in `tests/e2e.mjs`.
+
+Dati di prova: `tests/fixture/backupProva.mjs` genera un backup JSON INVENTATO (seme fisso,
+sempre uguale; datori "Alfa Spa"/"Beta Srl", conti, PAC, mutuo, prestito, bollette, 730
+2022-2025 coerenti con le buste). Unit ed e2e partono da lì: **mai dati veri nei test**,
+né nomi né importi (il repository è pubblico).
 
 Prima di ogni consegna devono passare **entrambi**: `node tests/unit.mjs` e la
 suite Playwright.
@@ -202,11 +205,12 @@ suite Playwright.
    e importato da entrambi. I componenti non ricalcolano ciò che un service già
    calcola. Prima di scrivere una funzione, cercare se esiste già.
 
-4. **Migrazione dei dati basata su fingerprint (impronta).** I dati di app che
-   arrivano col codice (seed) devono raggiungere anche i dispositivi che li hanno
-   già seminati. Un flag "già fatto" in `meta` NON basta: l'aggiornamento non
-   arriverebbe mai. Schema da seguire (vedi `seedStipendi.js`, `seedBollette.js`
-   e `seedConsumiMensili.js`):
+4. **Migrazione dei dati basata su fingerprint (impronta).** Dalla 3.66 nessun dato
+   arriva col codice: **non aggiungere dati personali nel codice** (vanno nel backup).
+   Se un giorno servissero dati di app (pubblici) da far arrivare anche ai dispositivi
+   che li hanno già, un flag "già fatto" in `meta` NON basta: l'aggiornamento non
+   arriverebbe mai. Schema da seguire (era quello dei vecchi seed di buste e bollette,
+   tolti nella 3.66):
    - calcolare un'impronta del contenuto atteso (es. numero record + somme dei campi
      chiave) che cambia da sola quando cambiano i dati seed;
    - a ogni avvio confrontarla con l'impronta dei dati presenti; se differisce,
@@ -221,9 +225,9 @@ suite Playwright.
      (come `pianoSeed`) e coprirla con test in `tests/unit.mjs`.
 
    **Prima chiedersi di chi è il dato.** L'impronta vale solo per i dati che
-   restano *dell'app* (buste paga, bollette, consumi precaricati). NON va usata per
+   restano *dell'app*. NON va usata per
    i dati che dopo il primo caricamento sono diventati *dell'utente*, che li
-   modifica, cancella e riclassifica: lo storico movimenti (`seed.js`), gli strumenti
+   modifica, cancella e riclassifica: i movimenti, gli strumenti
    di investimento e la classificazione bisogni/desideri. Lì l'impronta riporterebbe
    in vita record cancellati e annullerebbe le correzioni. Per loro: flag "una
    tantum" per la sistemazione iniziale e, se un giorno serve correggere un dato,
@@ -253,6 +257,9 @@ suite Playwright.
 backup"), in tre passi ordinati. Da eseguire solo quando l'utente lo chiede.
 Passo 1 fatto nella 3.65: 730, CU e interventi in detrazione sono nello store `fisco`
 (nel backup JSON ed Excel); non leggerli mai da costanti nel codice.
+Passo 2 fatto nella 3.66: tolti storico, seed e dati seed; datori (`datori()`), anno di
+adesione al fondo (`annoAdesione()`) e colori si ricavano dai dati. Manca il passo 3
+(ricreare il repository per ripulire la cronologia), solo su richiesta.
 
 ## Trappole note
 
@@ -273,8 +280,8 @@ Passo 1 fatto nella 3.65: 730, CU e interventi in detrazione sono nello store `f
   cedolino a parte ("Dicembre AGG.") è una busta sua: `tipo: 'tredicesima'`, id
   `…-13` (`idBusta`, `eTredicesima` in `stipendiService.js`), vale una mensilità. Quella
   pagata dentro la busta del mese resta `tredicesima_inclusa`. Tredicesima parziale:
-  `frazione_mensilita` dalle ore (100,92 su 173 = 7/12); ratei di 13ª nella busta di
-  cessazione: `quota_tredicesima` (5/12). `mensilitaDi` ne tiene conto. Il lettore PDF legge gli
+  `frazione_mensilita` dalle ore (ore su 173 = dodicesimi); ratei di 13ª nella busta di
+  cessazione: `quota_tredicesima`. `mensilitaDi` ne tiene conto. Il lettore PDF legge gli
   importi senza segno (`numIt`): i conguagli negativi vanno letti con `sommaConSegno`.
 - **Cache del service worker:** cache-first sugli asset locali; senza bump di
   `CACHE_VERSION` nessuna modifica arriva sul telefono.

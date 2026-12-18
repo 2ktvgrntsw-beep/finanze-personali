@@ -11,8 +11,8 @@
 // restano il riscontro: se i due numeri divergono, è l'archivio dei movimenti a essere
 // incompleto, e la vista lo dice invece di far finta di niente.
 //
-// LE UNA TANTUM VANNO SEPARATE, SU ENTRAMBI I LATI. Nel 2023 c'è una vendita d'auto da
-// 24.000 € e un saldo da 18.384: senza distinguerle, quell'anno sembra al tempo stesso
+// LE UNA TANTUM VANNO SEPARATE, SU ENTRAMBI I LATI. Un anno con la vendita di un'auto
+// e l'acquisto della nuova: senza distinguerle, quell'anno sembra al tempo stesso
 // eccezionale e disastroso, e il confronto con gli altri anni non significa niente.
 // Il marcatore è il tag 'una tantum', messo da te con l'interruttore "Una tantum" del
 // movimento (dalla 3.60, senza soglie: straordinario non vuol dire grande).
@@ -57,7 +57,7 @@ export { TAG_UNA_TANTUM };   // la regola vive in movimentiService (eUnaTantum)
 // RISCONTRO STIPENDI. Si confronta solo lo stipendio vero (Entrate › Stipendio)
 // col netto del cedolino + addebiti in busta (il "netto guadagnato" dell'app).
 // Buoni pasto e welfare stanno anch'essi sotto Stipendio ma NON sono nel netto del
-// cedolino: contarli faceva comparire 2.624 € di "scarto" inesistente nel 2026.
+// cedolino: contarli faceva comparire migliaia di euro di "scarto" inesistente.
 // Il confronto è mese per mese: un totale annuo nascondeva quali mesi non tornano.
 // Sotto i 50 € al mese è arrotondamento o un piccolo addebito non registrato.
 export const SOGLIA_SCARTO_MESE = 50;

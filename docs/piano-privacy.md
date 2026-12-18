@@ -1,10 +1,10 @@
-# Piano privacy — "tutto su backup" (DA FARE, approvato in linea di principio)
+# Piano privacy — "tutto su backup" (passi 1 e 2 fatti, manca il 3)
 
 Obiettivo: nel repository pubblico nessun dato personale. L'app parte vuota e ogni
 dato arriva solo dal file di backup dell'utente. Da eseguire SOLO su richiesta esplicita
 dell'utente, un passo alla volta, nell'ordine.
 
-## Dati personali oggi nel codice
+## Dati personali che erano nel codice (tolti nella 3.66)
 - `data/storico.js` — tutti i movimenti (seed iniziale).
 - `js/core/stipendiSeedData.js` — buste paga (datori, importi).
 - `js/core/bolletteSeedData.js`, `js/core/consumiMensiliSeedData.js` — bollette e consumi.
@@ -25,7 +25,7 @@ dell'utente, un passo alla volta, nell'ordine.
   da conservare (es. iCloud Drive). Un backup fatto PRIMA della 3.65 non contiene il
   fisco: dopo il passo 2 non basterebbe.
 
-## Passo 2 — codice senza dati (versione B)
+## Passo 2 — codice senza dati (versione B) — FATTO nella 3.66
 - Eliminare i file di dati personali e le relative voci di `ASSETS`.
 - Togliere le chiamate ai seed SENZA svuotare i seed: un seed vuoto con la logica a
   impronta cancellerebbe i record sul telefono. I dati già sul telefono non si toccano.
@@ -34,6 +34,13 @@ dell'utente, un passo alla volta, nell'ordine.
   (`saldoDichiarazioni` restituisce gia' null).
 - Togliere `fiscoSeedData.js`, `seedFisco.js` e la chiamata in `app.js`.
 - Test unitari ed e2e su un backup di prova con dati INVENTATI (fixture in `tests/`).
+- Fatto: tolti `data/storico.js`, `seed*.js` e `*SeedData.js` (e dalla cache); datori e
+  loro colori ricavati dalle buste (`datori()`), anno di adesione al fondo dai dati
+  (`annoAdesione()`), commenti ed esempi senza nomi né importi veri. Benvenuto con
+  "Ripristina da backup" a database vuoto; stati vuoti nelle schermate senza dati.
+  Fixture: `tests/fixture/backupProva.mjs`.
+- Resta il nome "Cometa" nei campi delle buste (`cometa_dipendente`, ...): fa parte del
+  formato del backup, rinominarlo romperebbe i backup esistenti.
 
 ## Passo 3 — pulizia della storia (irreversibile)
 - Togliere i file non basta: restano nella cronologia git e nei riferimenti delle PR.

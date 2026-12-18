@@ -5,8 +5,10 @@
 // che i test di logica pura (tests/unit.mjs) non possono vedere:
 //   1. ogni file elencato in ASSETS del service worker esiste davvero (niente 404:
 //      un file mancante rompe l'installazione offline sul telefono);
-//   2. il primo avvio carica i dati senza errori;
-//   3. il secondo avvio non duplica niente (seed e migrazioni idempotenti);
+//   2. ad app vuota (dalla 3.66 il codice non contiene dati) ogni schermata regge e
+//      il benvenuto ripristina un backup: quello di PROVA, con dati inventati
+//      (tests/fixture/backupProva.mjs);
+//   3. il secondo avvio non duplica niente (migrazioni idempotenti);
 //   4. ogni schermata registrata in app.js si apre senza errori;
 //   5. dopo il primo avvio l'app riparte anche senza rete (service worker).
 //
@@ -19,6 +21,8 @@ import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, extname, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+
+import { fileBackupProva, CONTI_PROVA, STRUMENTI_PROVA, DATORI_PROVA } from './fixture/backupProva.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -98,6 +102,39 @@ page.on('console', m => {
 const toastVisibili = () => page.evaluate(() =>
   [...document.querySelectorAll('.toast')].map(t => t.textContent.trim()).filter(Boolean));
 
+// Apre ogni rotta registrata (con le varianti di parametri) e controlla: niente
+// eccezioni, niente schermata vuota, niente NaN/undefined, niente scorrimento laterale.
+const apriRotte = async (PARAMETRI = {}) => {
+  for (const rotta of ROTTE) {
+    const varianti = PARAMETRI[rotta] ?? [{}];
+    if (!varianti.length) { console.log(`  --   ${rotta}: nessun dato per aprirla, saltata`); continue; }
+    for (const params of varianti) {
+      errori.length = 0;
+      const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v != null)).toString();
+      const hash = `#/${rotta}${q ? '?' + q : ''}`;
+      // render atteso fino in fondo: un'eccezione nel componente arriva qui
+      const esito = await page.evaluate(async (h) => {
+        const { renderCurrent } = await import('./js/core/router.js');
+        history.replaceState(null, '', h);
+        try { await renderCurrent(); } catch (e) { return { errore: e && (e.stack || e.message || String(e)) }; }
+        const root = document.getElementById('app-root');
+        // 3.61: nessuna pagina deve scorrere di lato (su iPhone la pagina "balla")
+        return { figli: root.children.length, testo: root.innerText,
+          largo: document.documentElement.scrollWidth > window.innerWidth ? document.documentElement.scrollWidth : 0 };
+      }, hash);
+      await page.waitForTimeout(50);   // lascia sfogare eventuali errori asincroni
+      const problemi = [...errori];
+      if (esito.errore) problemi.unshift(esito.errore.split('\n').slice(0, 2).join(' '));
+      else {
+        if (!esito.figli && rotta !== 'paniere') problemi.push('schermata vuota');
+        if (/\bNaN\b|\bundefined\b/.test(esito.testo)) problemi.push('testo con NaN/undefined');
+        if (esito.largo) problemi.push(`la pagina scorre di lato (${esito.largo}px su ${await page.evaluate(() => window.innerWidth)})`);
+      }
+      ok(hash, problemi.length === 0, problemi.join(' | '));
+    }
+  }
+};
+
 try {
   console.log('\nservice worker: ogni asset esiste');
   {
@@ -109,8 +146,7 @@ try {
     ok(`${ASSETS.length} asset in ASSETS rispondono 200`, mancanti.length === 0, mancanti.join(', '));
   }
 
-  console.log('\nprimo avvio');
-  let primo;
+  console.log('\nprimo avvio: app vuota');
   {
     const t0 = Date.now();
     await page.goto(BASE);
@@ -118,14 +154,37 @@ try {
     ok(`l'app si avvia (${((Date.now() - t0) / 1000).toFixed(1)} s)`, true);
     const testo = await page.textContent('#app-root');
     ok('nessun messaggio "Errore all\'avvio"', !testo.includes("Errore all'avvio"), testo.slice(0, 200));
-    primo = await contaRecord(page);
-    ok('storico movimenti caricato', primo.movimenti > 1000, `movimenti: ${primo.movimenti}`);
-    ok('buste paga caricate', primo.stipendi > 0, `stipendi: ${primo.stipendi}`);
-    ok('bollette caricate', primo.bollette > 0, `bollette: ${primo.bollette}`);
-    ok('consumi mensili caricati', primo.consumiMensili > 0, `consumi: ${primo.consumiMensili}`);
-    ok('conti caricati', primo.conti > 0, `conti: ${primo.conti}`);
-    ok('730, CU e interventi nello store fisco (3.65)', primo.fisco > 0, `fisco: ${primo.fisco}`);
+    const vuoto = await contaRecord(page);
+    ok('nessun dato arriva col codice', !vuoto.movimenti && !vuoto.stipendi && !vuoto.bollette && !vuoto.consumiMensili && !vuoto.fisco,
+      JSON.stringify(vuoto));
+    ok('il benvenuto propone il ripristino', !!(await page.$('#benv-ripristina')));
     ok('nessun errore JavaScript al primo avvio', errori.length === 0, errori.join(' | '));
+  }
+
+  console.log('\napp vuota: ogni schermata si apre');
+  await apriRotte();
+
+  console.log('\nripristino dal benvenuto (backup di prova)');
+  let primo;
+  {
+    errori.length = 0;
+    await page.goto(BASE + '#/spese');
+    await attendiAvvio(page);
+    await page.setInputFiles('#benv-file', fileBackupProva());
+    await page.waitForSelector('.hero-spese', { timeout: 30000 });
+    ok('nessuna domanda di conferma ad app vuota', !(await page.$('#cf-si')));
+    // al riavvio dopo il ripristino girano allineamenti e ricorrenze dei prestiti:
+    // da qui in poi i conteggi devono restare fermi
+    await page.reload();
+    await attendiAvvio(page);
+    primo = await contaRecord(page);
+    ok('movimenti ripristinati', primo.movimenti > 500, `movimenti: ${primo.movimenti}`);
+    ok('buste paga ripristinate', primo.stipendi > 0, `stipendi: ${primo.stipendi}`);
+    ok('bollette ripristinate', primo.bollette > 0, `bollette: ${primo.bollette}`);
+    ok('consumi mensili ripristinati', primo.consumiMensili > 0, `consumi: ${primo.consumiMensili}`);
+    ok('conti ripristinati', primo.conti > 0, `conti: ${primo.conti}`);
+    ok('730, CU e interventi ripristinati', primo.fisco > 0, `fisco: ${primo.fisco}`);
+    ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
   }
 
   console.log('\nsecondo avvio: niente doppioni');
@@ -138,25 +197,6 @@ try {
       ok(`${store}: stesso numero di record (${n})`, secondo[store] === n, `prima ${n}, dopo ${secondo[store]}`);
     }
     ok('nessun errore JavaScript al secondo avvio', errori.length === 0, errori.join(' | '));
-  }
-
-  console.log('\nstore fisco svuotato (ripristino da un backup senza fisco): torna al riavvio');
-  {
-    await page.evaluate(() => new Promise((res, rej) => {
-      const req = indexedDB.open('FinanzePersonaliDB');
-      req.onsuccess = () => {
-        const db = req.result, t = db.transaction('fisco', 'readwrite');
-        t.objectStore('fisco').clear();
-        t.oncomplete = () => { db.close(); res(); };
-        t.onerror = () => rej(t.error);
-      };
-      req.onerror = () => rej(req.error);
-    }));
-    await page.reload();
-    await attendiAvvio(page);
-    const dopo = await contaRecord(page);
-    ok(`fisco di nuovo completo (${primo.fisco})`, dopo.fisco === primo.fisco, `dopo ${dopo.fisco}`);
-    ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
   }
 
   console.log('\nogni schermata si apre');
@@ -196,83 +236,32 @@ try {
       'una-tantum': [{}, { anno: '2025' }],
     };
 
-    for (const rotta of ROTTE) {
-      const varianti = PARAMETRI[rotta] ?? [{}];
-      if (!varianti.length) { console.log(`  --   ${rotta}: nessun dato per aprirla, saltata`); continue; }
-      for (const params of varianti) {
-        errori.length = 0;
-        const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v != null)).toString();
-        const hash = `#/${rotta}${q ? '?' + q : ''}`;
-        // render atteso fino in fondo: un'eccezione nel componente arriva qui
-        const esito = await page.evaluate(async (h) => {
-          const { renderCurrent } = await import('./js/core/router.js');
-          history.replaceState(null, '', h);
-          try { await renderCurrent(); } catch (e) { return { errore: e && (e.stack || e.message || String(e)) }; }
-          const root = document.getElementById('app-root');
-          // 3.61: nessuna pagina deve scorrere di lato (su iPhone la pagina "balla")
-          return { figli: root.children.length, testo: root.innerText,
-            largo: document.documentElement.scrollWidth > window.innerWidth ? document.documentElement.scrollWidth : 0 };
-        }, hash);
-        await page.waitForTimeout(50);   // lascia sfogare eventuali errori asincroni
-        const problemi = [...errori];
-        if (esito.errore) problemi.unshift(esito.errore.split('\n').slice(0, 2).join(' '));
-        else {
-          if (!esito.figli && rotta !== 'paniere') problemi.push('schermata vuota');
-          if (/\bNaN\b|\bundefined\b/.test(esito.testo)) problemi.push('testo con NaN/undefined');
-          if (esito.largo) problemi.push(`la pagina scorre di lato (${esito.largo}px su ${await page.evaluate(() => window.innerWidth)})`);
-        }
-        ok(hash, problemi.length === 0, problemi.join(' | '));
-      }
-    }
+    await apriRotte(PARAMETRI);
     const t = await toastVisibili();
     ok('nessun avviso di salvataggio fallito', !t.some(x => /non salvat|non riuscit|Riprova/i.test(x)), t.join(' | '));
   }
 
   console.log('\nbollette: modifiche e cancellazioni sopravvivono al riavvio');
   {
-    // Fino alla 3.43 il seed riscriveva tutte le bollette e non ricordava quelle
-    // cancellate. Qui si fa come l'utente: si corregge e si cancella, poi si riavvia.
+    errori.length = 0;
     const bollette = () => page.evaluate(async () => {
       const { dbAll } = await import('./js/core/db.js');
       return Object.fromEntries((await dbAll('bollette')).map(b => [b.id, b]));
     });
     const ids = await page.evaluate(async () => {
-      const { BOLLETTE_SEED } = await import('./js/core/bolletteSeedData.js');
+      const { state } = await import('./js/core/store.js');
       const { eliminaBolletta, salvaBolletta, bollettaById } = await import('./js/services/energiaService.js');
-      const campione = BOLLETTE_SEED.find(b => b.canone != null);
-      const daCancellare = BOLLETTE_SEED.find(b => b.id !== campione.id);
-      // il caso peggiore di prima: la campione corretta a mano col canone svuotato
+      const [campione, daCancellare] = state.bollette;
       await salvaBolletta({ ...bollettaById(campione.id), canone: null, totale: 999.99, origine: 'manuale' });
       await eliminaBolletta(daCancellare.id);
-      const altra = BOLLETTE_SEED.find(b => b.id !== campione.id && b.id !== daCancellare.id);
-      return { campione: campione.id, cancellata: daCancellare.id, altra: altra.id, nSeed: BOLLETTE_SEED.length };
+      return { campione: campione.id, cancellata: daCancellare.id, n: state.bollette.length };
     });
-    errori.length = 0;
     await page.reload();
     await attendiAvvio(page);
-    let b = await bollette();
+    const b = await bollette();
     ok('la bolletta corretta a mano resta corretta', b[ids.campione]?.totale === 999.99, `totale ${b[ids.campione]?.totale}`);
     ok('la bolletta cancellata non ricompare', !b[ids.cancellata]);
-
-    // Telefono fermo alla 3.43: niente lista delle cancellate, vecchio flag acceso, e
-    // una bolletta del seed cancellata con la versione vecchia (senza registrarla).
-    await page.evaluate(async ({ altra }) => {
-      const { dbDelete, dbAdd } = await import('./js/core/db.js');
-      await dbDelete('meta', 'seed_bollette_cancellate');
-      await dbDelete('meta', 'seed_bollette_impronta');
-      await dbAdd('meta', { chiave: 'seed_bollette_completato', valore: true });
-      await dbDelete('bollette', altra);
-    }, ids);
-    await page.reload();
-    await attendiAvvio(page);
-    b = await bollette();
-    ok('aggiornando dalla 3.43 le bollette gia\' cancellate restano cancellate', !b[ids.altra] && !b[ids.cancellata]);
-    ok('...e la correzione a mano resta', b[ids.campione]?.totale === 999.99);
-    const n1 = Object.keys(b).length;
-    await page.reload();
-    await attendiAvvio(page);
-    const n2 = Object.keys(await bollette()).length;
-    ok(`numero di bollette stabile fra un avvio e l'altro (${n1})`, n1 === n2 && n1 === ids.nSeed - 2, `${n1} poi ${n2}`);
+    ok('numero di bollette giusto dopo il riavvio', Object.keys(b).length === ids.n, `${Object.keys(b).length} su ${ids.n}`);
     ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
   }
 
@@ -367,7 +356,7 @@ try {
     ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
   }
 
-  console.log('\nfondo pensione: il conto Cometa nel patrimonio e i versamenti volontari');
+  console.log('\nfondo pensione: il conto del fondo nel patrimonio e i versamenti volontari');
   {
     errori.length = 0;
     const leggi = () => page.evaluate(async () => {
@@ -375,7 +364,7 @@ try {
       const P = await import('./js/services/patrimonioService.js');
       const { saldoStimato } = await import('./js/services/contiService.js');
       const F = await import('./js/services/fondoPensioneService.js');
-      const c = state.conti.find(x => x.nome === 'Cometa');
+      const c = state.conti.find(x => x.nome === 'Fondo pensione');
       const serie = P.serieStoricoPatrimonio().punti;
       return {
         fondo: !!(c && c.fondoPensione), valore: c ? saldoStimato(c) : 0, netto: P.patrimonioNetto(),
@@ -383,30 +372,30 @@ try {
       };
     });
     const prima = await leggi();
-    // come l'utente: crea il conto "Cometa" fra gli investimenti
+    // come l'utente: crea il conto "Fondo pensione" fra gli investimenti
     await page.evaluate(async () => {
       const { saveConto } = await import('./js/services/contiService.js');
-      await saveConto({ nome: 'Cometa', tipo: 'investimenti', saldo_iniziale: 0, data_saldo: '2026-12-01' });
+      await saveConto({ nome: 'Fondo pensione', tipo: 'investimenti', saldo_iniziale: 0, data_saldo: '2026-12-01' });
     });
     await page.reload();
     await attendiAvvio(page);
     const dopo = await leggi();
-    ok('al riavvio il conto Cometa diventa il fondo pensione', dopo.fondo);
-    ok('vale i contributi di tutte le buste', dopo.valore === dopo.buste && dopo.buste > 40000, `${dopo.valore}`);
+    ok('al riavvio il conto Fondo pensione diventa il fondo', dopo.fondo);
+    ok('vale i contributi di tutte le buste', dopo.valore === dopo.buste && dopo.buste > 5000, `${dopo.valore}`);
     ok('il patrimonio netto sale di quei contributi', Math.round(dopo.netto - prima.netto) === Math.round(dopo.buste), `${prima.netto} -> ${dopo.netto}`);
     ok('il patrimonio liquido non cambia', Math.round(dopo.liquido) === Math.round(prima.liquido));
-    ok('lo storico parte quasi dove partiva (nel 2016 il fondo era appena iniziato)', Math.abs(dopo.primo - prima.primo) < 1000, `${prima.primo} -> ${dopo.primo}`);
+    ok('lo storico parte quasi dove partiva (all\'inizio il fondo era appena nato)', Math.abs(dopo.primo - prima.primo) < 1000, `${prima.primo} -> ${dopo.primo}`);
 
     // il primo versamento volontario
     await page.evaluate(async () => {
       const { saveMovimento } = await import('./js/services/movimentiService.js');
       const { todayISO } = await import('./js/core/utils.js');
-      await saveMovimento({ tipo: 'trasferimento', conto: 'Conto Corrente CREDEM', contoDest: 'Cometa', imp: 1000, data: todayISO(), desc: 'Versamento volontario Cometa' });
+      await saveMovimento({ tipo: 'trasferimento', conto: 'Conto Corrente', contoDest: 'Fondo pensione', imp: 1000, data: todayISO(), desc: 'Versamento volontario fondo' });
     });
     await page.reload();
     await attendiAvvio(page);
     const vers = await leggi();
-    ok('il volontario si aggiunge al conto Cometa', Math.round(vers.valore - dopo.valore) === 1000, `${dopo.valore} -> ${vers.valore}`);
+    ok('il volontario si aggiunge al conto del fondo', Math.round(vers.valore - dopo.valore) === 1000, `${dopo.valore} -> ${vers.valore}`);
     ok('...e il patrimonio netto non cambia (e\' un trasferimento)', Math.round(vers.netto) === Math.round(dopo.netto));
 
     await page.goto(BASE + '#/stipendi-fondo');
@@ -425,7 +414,7 @@ try {
     await page.evaluate(async () => {
       const { state } = await import('./js/core/store.js');
       const { saveConto } = await import('./js/services/contiService.js');
-      await saveConto({ ...state.conti.find(x => x.nome === 'Cometa'), note: 'modificato' });
+      await saveConto({ ...state.conti.find(x => x.nome === 'Fondo pensione'), note: 'modificato' });
     });
     await page.reload();
     await attendiAvvio(page);
@@ -434,7 +423,7 @@ try {
     // l'utente lo scollega dalla scheda del conto: resta scollegato anche dopo un riavvio
     await page.goto(BASE + '#/conti');
     await page.waitForSelector('.conto-riga[data-conto]');
-    await page.locator('.conto-riga[data-conto]', { hasText: 'Cometa' }).first().click();
+    await page.locator('.conto-riga[data-conto]', { hasText: 'Fondo pensione' }).first().click();
     await page.waitForSelector('#gc-fondo');
     await page.click('#gc-fondo');
     await page.waitForFunction(() => !document.querySelector('.sheet'));
@@ -453,7 +442,7 @@ try {
     await attendiAvvio(page);
     const info = await page.evaluate(async () => {
       const { state } = await import('./js/core/store.js');
-      const fid = state.strumenti.find(x => x.nome === 'PAC Fideuram');
+      const fid = state.strumenti.find(x => x.nome === 'PAC Fondi');
       const movFid = state.movimenti.filter(m => m.strumentoId === fid?.id);
       return {
         senzaTip: state.strumenti.filter(x => !x.tipologia).map(x => x.nome),
@@ -463,7 +452,7 @@ try {
       };
     });
     ok('ogni strumento ha la sua tipologia', !info.senzaTip.length, info.senzaTip.join(', '));
-    ok('PAC Fideuram e\' un Fondo', info.fid === 'Fondi');
+    ok('il PAC in fondi e\' un Fondo', info.fid === 'Fondi');
     ok('i suoi versamenti storici sono Investimenti › Fondi', JSON.stringify(info.catFid) === '["Fondi"]', JSON.stringify(info.catFid));
     ok('nessun versamento senza categoria', info.invSenzaCat === 0, `${info.invSenzaCat}`);
     ok('l\'elenco Categorie non ha piu\' "Azioni/ETF"', !info.catInv.includes('Azioni/ETF'), JSON.stringify(info.catInv));
@@ -488,17 +477,17 @@ try {
     // come l'utente: scrive il nome del versamento e basta
     await page.goto(BASE + '#/nuovo');
     await page.waitForSelector('#fld-desc');
-    await page.fill('#fld-desc', 'Versamento PAC Fid');
+    await page.fill('#fld-desc', 'Versamento PAC Fon');
     await page.waitForSelector('.sugg-item');
     const sugg = await page.locator('.sugg-item').first().innerText();
-    ok('il suggerimento dice dove vanno i soldi', /→ Fideuram · PAC Fideuram/.test(sugg), sugg.replace(/\n/g, ' '));
-    await page.fill('#fld-desc', 'Versamento PAC Fideuram');
+    ok('il suggerimento dice dove vanno i soldi', sugg.includes(`→ ${CONTI_PROVA.banca} · ${STRUMENTI_PROVA.fondi}`), sugg.replace(/\n/g, ' '));
+    await page.fill('#fld-desc', `Versamento ${STRUMENTI_PROVA.fondi}`);
     await page.locator('#fld-desc').blur();
     await page.waitForSelector('#pick-strumento', { timeout: 3000 }).catch(() => {});
     const campo = async (sel) => ((await page.$(sel)) ? (await page.locator(sel).innerText()) : '');
-    ok('scritto il nome, si compila da solo il conto di partenza', /Conto Corrente CREDEM/.test(await campo('#pick-conto')), await campo('#pick-conto'));
-    ok('...la destinazione', (await campo('#pick-conto-dest')).trim() === 'Fideuram', await campo('#pick-conto-dest'));
-    ok('...e lo strumento con la sua tipologia', /PAC Fideuram · Fondi/.test(await campo('#pick-strumento')), await campo('#pick-strumento'));
+    ok('scritto il nome, si compila da solo il conto di partenza', (await campo('#pick-conto')).includes(CONTI_PROVA.corrente), await campo('#pick-conto'));
+    ok('...la destinazione', (await campo('#pick-conto-dest')).trim() === CONTI_PROVA.banca, await campo('#pick-conto-dest'));
+    ok('...e lo strumento con la sua tipologia', (await campo('#pick-strumento')).includes(`${STRUMENTI_PROVA.fondi} · Fondi`), await campo('#pick-strumento'));
     await page.click('#pick-imp');
     for (const k of ['5', '0', '0', 'ok']) await page.click(`.numpad button[data-k="${k}"]`);
     await page.click('#salva');
@@ -506,18 +495,18 @@ try {
     const nuovo = await page.evaluate(async () => {
       const { state } = await import('./js/core/store.js');
       const { todayISO } = await import('./js/core/utils.js');
-      const m = state.movimenti.filter(x => x.desc === 'Versamento PAC Fideuram' && x.data === todayISO() && x.origine === 'utente').pop();
+      const m = state.movimenti.filter(x => x.desc === 'Versamento PAC Fondi' && x.data === todayISO() && x.origine === 'utente').pop();
       const s = m && state.strumenti.find(x => x.id === m.strumentoId);
       return m ? { tipo: m.tipo, imp: m.imp, dest: m.contoDest, strumento: s?.nome, cat: `${m.macro} › ${m.cat} › ${m.sub}` } : null;
     });
-    ok('salvato come trasferimento da 500 € su Fideuram', nuovo && nuovo.tipo === 'trasferimento' && nuovo.imp === 500 && nuovo.dest === 'Fideuram', JSON.stringify(nuovo));
-    ok('nello strumento giusto, gia\' classificato', nuovo && nuovo.strumento === 'PAC Fideuram' && nuovo.cat === 'Investimenti › Fondi › PAC Fideuram', JSON.stringify(nuovo));
+    ok('salvato come trasferimento da 500 € sul conto investimenti', nuovo && nuovo.tipo === 'trasferimento' && nuovo.imp === 500 && nuovo.dest === CONTI_PROVA.banca, JSON.stringify(nuovo));
+    ok('nello strumento giusto, gia\' classificato', nuovo && nuovo.strumento === STRUMENTI_PROVA.fondi && nuovo.cat === `Investimenti › Fondi › ${STRUMENTI_PROVA.fondi}`, JSON.stringify(nuovo));
 
     // pagina Investimenti: ripartizione, righe singole, archivio
     await page.evaluate(async () => {
       const { state } = await import('./js/core/store.js');
       const { impostaChiuso } = await import('./js/services/strumentiService.js');
-      await impostaChiuso(state.strumenti.find(x => x.nome === 'PAC Satispay').id, true);
+      await impostaChiuso(state.strumenti.find(x => x.nome === 'PAC ETF World').id, true);
     });
     await page.goto(BASE + '#/investimenti');
     await page.waitForSelector('.net-card');
@@ -528,15 +517,15 @@ try {
       return {
         ripart: /Come sono investiti/i.test(root.innerText), testo: location.hash + ' | ' + root.innerText.slice(0, 160).replace(/\n/g, ' '),
         archivio: arch ? arch.textContent : '', archivioAperto: arch ? arch.open : null,
-        satispayFuori: fuori.some(t => /PAC Satispay/.test(t)),
-        binanceSezione: [...root.querySelectorAll('.section-lbl')].some(e => /Binance/.test(e.innerText)),
-        binanceRiga: fuori.some(t => /^Binance\n/.test(t)),
+        etfFuori: fuori.some(t => /PAC ETF World/.test(t)),
+        exSezione: [...root.querySelectorAll('.section-lbl')].some(e => /^Exchange/.test(e.innerText)),
+        exRiga: fuori.some(t => /^Exchange\n/.test(t)),
       };
     });
     ok('Investimenti mostra come sono ripartiti i soldi', inv.ripart, inv.testo);
-    ok('lo strumento chiuso sta nell\'Archivio, chiuso', /PAC Satispay/.test(inv.archivio) && inv.archivioAperto === false && !inv.satispayFuori,
-      JSON.stringify({ a: inv.archivio.slice(0, 120), aperto: inv.archivioAperto, fuori: inv.satispayFuori }));
-    ok('un conto con un solo strumento e\' una riga sola', !inv.binanceSezione && inv.binanceRiga, JSON.stringify({ sez: inv.binanceSezione, riga: inv.binanceRiga }));
+    ok('lo strumento chiuso sta nell\'Archivio, chiuso', /PAC ETF World/.test(inv.archivio) && inv.archivioAperto === false && !inv.etfFuori,
+      JSON.stringify({ a: inv.archivio.slice(0, 120), aperto: inv.archivioAperto, fuori: inv.etfFuori }));
+    ok('un conto con un solo strumento e\' una riga sola', !inv.exSezione && inv.exRiga, JSON.stringify({ sez: inv.exSezione, riga: inv.exRiga }));
     ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
   }
 
@@ -545,7 +534,7 @@ try {
     errori.length = 0;
     await page.goto(BASE + '#/patrimonio');
     await page.waitForSelector('.gruppo-head[data-gruppo="liquidita"]');
-    const riga = () => page.locator('.conto-riga[data-conto]', { hasText: 'Conto Corrente CREDEM' }).first();
+    const riga = () => page.locator('.conto-riga[data-conto]', { hasText: CONTI_PROVA.corrente }).first();
     if (!(await riga().isVisible())) await page.click('.gruppo-head[data-gruppo="liquidita"]');
     await riga().click();
     await page.waitForSelector('#c-saldo');
@@ -560,13 +549,13 @@ try {
     const saldo = () => page.evaluate(async () => {
       const { state } = await import('./js/core/store.js');
       const { saldoStimato } = await import('./js/services/contiService.js');
-      return saldoStimato(state.conti.find(c => c.nome === 'Conto Corrente CREDEM'));
+      return saldoStimato(state.conti.find(c => c.nome === 'Conto Corrente'));
     });
     ok('dopo il riavvio il conto vale esattamente quanto scritto', (await saldo()) === 1234.56, `${await saldo()}`);
     await page.evaluate(async () => {
       const { saveMovimento } = await import('./js/services/movimentiService.js');
       const { todayISO } = await import('./js/core/utils.js');
-      await saveMovimento({ tipo: 'spesa', macro: 'Casa', cat: 'Utenze', conto: 'Conto Corrente CREDEM', imp: 34.56, data: todayISO(), desc: 'Prova' });
+      await saveMovimento({ tipo: 'spesa', macro: 'Casa', cat: 'Utenze', conto: 'Conto Corrente', imp: 34.56, data: todayISO(), desc: 'Prova' });
     });
     ok('e poi continua ad aggiornarsi coi movimenti', (await saldo()) === 1200, `${await saldo()}`);
     ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
@@ -592,16 +581,16 @@ try {
     ok('il selettore di categoria delle spese non offre Investimenti', !macro.includes('Investimenti') && macro.length > 3, macro.join(', '));
     await page.click('.sheet-close');   // chiude il selettore: resterebbe sopra le pagine successive
     // dalla pagina Investimenti, il nome di un conto con piu' righe porta al suo grafico
-    // (Cometa ricollegato come fondo pensione: buste + volontari = un gruppo con titolo)
+    // (il conto ricollegato come fondo pensione: buste + volontari = un gruppo con titolo)
     await page.evaluate(async () => {
       const { state } = await import('./js/core/store.js');
       const { impostaFondoPensione } = await import('./js/services/fondoPensioneService.js');
-      await impostaFondoPensione(state.conti.find(c => c.nome === 'Cometa').id, true);
+      await impostaFondoPensione(state.conti.find(c => c.nome === 'Fondo pensione').id, true);
     });
     await page.goto(BASE + '#/investimenti');
     await page.waitForSelector('[data-conto-titolo]');
-    const nomeConto = 'Cometa';
-    await page.click('[data-conto-titolo="Cometa"]');
+    const nomeConto = 'Fondo pensione';
+    await page.click('[data-conto-titolo="Fondo pensione"]');
     await page.waitForFunction(() => location.hash.startsWith('#/dettaglio-investimento'));
     await page.waitForSelector('.spark-title');
     ok('in Investimenti il nome del conto apre il suo grafico del versato', /Andamento versato nel tempo/i.test(await page.locator('.spark-title').first().innerText()), nomeConto);
@@ -617,12 +606,17 @@ try {
     ok('nello storico le tredicesime 2022-2025 sono buste loro', ['2022', '2023', '2024', '2025'].every(a => nomi.includes('Tredicesima ' + a)), nomi.filter(n => /Tredicesima/.test(n)).join(', '));
 
     // dal modulo: prima la tredicesima di dicembre 2026, poi la busta di dicembre
+    // (se il backup di prova le ha gia', si tolgono: qui si prova l'inserimento)
+    await page.evaluate(async () => {
+      const { dbAll, dbDelete } = await import('./js/core/db.js');
+      for (const b of await dbAll('stipendi')) if (b.anno === 2026 && b.mese === 12) await dbDelete('stipendi', b.id);
+    });
     const salva = async ({ tredicesima, netto }) => {
       await page.goto(BASE + '#/stipendio-nuovo');
       await page.waitForSelector('#f-13sep');
       await page.selectOption('#f-mese', '12');
       await page.selectOption('#f-anno', '2026');
-      await page.selectOption('#f-datore', 'Schneider');
+      await page.fill('#f-datore', DATORI_PROVA[1]);
       if (tredicesima) { await page.check('#f-13sep'); await page.waitForFunction(() => !document.querySelector('#f-13')); }
       await page.fill('[data-k="netto"]', netto);
       await page.fill('[data-k="trattenute"]', '1000');
@@ -636,7 +630,7 @@ try {
       const { dbAll } = await import('./js/core/db.js');
       return (await dbAll('stipendi')).filter(b => b.anno === 2026 && b.mese === 12).map(b => ({ id: b.id, tipo: b.tipo || null, netto: b.netto }));
     });
-    ok('dicembre e tredicesima convivono, nessuna sovrascrive l\'altra', dic.length === 2 && dic.some(b => b.id === '2026-12-Schneider-13' && b.tipo === 'tredicesima' && b.netto === 2000) && dic.some(b => b.id === '2026-12-Schneider' && b.netto === 2500), JSON.stringify(dic));
+    ok('dicembre e tredicesima convivono, nessuna sovrascrive l\'altra', dic.length === 2 && dic.some(b => b.id === `2026-12-${DATORI_PROVA[1]}-13` && b.tipo === 'tredicesima' && b.netto === 2000) && dic.some(b => b.id === `2026-12-${DATORI_PROVA[1]}` && b.netto === 2500), JSON.stringify(dic));
     ok('nessuna domanda "esiste gia\'" fra le due', !(await page.$('#cf-si')));
     ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
   }
@@ -850,7 +844,7 @@ try {
       storico: performance.getEntriesByType('resource').some(r => /data\/storico\.js/.test(r.name)),
     }));
     ok('la libreria Excel non si carica all\'avvio', !stato.xlsx && !stato.script, JSON.stringify(stato));
-    ok('lo storico (1 MB) non si rilegge agli avvii successivi', !stato.storico, JSON.stringify(stato));
+    ok('nessun file di dati scaricato col codice', !stato.storico, JSON.stringify(stato));
     const avviso = await page.$('#avviso-backup');
     ok('senza backup esportato la pagina Spese lo ricorda', !!avviso);
     if (avviso) {
@@ -914,12 +908,8 @@ try {
       await p.clock.setFixedTime(new Date(`${data}T10:00:00`));
       await p.goto(BASE);
       await attendiAvvio(p);
-      await p.evaluate(async (oggi) => {
-        const { dbAll, dbDelete } = await import('./js/core/db.js');
-        for (const m of await dbAll('movimenti')) if (m.data > oggi) await dbDelete('movimenti', m.id);
-      }, data);
-      await p.reload();
-      await attendiAvvio(p);
+      await p.setInputFiles('#benv-file', fileBackupProva(data));
+      await p.waitForSelector('.hero-spese', { timeout: 30000 });
       return { p, ctx, err };
     };
     const euro = (t) => Number((t || '').replace(/[^\d,]/g, '').replace(',', '.'));

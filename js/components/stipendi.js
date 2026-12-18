@@ -14,7 +14,7 @@ import { navigate } from '../core/router.js';
 import { _barreImpilate } from './energia.js';
 import { contoFondo } from '../services/fondoPensioneService.js';
 import {
-  DATORI, coloreDatore, ultimoStipendio, stipendioById, anniDisponibili,
+  datori, coloreDatore, ultimoStipendio, stipendioById, anniDisponibili,
   aggregatoAnno, variazioneAnno, nettoPerAnnoPerDatore, composizioneLordoAnnuale,
   nettoMensile, composizioneLordoMensile, confrontoDatori, heatmapNetto,
   versamentoFondoAnnuale, versamentoFondoTotale, SEG_FONDO,
@@ -31,7 +31,7 @@ const _badge13 = (b) => eTredicesima(b) ? '<span class="ebadge">13ª</span>'
 const BUSTA = '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 9h16M8 13h5"/></svg>';
 
 // segmenti per le barre impilate
-const SEG_DATORI = DATORI.map(d => ({ k: d.nome, nome: d.nome, colore: d.colore }));
+const segDatori = () => datori().map(d => ({ k: d.nome, nome: d.nome, colore: d.colore }));
 
 // stato modulo
 let _annoKpi = null;    // anno selezionato per le card KPI (home)
@@ -93,14 +93,14 @@ export const renderStipendi = async (root) => {
     <!-- FISCO: pagato vs restituito -->
     <div class="section-lbl"><span>Netto percepito · anno per anno</span></div>
     <div class="card">
-      ${_leg(SEG_DATORI)}
+      ${_leg(segDatori())}
       <div class="estack" id="g-netto"></div>
     </div>
 
     <div class="section-lbl"><span>Fondo pensione</span></div>
     <div class="card eboll u-cur-pointer" id="vedi-fondo">
       <div class="eboll-body">
-        <div class="eboll-r1"><span class="eboll-nm">Versato a Cometa</span><span class="eboll-imp num">${fmtEUR(versamentoFondoTotale().tot)}</span></div>
+        <div class="eboll-r1"><span class="eboll-nm">Versato al fondo</span><span class="eboll-imp num">${fmtEUR(versamentoFondoTotale().tot)}</span></div>
         <div class="eboll-r2"><span class="eboll-sub">${(() => { const t = versamentoFondoTotale(); return `TFR ${fmtEUR(t.tfr)} · tuo ${fmtEUR(t.dip)} · datore ${fmtEUR(t.az)}`; })()}</span></div>
       </div>
       <div class="eboll-chev">›</div>
@@ -136,7 +136,7 @@ export const renderStipendi = async (root) => {
   _barreImpilate(
     root.querySelector('#g-netto'),
     nettoPerAnnoPerDatore().map(d => ({ label: `'${String(d.anno).slice(2)}`, valori: d.valori, tot: d.tot })),
-    SEG_DATORI, v => fmtEUR(v), v => Math.round(v).toLocaleString('it-IT'),
+    segDatori(), v => fmtEUR(v), v => Math.round(v).toLocaleString('it-IT'),
   );
   _barreImpilate(
     root.querySelector('#g-lordo'),
@@ -339,6 +339,7 @@ export const renderStipendiFondo = async (root) => {
 export const renderStipendiStorico = async (root) => {
   document.getElementById('view-title').textContent = 'Storico buste';
   const anni = anniDisponibili();
+  if (!anni.length) { root.innerHTML = '<div class="empty">Nessun dato</div>'; return; }
   root.innerHTML = anni.map(anno => {
     const buste = state.stipendi.filter(s => String(s.anno) === anno).sort((a, b) => b.mese - a.mese);
     const tot = buste.reduce((s, b) => s + nettoGuadagnato(b), 0);
@@ -354,6 +355,7 @@ export const renderStipendiStorico = async (root) => {
 // ═══════════════════════════════════════════════════════════════════════════
 export const renderStipendiAnno = async (root) => {
   const anni = anniDisponibili();
+  if (!anni.length) { document.getElementById('view-title').textContent = 'Stipendi'; root.innerHTML = '<div class="empty">Nessun dato</div>'; return; }
   if (_annoRiep == null || !anni.includes(_annoRiep)) _annoRiep = anni[0];
   document.getElementById('view-title').textContent = `Stipendi ${_annoRiep}`;
 
@@ -369,7 +371,7 @@ export const renderStipendiAnno = async (root) => {
 
     <div class="section-lbl"><span>Netto · mese per mese</span></div>
     <div class="card">
-      ${_leg(SEG_DATORI)}
+      ${_leg(segDatori())}
       <div class="estack" id="sr-netto"></div>
     </div>
 
@@ -389,7 +391,7 @@ export const renderStipendiAnno = async (root) => {
     _renderKpiIn(root.querySelector('#sr-kpis'), _annoRiep);
     _barreImpilate(root.querySelector('#sr-netto'),
       nettoMensile(_annoRiep).map(d => ({ label: d.label, valori: d.valori, tot: d.tot })),
-      SEG_DATORI, v => fmtEUR(v), v => Math.round(v).toLocaleString('it-IT'));
+      segDatori(), v => fmtEUR(v), v => Math.round(v).toLocaleString('it-IT'));
     _barreImpilate(root.querySelector('#sr-lordo'),
       composizioneLordoMensile(_annoRiep).map(d => ({ label: d.label, valori: d.valori, tot: d.tot })),
       SEG_LORDO, v => fmtEUR(v), v => Math.round(v).toLocaleString('it-IT'));
@@ -439,7 +441,7 @@ export const renderStipendioDettaglio = async (root, params) => {
     ['TFR a fondo pensione', b.tfr_a_fondo_pensione],
     ['Premi detassati', b.premi_detassati],
     ['Rimborso 730 (escluso dal netto)', b.rimborso_fiscale_escluso],
-    // dettaglio fiscale extra (solo Marposs/SASIB)
+    // dettaglio fiscale extra (solo alcune buste)
     ['Contributi INPS', b.contributi_inps],
     ['IRPEF netta', b.irpef_netta],
     ['Addizionale regionale', b.addizionale_regionale],

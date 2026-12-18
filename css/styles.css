@@ -362,6 +362,8 @@ body{
 .empty{text-align:center;color:var(--txt-3);padding:40px 16px;font-size:14px}
 
 .empty .big-ic{font-size:40px;margin-bottom:12px;opacity:.5}
+.benvenuto{padding-top:72px}
+.benvenuto-tit{font-size:17px;font-weight:600;color:var(--txt)}
 
 .meta{color:var(--txt-2);font-size:12.5px}
 

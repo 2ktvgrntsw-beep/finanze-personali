@@ -1,5 +1,5 @@
-// pdfBustaPaga.js — Import busta paga da PDF (formato Zucchetti: Schneider, Bonfiglioli,
-// e in generale i cedolini prodotti da Zucchetti/Paghe Web).
+// pdfBustaPaga.js — Import busta paga da PDF (formato Zucchetti: i cedolini prodotti da
+// Zucchetti/Paghe Web).
 //
 // Riusa i mattoni già scritti per le bollette (inflate nativo, CMap ToUnicode, estrazione
 // testo): zero dipendenze esterne, funziona offline. I PDF Zucchetti usano stream
@@ -96,7 +96,7 @@ const sommaPerEtichetta = (righe, regex) => {
 };
 
 // Come sommaPerEtichetta ma CON IL SEGNO dell'ultimo importo di ogni riga: i
-// conguagli Zucchetti si stampano negativi ("Contributo IVS agg. -8.388,00 CNG -83,88").
+// conguagli Zucchetti si stampano negativi ("Contributo IVS agg. -1.000,00 CNG -10,00").
 // numIt toglie il segno (va bene per i totali), qui serve tenerlo.
 const sommaConSegno = (righe, regex) => {
   let tot = 0, trovate = 0;
@@ -139,7 +139,7 @@ const totaliDaPosizione = (runs) => {
 };
 
 // ── PARSER campi busta (layout Zucchetti) ──
-export const parseBusta = (testo, totaliPos = null) => {
+export const parseBusta = (testo, totaliPos = null, datoriNoti = []) => {
   const righe = testo.split('\n').map(r => r.replace(/\s+/g, ' ').trim()).filter(Boolean);
   const piatto = righe.join(' ');
   const r = {};
@@ -151,13 +151,11 @@ export const parseBusta = (testo, totaliPos = null) => {
     r.anno = +mp[2];
   }
 
-  // datore (dalla ragione sociale in testa al cedolino)
-  // il nome deve essere quello dell'elenco DATORI dell'app: fino alla 3.54 era
-  // 'Schneider Electric', il form non lo riconosceva e il datore andava scelto a mano
-  if (/SCHNEIDER/i.test(piatto)) r.datore = 'Schneider';
-  else if (/BONFIGLIOLI/i.test(piatto)) r.datore = 'Bonfiglioli';
-  else if (/SASIB|COESIA/i.test(piatto)) r.datore = 'SASIB';
-  else if (/MARPOSS/i.test(piatto)) r.datore = 'Marposs';
+  // datore: uno di quelli GIA' presenti nelle buste dell'utente, se il suo nome compare
+  // nel cedolino (nessun nome nel codice dalla 3.66). Altrimenti si sceglie a mano.
+  const testoMaiusc = piatto.toUpperCase();
+  const noto = datoriNoti.find(n => n && testoMaiusc.includes(String(n).toUpperCase()));
+  if (noto) r.datore = noto;
 
   // totali di busta
   const netto = (totaliPos && totaliPos.netto) ?? primoPerEtichetta(righe, /NETTO.{0,3}DEL.{0,3}MESE/i);
@@ -210,23 +208,23 @@ export const parseBusta = (testo, totaliPos = null) => {
   // fisco e contributi
   const ivs = primoPerEtichetta(righe, /Contributo\s*IVS(?!\s*agg)/i);
   // IVS aggiuntivo: TUTTE le righe, col segno. Fino alla 3.54 si prendeva solo la
-  // prima e senza segno: a dicembre 2025 il conguaglio -83,88 diventava +83,88 e la
-  // riga +77,94 spariva (INPS letto 472,59 invece di 382,77).
+  // prima e senza segno: un conguaglio negativo diventava positivo e le righe
+  // successive sparivano (INPS letto sbagliato).
   const ivsAgg = sommaConSegno(righe, /Contributo\s*IVS\s*agg/i);
   const cigs = primoPerEtichetta(righe, /Contributo\s*CIGS/i);
   if (ivs != null || cigs != null) {
     r.contributi_inps = Math.round(((ivs || 0) + (ivsAgg || 0) + (cigs || 0)) * 100) / 100;
   }
   // IRPEF trattenuta = ritenute del mese + l'eventuale conguaglio ("F09100 IRPEF netta
-  // Cong. 13,44"), che fino alla 3.54 si perdeva.
+  // Cong. 10,00"), che fino alla 3.54 si perdeva.
   const ritenute = primoPerEtichetta(righe, /Ritenute\s*IRPEF/i);
   const congIrpef = sommaConSegno(righe, /IRPEF\s*netta\s*Cong/i);
   r.irpef_netta = ritenute != null ? Math.round((ritenute + (congIrpef || 0)) * 100) / 100 : null;
 
   // IMPONIBILI E IMPOSTA del mese. Sul cedolino Zucchetti stanno fra le voci fiscali:
-  //   "Z00000 Contributo IVS 4.179,00 % 9,19000 384,05"  → la BASE (primo importo) è
+  //   "Z00000 Contributo IVS 3.000,00 % 9,19000 275,70"  → la BASE (primo importo) è
   //      l'imponibile INPS del mese, l'ultimo importo è il contributo;
-  //   "F02000 Imponibile IRPEF 3.615,09" e "F02010 IRPEF lorda 1.034,49".
+  //   "F02000 Imponibile IRPEF 2.700,00" e "F02010 IRPEF lorda 621,00".
   // In fondo alla busta ci sono anche "Imp. INPS" e "Imp. IRPEF" PROGRESSIVI dell'anno,
   // con il valore sulla riga sotto: sono un'altra cosa e qui non li prendo (la regex
   // vuole "Imponibile", non "Imp.").
@@ -252,10 +250,10 @@ export const parseBusta = (testo, totaliPos = null) => {
     r.cessazione = true;
   }
   // TREDICESIMA. Due casi diversi:
-  //  · cedolino A PARTE (Schneider): periodo "Dicembre 2025 AGG." (aggiuntivo) e voce
+  //  · cedolino A PARTE: periodo "Dicembre 2025 AGG." (aggiuntivo) e voce
   //    "Z50000 13ma Mensilita'" al posto della Retribuzione Ordinaria → tipo
   //    'tredicesima', si salva come busta separata accanto a quella del mese;
-  //  · 13ª dentro la busta del mese (Bonfiglioli, Marposs) → tredicesima_inclusa.
+  //  · 13ª dentro la busta del mese → tredicesima_inclusa.
   // Fino alla 3.54 la regex cercava "13 mensilità" e non riconosceva "13ma Mensilita'".
   const voce13 = /13\s*(?:\^|ma|a)?\s*mensilit|tredicesima|gratifica\s*natalizia/i.test(piatto);
   const aggiuntiva = new RegExp(`\\b(${MESI.join('|')})\\s+\\d{4}\\s+AGG\\b`, 'i').test(piatto);
@@ -263,7 +261,7 @@ export const parseBusta = (testo, totaliPos = null) => {
   if (voce13 && (aggiuntiva || !ordinaria)) {
     r.tipo = 'tredicesima';
     // Tredicesima PARZIALE (anno lavorato in parte): la voce riporta le ore maturate,
-    // "100,91666 ORE" su 173 di una mensilità piena = 7/12. Senza, la 13ª di chi
+    // (es. "86,50000 ORE" su 173 di una mensilità piena = 6/12). Senza, la 13ª di chi
     // arriva a maggio conterebbe come una mensilità intera e abbasserebbe la media.
     const riga13 = righe.find(x => /13\s*(?:\^|ma|a)?\s*mensilit|tredicesima|gratifica\s*natalizia/i.test(x)) || '';
     const ore = riga13.match(/(\d{1,3},\d+)\s+ORE/i);
@@ -303,7 +301,7 @@ export const parseBusta = (testo, totaliPos = null) => {
 
 // ── API: estrae i dati della busta da un File PDF ──
 // Ritorna { dati, campiTrovati }. Lancia con un messaggio comprensibile se non ce la fa.
-export const estraiBustaDaPDF = async (file) => {
+export const estraiBustaDaPDF = async (file, datoriNoti = []) => {
   if (typeof DecompressionStream === 'undefined') {
     throw new Error('Questo dispositivo non supporta la lettura PDF integrata (serve iOS 16.4+).');
   }
@@ -367,7 +365,7 @@ export const estraiBustaDaPDF = async (file) => {
     throw new Error('Non sono riuscito a estrarre testo dal PDF (probabile scansione).');
   }
 
-  const dati = parseBusta(testo, totaliDaPosizione(runs));
+  const dati = parseBusta(testo, totaliDaPosizione(runs), datoriNoti);
   const campiTrovati = ['anno', 'mese', 'netto', 'lordo', 'contributi_inps', 'irpef_netta',
     'cometa_dipendente', 'tfr_a_fondo_pensione'].filter(k => dati[k] != null).length;
   if (campiTrovati < 3) {

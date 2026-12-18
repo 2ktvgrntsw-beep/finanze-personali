@@ -5,7 +5,6 @@
 import { state, refreshAll } from '../core/store.js';
 import { round2 } from '../core/utils.js';
 import { dbBulkPut, dbAdd, dbDelete } from '../core/db.js';
-import { registraBollettaCancellata } from '../core/seedBollette.js';
 
 // Tutte le bollette ordinate dalla più recente alla più vecchia.
 export const bolletteOrdinate = () => state.bollette.slice().sort((a, b) => (b.al || '').localeCompare(a.al || ''));
@@ -63,10 +62,10 @@ export const variazioneAnno = (anno, campo) => {
 
 // Serie temporale del prezzo (per la spike-line). tipo: 'materia' | 'totale'.
 // Ritorna [{ label, valore, fornitore }] dalla più vecchia alla più recente.
-// FILTRO OUTLIER: le bollette anomale (es. l'attivazione 2018 da 19 giorni con
-// conguagli: 0,767 €/kWh contro una mediana di ~0,13) schiaccerebbero tutto il
-// grafico rendendolo illeggibile. Escludo i punti oltre 3× la mediana: il picco
-// crisi 2022 (0,34) resta ben visibile, l'anomalia amministrativa no.
+// FILTRO OUTLIER: le bollette anomale (es. un'attivazione di pochi giorni con
+// conguagli, a un prezzo per kWh molte volte la mediana) schiaccerebbero tutto il
+// grafico rendendolo illeggibile. Escludo i punti oltre 3× la mediana: un picco di
+// mercato vero resta ben visibile, l'anomalia amministrativa no.
 export const seriePrezzo = (tipo = 'materia') => {
   const boll = bolletteComplete().slice().reverse();  // cronologico
   const out = [];
@@ -181,7 +180,6 @@ export const componiBolletta = (d, idEsistente) => {
 export const salvaBolletta = async (b) => { await dbAdd('bollette', b); await refreshAll(); };
 export const eliminaBolletta = async (id) => {
   await dbDelete('bollette', id);
-  await registraBollettaCancellata(id);
   await refreshAll();
 };
 
@@ -202,7 +200,7 @@ export const serieFasceAnnuale = () => {
 };
 
 // Distribuisce i kWh di ogni bolletta sui mesi del periodo, in proporzione ai
-// giorni: una bolletta bimestrale Apr–Mag da 323 kWh contribuisce a Aprile e a
+// giorni: una bolletta bimestrale Apr–Mag da 300 kWh contribuisce a Aprile e a
 // Ripartisce un importo della bolletta sui mesi che copre. La bolletta non dice quanto
 // è costato ciascun mese, ma il costo segue il CONSUMO: quindi divido in proporzione ai
 // kWh reali di ogni mese (che ora conosco), e solo se quei kWh mancano ripiego sui

@@ -9,7 +9,7 @@ import { navigate } from '../core/router.js';
 import { safeWrite } from '../core/db.js';
 import { conferma } from './shared.js';
 import { estraiBustaDaPDF } from '../services/pdfBustaPaga.js';
-import { salvaStipendio, eliminaStipendio, DATORI, MESI_ESTESI, CAMPI_FISCALI_FACOLTATIVI, eTredicesima } from '../services/stipendiService.js';
+import { salvaStipendio, eliminaStipendio, datori, MESI_ESTESI, CAMPI_FISCALI_FACOLTATIVI, eTredicesima } from '../services/stipendiService.js';
 
 let d = null;
 let _base = null;   // la busta com'era prima della modifica: i campi che il form non mostra restano
@@ -18,7 +18,7 @@ const bozza = () => {
   const oggi = new Date();
   return {
     id: null, anno: oggi.getFullYear(), mese: oggi.getMonth() + 1,
-    datore: DATORI[DATORI.length - 1]?.nome || '',
+    datore: datori().at(-1)?.nome || '',
     netto: '', trattenute: '', tfr_a_fondo_pensione: '', cometa_dipendente: '', cometa_azienda: '',
     contributi_inps: '', irpef_netta: '', addizionale_regionale: '', addizionale_comunale: '',
     imponibile_inps: '', imponibile_irpef: '', irpef_lorda: '', detrazioni: '',
@@ -76,7 +76,11 @@ const _render = (root) => {
     <div class="card bp-card">
       ${_scelta('f-mese', 'Mese', MESI_ESTESI.map((m, i) => `<option value="${i + 1}" ${+d.mese === i + 1 ? 'selected' : ''}>${m}</option>`).join(''))}
       ${_scelta('f-anno', 'Anno', anni.map(a => `<option value="${a}" ${+d.anno === a ? 'selected' : ''}>${a}</option>`).join(''))}
-      ${_scelta('f-datore', 'Datore', DATORI.map(x => `<option value="${escapeHtml(x.nome)}" ${d.datore === x.nome ? 'selected' : ''}>${escapeHtml(x.nome)}</option>`).join(''))}
+      <label class="bp-campo">
+        <span class="bp-lbl">Datore</span>
+        <input id="f-datore" class="bp-in bp-sel" list="f-datori" value="${escapeHtml(d.datore || '')}" placeholder="—" autocomplete="off">
+        <datalist id="f-datori">${datori().map(x => `<option value="${escapeHtml(x.nome)}">`).join('')}</datalist>
+      </label>
     </div>
 
     <div class="section-lbl"><span>Importi principali</span></div>
@@ -132,7 +136,7 @@ const _render = (root) => {
     el.addEventListener('input', () => { d[el.dataset.k] = el.value; el.classList.remove('pdf'); _aggiornaLordo(root); }));
   root.querySelector('#f-mese').addEventListener('change', e => { d.mese = +e.target.value; });
   root.querySelector('#f-anno').addEventListener('change', e => { d.anno = +e.target.value; });
-  root.querySelector('#f-datore').addEventListener('change', e => { d.datore = e.target.value; });
+  root.querySelector('#f-datore').addEventListener('input', e => { d.datore = e.target.value.trim(); });
   const f13 = root.querySelector('#f-13');
   if (f13) f13.addEventListener('change', e => { d.tredicesima_inclusa = e.target.checked; });
   root.querySelector('#f-13sep').addEventListener('change', e => {
@@ -165,13 +169,13 @@ const _importa = async (root, file) => {
   const esito = root.querySelector('#pdf-esito');
   esito.textContent = 'Leggo il PDF…';
   try {
-    const { dati } = await estraiBustaDaPDF(file);
+    const { dati } = await estraiBustaDaPDF(file, datori().map(x => x.nome));
     const letti = [];
     _daPdf = new Set();
     for (const [k, v] of Object.entries(dati)) {
       if (v == null) continue;
       if (k === 'anno' || k === 'mese') { d[k] = v; letti.push(k === 'anno' ? 'anno' : 'mese'); continue; }
-      if (k === 'datore') { if (DATORI.some(x => x.nome === v)) { d.datore = v; letti.push('datore'); } continue; }
+      if (k === 'datore') { d.datore = v; letti.push('datore'); continue; }
       if (k === 'lordo') continue;                        // il lordo si ricava da netto+trattenute
       if (typeof v === 'boolean') { d[k] = v; continue; }
       if (k === 'tipo') { d.tipo = v; continue; }

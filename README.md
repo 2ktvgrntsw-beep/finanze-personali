@@ -38,13 +38,13 @@ numero nuovo, altrimenti i telefoni continuano a servire il codice vecchio dalla
 ## Test
 
 - `node tests/unit.mjs` — logica pura (piani di ammortamento, date, coerenza versioni, asset SW)
-- `node tests/e2e.mjs` — browser reale con Playwright (asset del service worker, avvio, nessun doppione al secondo avvio, tutte le schermate, funzionamento offline)
+- `tests/fixture/backupProva.mjs` — backup di prova con dati inventati, usato da entrambi i test
+- `node tests/e2e.mjs` — browser reale con Playwright (asset del service worker, avvio a vuoto, ripristino del backup di prova, nessun doppione al secondo avvio, tutte le schermate, funzionamento offline)
 
 ## Struttura
-- `js/core/` — database, stato, router, utility, seed dei dati
+- `js/core/` — database, stato, router, utility
 - `js/services/` — logica (movimenti, conti, patrimonio, prestiti, ricorrenti, Excel)
 - `js/components/` — schermate (spese, patrimonio, inserimento, analisi, ...)
-- `data/storico.js` — storico precaricato
 - `css/styles.css` — tema
 
 La versione corrente è in `js/core/version.js` (visibile in Impostazioni).

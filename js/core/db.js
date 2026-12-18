@@ -107,9 +107,9 @@ export const dbClear = (store) => new Promise((res, rej) => {
   r.onsuccess = () => res(true); r.onerror = () => rej(r.error);
 });
 
-// Bulk put in un'unica transazione: essenziale per caricare i 5.625 movimenti
+// Bulk put in un'unica transazione: essenziale per caricare migliaia di movimenti
 // dello storico in modo veloce senza bloccare l'interfaccia (una transazione sola,
-// non 5.625 transazioni separate).
+// non migliaia di transazioni separate).
 export const dbBulkPut = (store, items) => new Promise((res, rej) => {
   if (!items || !items.length) return res(0);
   const t = _db.transaction(store, 'readwrite');
