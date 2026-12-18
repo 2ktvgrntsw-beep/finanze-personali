@@ -100,7 +100,8 @@ tests/unit.mjs        test di logica pura in Node
 ```
 
 Moduli condivisi da riusare prima di scrivere codice nuovo: `core/utils.js`
-(formati e date), `components/shared.js` (UI comune), e le "fonti uniche" dichiarate
+(formati e date; dalla 3.67 `fmtEUR`/`fmtNum`/`fmtEURint` NON usano Intl, che in
+'it-IT' non mette il punto sotto i 10.000: mai `toLocaleString` per i numeri a video), `components/shared.js` (UI comune), e le "fonti uniche" dichiarate
 nei service, ad es. `strumentiService.js` (il versato; dalla 3.51 anche la TIPOLOGIA
 dello strumento e la categoria dei versamenti, RICAVATA: Investimenti › tipologia ›
 nome, mai scelta a mano; `allineaClassificazione` la riallinea a ogni avvio. La macro
@@ -130,6 +131,12 @@ negativa non si mostra. Le una tantum si segnano con l'interruttore "Una tantum"
 `#/una-tantum?anno=` le mostrano per anno (risparmio libero senza/contandole) e le tolgono.
 Si appoggia a `bilancioTra(da, a)` di bilancioService, che condivide
 l'accumulo con `bilancioAnnuale`: niente seconda copia della logica del mutuo).
+Fisco (3.67): la home Fisco ha UNA tabella per anno d'imposta (`storicoFiscale`:
+trattenuto in busta, dovuto secondo il 730, rimborso); Dichiarazioni mostra un 730 alla
+volta nell'ordine del modello (`prospetto730` di fiscoService, rotta
+`#/fisco-dichiarazioni?anno=`). Il rimborso di un 730 ha una fonte sola, `rimborsoDi(anno)`
+di stipendiService (previsto, arrivato in busta, in arrivo): il rimborso in busta non è il
+credito IRPEF, la differenza sono addizionali e acconti.
 `fondoPensioneService.js` (il conto investimenti segnato `fondoPensione: true` vale i
 contributi delle buste fino a oggi + i versamenti volontari; calcolato, mai copiato.
 Fuori dal patrimonio liquido: pseudo-tipo 'previdenza' negli esclusi. Lo storico del

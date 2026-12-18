@@ -9,7 +9,7 @@
 // stessa resa e stesse interazioni della sezione Energia, zero logica duplicata.
 
 import { state } from '../core/store.js';
-import { fmtEUR, escapeHtml } from '../core/utils.js';
+import { fmtEUR, escapeHtml, fmtNum } from '../core/utils.js';
 import { navigate } from '../core/router.js';
 import { _barreImpilate } from './energia.js';
 import { contoFondo } from '../services/fondoPensioneService.js';
@@ -22,6 +22,7 @@ import {
   dettaglioTrattenute, SEG_LORDO, nettoGuadagnato, plafondFondo,
   mese3, MESI3,
   eTredicesima, etichettaBusta,
+  cassaRealeAnnuale,
 } from '../services/stipendiService.js';
 
 // etichetta "13ª": la busta della tredicesima a parte, o una busta che la contiene
@@ -97,6 +98,27 @@ export const renderStipendi = async (root) => {
       <div class="estack" id="g-netto"></div>
     </div>
 
+    <div class="section-lbl"><span>Cassa reale</span></div>
+    <div class="card u-p-0 u-ov-hidden">${(() => {
+    const cassa = cassaRealeAnnuale().slice().reverse();
+    return `
+      <div class="dich-head" data-cassa>
+        <div class="b">
+          <div class="r1"><span class="nm">Entrato nel ${cassa[0].anno}</span><span class="imp num">${fmtEUR(cassa[0].tot)}</span></div>
+          <div class="r2">netto buste + rimborso 730</div>
+        </div>
+        <div class="dich-chev">›</div>
+      </div>
+      <div class="dich-body" data-cassabody>
+        ${cassa.map(c => `
+          <div class="paniere-anno-riga">
+            <span class="num anno">${c.anno}${c.parziale ? ` <span class="meta">${c.mesi} buste</span>` : ''}</span>
+            <b class="num">${fmtEUR(c.tot)}</b>
+            <span class="delta ${c.rimborsoIncassato ? 'ok' : ''} num">${c.rimborsoIncassato ? '+' + fmtEUR(c.rimborsoIncassato) : '—'}</span>
+          </div>`).join('')}
+      </div>`;
+  })()}</div>
+
     <div class="section-lbl"><span>Fondo pensione</span></div>
     <div class="card eboll u-cur-pointer" id="vedi-fondo">
       <div class="eboll-body">
@@ -132,16 +154,20 @@ export const renderStipendi = async (root) => {
     <button class="btn btn-primary btn-lg" id="nuova-busta" style="margin:18px auto 8px;display:block">+ Aggiungi busta paga</button>
   `;
 
+  root.querySelector('[data-cassa]').addEventListener('click', (e) => {
+    const on = e.currentTarget.classList.toggle('on');
+    root.querySelector('[data-cassabody]').classList.toggle('on', on);
+  });
   _renderKpi(root);
   _barreImpilate(
     root.querySelector('#g-netto'),
     nettoPerAnnoPerDatore().map(d => ({ label: `'${String(d.anno).slice(2)}`, valori: d.valori, tot: d.tot })),
-    segDatori(), v => fmtEUR(v), v => Math.round(v).toLocaleString('it-IT'),
+    segDatori(), v => fmtEUR(v), v => fmtNum(v),
   );
   _barreImpilate(
     root.querySelector('#g-lordo'),
     composizioneLordoAnnuale().map(d => ({ label: `'${d.anno.slice(2)}`, valori: d.valori, tot: d.tot })),
-    SEG_LORDO, v => fmtEUR(v), v => Math.round(v).toLocaleString('it-IT'),
+    SEG_LORDO, v => fmtEUR(v), v => fmtNum(v),
   );
   _renderHeatmap(root.querySelector('#s-heatmap'));
   _renderDatori(root.querySelector('#s-datori'), u.datore);
@@ -276,7 +302,7 @@ export const renderStipendiFondo = async (root) => {
   _barreImpilate(
     root.querySelector('#g-fondo-anno'),
     versamentoFondoAnnuale().map(d => ({ label: `'${String(d.anno).slice(2)}`, valori: d.valori, tot: d.tot })),
-    segFondo, v => fmtEUR(v), v => Math.round(v).toLocaleString('it-IT'),
+    segFondo, v => fmtEUR(v), v => fmtNum(v),
   );
 
   // ── barra della deduzione: due livelli ──────────────────────────────────
@@ -391,10 +417,10 @@ export const renderStipendiAnno = async (root) => {
     _renderKpiIn(root.querySelector('#sr-kpis'), _annoRiep);
     _barreImpilate(root.querySelector('#sr-netto'),
       nettoMensile(_annoRiep).map(d => ({ label: d.label, valori: d.valori, tot: d.tot })),
-      segDatori(), v => fmtEUR(v), v => Math.round(v).toLocaleString('it-IT'));
+      segDatori(), v => fmtEUR(v), v => fmtNum(v));
     _barreImpilate(root.querySelector('#sr-lordo'),
       composizioneLordoMensile(_annoRiep).map(d => ({ label: d.label, valori: d.valori, tot: d.tot })),
-      SEG_LORDO, v => fmtEUR(v), v => Math.round(v).toLocaleString('it-IT'));
+      SEG_LORDO, v => fmtEUR(v), v => fmtNum(v));
     const buste = state.stipendi.filter(s => String(s.anno) === String(_annoRiep)).sort((a, b) => b.mese - a.mese);
     root.querySelector('#sr-buste').innerHTML = buste.map(b => _rigaStipendioHTML(b)).join('<div class="divider"></div>');
     root.querySelectorAll('#sr-buste [data-stip]').forEach(el =>
@@ -575,7 +601,7 @@ const _renderHeatmap = (cont) => {
       const t = Math.min(1, c.netto / max);
       const [r, g, bl] = hex2rgb(coloreDatore(c.datore));
       const alpha = (0.14 + t * 0.81).toFixed(2);
-      const euro = Math.round(c.netto).toLocaleString('it-IT');
+      const euro = fmtNum(c.netto);
       return `<div class="hm-cell num" style="background:rgba(${r},${g},${bl},${alpha});color:${t > 0.5 ? '#fff' : 'var(--txt-2)'};font-size:9px">${euro}</div>`;
     }).join('');
   }).join('');

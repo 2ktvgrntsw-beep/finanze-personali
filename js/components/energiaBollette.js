@@ -2,7 +2,7 @@
 // form inserimento/modifica bolletta, dettaglio singola bolletta, storico completo.
 
 import { state } from '../core/store.js';
-import { fmtEUR, escapeHtml, round2 } from '../core/utils.js';
+import { fmtEUR, escapeHtml, round2, fmtNum } from '../core/utils.js';
 import { navigate, currentRoute } from '../core/router.js';
 import { toast } from '../core/utils.js';
 import { safeWrite } from '../core/db.js';
@@ -286,7 +286,7 @@ export const renderBolletteStorico = async (root) => {
       const spesa = boll.reduce((s, b) => s + b.totale, 0);
       const cons = boll.reduce((s, b) => s + b.kwhTot, 0);
       return `<div class="eyear-group">
-        <div class="eyear-head"><span class="yy">${anno}</span><span class="yt num">${fmtEUR(spesa)} · ${cons.toLocaleString('it-IT')} kWh</span></div>
+        <div class="eyear-head"><span class="yy">${anno}</span><span class="yt num">${fmtEUR(spesa)} · ${fmtNum(cons)} kWh</span></div>
         <div class="card u-p-0">${boll.map(b => _rigaBollettaHTML(b)).join('<div class="divider"></div>')}</div>
       </div>`;
     }).join('')}

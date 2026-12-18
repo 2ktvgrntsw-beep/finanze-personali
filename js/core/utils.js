@@ -7,12 +7,23 @@ export const uid = () => 'x' + Date.now().toString(36) + (_counter++).toString(3
 // --- Numeri ---
 export const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 
-const _eur = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
-export const fmtEUR = (n) => _eur.format(Number(n) || 0);
+// Numeri all'italiana: punto per le migliaia, virgola per i decimali. NON Intl: il
+// formato 'it-IT' non mette il punto sotto i 10.000 (scriveva "1234,56 €" accanto a
+// "12.345,67 €"), e l'opzione che lo forza non c'e' su tutti gli iPhone.
+export const fmtNum = (n, decimali = 0) => {
+  const v = Number(n) || 0;
+  const [int, dec] = Math.abs(v).toFixed(decimali).split('.');
+  const segno = v < 0 && Number(Math.abs(v).toFixed(decimali)) !== 0 ? '-' : '';
+  return segno + int.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (dec ? ',' + dec : '');
+};
+
+export const fmtEUR = (n) => fmtNum(n, 2) + '\u00a0€';
+
+// Importi gia' interi (i 730 sono all'euro): niente ",00" che non dice nulla.
+export const fmtEURint = (n) => (Number.isInteger(round2(Number(n) || 0)) ? fmtNum(n, 0) + '\u00a0€' : fmtEUR(n));
 
 // Versione compatta senza decimali per numeri grandi (es. card patrimonio): 1.247€
-const _eur0 = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 0 });
-export const fmtEUR0 = (n) => _eur0.format(Math.round(Number(n) || 0)) + '€';
+export const fmtEUR0 = (n) => fmtNum(Math.round(Number(n) || 0), 0) + '€';
 
 export const fmtPct = (n) => (Math.round((Number(n) || 0) * 10) / 10).toString().replace('.', ',') + '%';
 
