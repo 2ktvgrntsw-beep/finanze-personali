@@ -182,6 +182,7 @@ export const renderAndamento = (root, params = {}) => {
         ${_anello(k)}
       </div>
       ${_mattoni(k)}
+      ${def.voce === 'investito' && k.conFondo != null ? `<div class="fx-riga kpi-confondo"><span class="n">Con il fondo pensione</span><span class="v num">${fmtKpi(k.conFondo, def.unita, true)} ${def.unita}</span></div>` : ''}
     </div>
     <div class="card">
       ${_grafico(righe, def)}

@@ -966,6 +966,20 @@ console.log('\nandamento: i KPI sull\'anno (3.58)');
   ok('versato a una data', K.versatoInvestitoA(`${Y - 1}-05-31`) === 0 && K.versatoInvestitoA(oggi) === 2000);
   const inv = K.kpiAnno('investito', Y, oggi);
   ok('investito: 2000 / (12 × 1000) = 0,17 anni', vicino(inv.valore, 0.17, 0.001), String(inv.valore));
+  // secondo numero (3.70): con il fondo pensione = buste fino al mese + volontari fino al giorno
+  {
+    const movPrima = state.movimenti, stipPrima = state.stipendi;
+    state.stipendi = [{ anno: Y - 1, mese: 6, tfr_a_fondo_pensione: 300, cometa_dipendente: 100, cometa_azienda: 100 }];
+    state.movimenti = [...movPrima, mov('vol', `${Y - 1}-07-01`, 'trasferimento', 1000, { conto: 'Conto', contoDest: 'Fondo' })];
+    idx();
+    const FP = await import('../js/services/fondoPensioneService.js');
+    ok('versato al fondo a una data: buste + volontari', FP.versatoFondoA(`${Y - 1}-06-30`) === 500 && FP.versatoFondoA(oggi) === 1500,
+      `${FP.versatoFondoA(`${Y - 1}-06-30`)} / ${FP.versatoFondoA(oggi)}`);
+    const conF = K.kpiAnno('investito', Y, oggi);
+    ok('investito con il fondo: (2000 + 1500) / 12000 = 0,29; la voce resta 0,17',
+      vicino(conF.conFondo, 0.29, 0.001) && vicino(conF.valore, 0.17, 0.001), JSON.stringify({ c: conF.conFondo, v: conF.valore }));
+    state.movimenti = movPrima; state.stipendi = stipPrima; idx();
+  }
 
   // Una stima di liquidità negativa (succede nel 2016: ai movimenti manca qualcosa)
   // non diventa un numero: "non disponibile".

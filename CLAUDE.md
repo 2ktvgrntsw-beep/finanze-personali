@@ -121,7 +121,8 @@ prima, mai i 12 mesi mobili. Quattro voci: risparmio libero = (entrate − spese
 mutuo) / entrate, una tantum fuori da ENTRAMBI i lati, obiettivo 20%; desideri sulle entrate
 contro il tetto; mesi di emergenza = liquidità + Salvadanaio + investimenti SENZA fondo pensione
 / mese tipico (rata del mutuo intera), obiettivo 6; investito = versato senza fondo / 12 mesi
-tipici (versato, non valore di mercato). Risparmio marginale scartato: troppo rumoroso. Dalla 3.63 gli
+tipici (versato, non valore di mercato); dalla 3.70 la sua pagina mostra anche, solo come
+informazione, lo stesso rapporto CON il fondo (`conFondo`, `versatoFondoA` di fondoPensioneService). Risparmio marginale scartato: troppo rumoroso. Dalla 3.63 gli
 obiettivi si cambiano dalla pagina della voce (`impostaObiettivo`; predefiniti 20% e 6 mesi,
 investito senza obiettivo finché non lo si imposta): vivono nello store 'natura' con chiavi
 `__obiettivo…`, come il tetto dei desideri (che resta l'unica fonte di quel valore). Le

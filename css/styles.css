@@ -1468,6 +1468,7 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 .kpi-obiettivo{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:6px 0;background:none;border:0;font:inherit;font-size:13px;color:var(--blue-2);cursor:pointer}
 .kpi-obiettivo > svg{width:14px;height:14px;stroke:currentColor}
 .kpi-hero-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.kpi-confondo{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
 .kpi-anello{position:relative;width:92px;height:92px;flex:none}
 .kpi-anello svg{width:100%;height:100%}
 .kpi-anello-fondo{fill:none;stroke:var(--surface-2);stroke-width:7}
