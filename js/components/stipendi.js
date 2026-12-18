@@ -10,7 +10,6 @@
 
 import { state } from '../core/store.js';
 import { fmtEUR, escapeHtml, fmtNum } from '../core/utils.js';
-import { fondoEntroDicembre } from '../services/fiscoService.js';
 import { navigate } from '../core/router.js';
 import { _barreImpilate } from './energia.js';
 import { contoFondo } from '../services/fondoPensioneService.js';
@@ -20,7 +19,7 @@ import {
   nettoMensile, composizioneLordoMensile, confrontoDatori, heatmapNetto,
   versamentoFondoAnnuale, versamentoFondoTotale, SEG_FONDO,
   dettaglioFondoAnnuale, dettaglioFondoPerDatore,
-  dettaglioTrattenute, SEG_LORDO, nettoGuadagnato, plafondFondo,
+  dettaglioTrattenute, SEG_LORDO, nettoGuadagnato,
   mese3, MESI3,
   eTredicesima, etichettaBusta,
   cassaRealeAnnuale,
@@ -204,15 +203,13 @@ const _fondoTotHTML = () => {
 };
 
 // ═══════════════════════════════════════════════════════════════════════════
-// PAGINA FONDO PENSIONE (Cometa + TFR): quanto è stato versato e quanto dedotto.
+// PAGINA FONDO PENSIONE (Cometa + TFR): solo quanto è stato VERSATO (i soldi).
 //
-// Il VERSATO lo sanno le buste; il DEDOTTO lo sa solo il 730. Le due cose stanno
-// insieme qui perché è qui che ci si ragiona: la domanda "conviene versare di più?"
-// nasce guardando il fondo, non guardando le tasse.
+// La deduzione (tetto, margini, IRPEF risparmiata) vive in una pagina sola,
+// Deduzione, figlia del Fisco (3.69): qui resta solo la riga che ci porta.
 // Il montante (il valore attuale della posizione) non c'è: era un dato copiato a mano
 // dall'estratto conto e vecchio di mesi, cioè peggio di nessun dato.
 // ═══════════════════════════════════════════════════════════════════════════
-let _annoDed = null;
 let _apertoDettaglioFondo = false;
 
 export const renderStipendiFondo = async (root) => {
@@ -221,11 +218,9 @@ export const renderStipendiFondo = async (root) => {
   const perAnno = dettaglioFondoAnnuale();
   const perDatore = dettaglioFondoPerDatore();
   const quota = (v) => t.tot ? Math.round(v / t.tot * 100) : 0;
-  const anniDed = plafondFondo().anni;
   const fondo = contoFondo();
   // la voce "Volontari" compare nel grafico solo se ce n'è almeno uno
   const segFondo = t.vol ? SEG_FONDO : SEG_FONDO.filter(sg => sg.k !== 'vol');
-  if (_annoDed == null || !anniDed.includes(_annoDed)) _annoDed = anniDed[0];
 
   root.innerHTML = `
     <div class="net-card u-mt-4">
@@ -234,15 +229,10 @@ export const renderStipendiFondo = async (root) => {
       <div class="meta u-mt-4">${state.stipendi.length} buste · dal 2016 a oggi${t.vol ? ` · ${fmtEUR(t.vol)} volontari` : ''}</div>
     </div>
 
-    <div class="section-lbl">
-      <span>Quanto hai dedotto</span>
-      <div class="eyear" id="ded-year">
-        <button id="ded-prev" aria-label="Anno precedente">‹</button>
-        <span class="num" id="ded-lbl">${_annoDed}</span>
-        <button id="ded-next" aria-label="Anno successivo">›</button>
-      </div>
+    <div class="card eboll u-cur-pointer" id="vai-deduzione">
+      <div class="eboll-body"><div class="eboll-r1"><span class="eboll-nm">Deduzione fiscale</span></div></div>
+      <div class="eboll-chev">›</div>
     </div>
-    <div class="card u-cur-pointer" id="ded-card"></div>
 
     <div class="section-lbl"><span>Da dove arriva</span></div>
     <div class="card">
@@ -306,52 +296,7 @@ export const renderStipendiFondo = async (root) => {
     segFondo, v => fmtEUR(v), v => fmtNum(v),
   );
 
-  // ── barra della deduzione: due livelli ──────────────────────────────────
-  // Il pieno arriva al tetto ORDINARIO dell'anno (5.164,57 fino al 2025, 5.300 dal
-  // 2026). La parte tratteggiata è il margine in più che avresti chiedendo il recupero
-  // da prima occupazione: esiste per legge, ma solo se lo chiedi nel 730.
-  const disDed = () => {
-    const pf = plafondFondo(_annoDed);
-    const r = pf.riga;
-    const scala = r.tettoConRecupero;
-    const pcOrd = r.tetto / scala * 100;
-    const pcDed = Math.min(r.dedotto, scala) / scala * 100;
-    const c = root.querySelector('#ded-card');
-    c.innerHTML = `
-      <div class="fr-head">
-        <span class="fr-nome u-fw-700">${r.dichiarato ? 'Dedotto dal reddito' : 'Versato finora'}</span>
-        <span class="fr-val num" style="font-size:19px;font-weight:750;color:var(--up)">${fmtEUR(r.dedotto)}</span>
-      </div>
-      <div class="dedtrack">
-        <span class="ded-extra" style="left:${pcOrd}%;width:${100 - pcOrd}%"></span>
-        <span class="ded-fill" style="width:${pcDed}%"></span>
-        <span class="ded-mk" style="left:${pcOrd}%"></span>
-      </div>
-      <div class="dedscale">
-        <span>${r.dichiarato ? 'dedotto' : 'versato'}</span>
-        <span>tetto ${fmtEUR(r.tetto)}</span>
-        <span>con recupero ${fmtEUR(r.tettoConRecupero)}</span>
-      </div>
-      <div class="fr-sub u-mt-8">${r.dichiarato
-    ? `<b>${r.quota}%</b> del tetto · ${fmtEUR(r.nonUsato)} non dedotti`
-    : `Da buste paga (${r.nBuste})${r.volontari ? ` + versamenti volontari ${fmtEUR(r.volontari)}` : ''} · ${r.quota}% del tetto${
-      (() => {
-        const f = Number(r.anno) === new Date().getFullYear() ? fondoEntroDicembre(r.anno) : null;
-        return f && f.spazio > 0
-          ? `<br>Entro il 31/12 puoi ancora dedurre <b>${fmtEUR(f.spazio)}</b>${f.risparmio != null ? ` · IRPEF ≈ −${fmtEUR(f.risparmio)}` : ''}.` : '';
-      })()}`}${
-    r.volontari ? (r.dichiarato ? '' : '<br>Volontari da indicare nel 730.') : ''}</div>`;
-  };
-  disDed();
-  root.querySelector('#ded-prev').addEventListener('click', () => {
-    const i = anniDed.indexOf(_annoDed);
-    if (i < anniDed.length - 1) { _annoDed = anniDed[i + 1]; root.querySelector('#ded-lbl').textContent = _annoDed; disDed(); }
-  });
-  root.querySelector('#ded-next').addEventListener('click', () => {
-    const i = anniDed.indexOf(_annoDed);
-    if (i > 0) { _annoDed = anniDed[i - 1]; root.querySelector('#ded-lbl').textContent = _annoDed; disDed(); }
-  });
-  root.querySelector('#ded-card').addEventListener('click', () => navigate('deduzione', { anno: _annoDed }));
+  root.querySelector('#vai-deduzione').addEventListener('click', () => navigate('deduzione'));
 
   const dh = root.querySelector('#fondo-dett-head');
   dh.addEventListener('click', () => {

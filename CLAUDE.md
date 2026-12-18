@@ -144,6 +144,9 @@ esclusi APPOSTA: l'utente non li porta in detrazione. `fondoEntroDicembre(anno)`
 si può ancora versare al fondo e dedurre entro il 31/12 e l'IRPEF risparmiata
 (`risparmioDeduzione`). Il recupero "prima occupazione" vale solo dal 6° al 25° anno di
 adesione (`plafondPrimaOccupazione`).
+Deduzione del fondo pensione (3.69): UNA pagina, `#/deduzione` (figlia del Fisco), l'unica
+con la barra del tetto (test). Il Fisco ha la card d'ingresso sempre visibile; Stipendi ›
+Fondo pensione parla solo di soldi versati e ha una riga "Deduzione fiscale ›".
 `fondoPensioneService.js` (il conto investimenti segnato `fondoPensione: true` vale i
 contributi delle buste fino a oggi + i versamenti volontari; calcolato, mai copiato.
 Fuori dal patrimonio liquido: pseudo-tipo 'previdenza' negli esclusi. Lo storico del

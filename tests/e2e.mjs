@@ -400,12 +400,15 @@ try {
     ok('...e il patrimonio netto non cambia (e\' un trasferimento)', Math.round(vers.netto) === Math.round(dopo.netto));
 
     await page.goto(BASE + '#/stipendi-fondo');
-    await page.waitForSelector('#ded-card .fr-sub');
+    await page.waitForSelector('#vai-deduzione');
     const pagina = await page.evaluate(() => document.getElementById('app-root').innerText);
     ok('pagina Fondo pensione: c\'e\' la voce "Versamenti volontari"', /Versamenti volontari/.test(pagina));
-    const ded = await page.locator('#ded-card').innerText();
-    ok('la barra della deduzione dell\'anno somma il volontario', /versamenti volontari 1\.?000,00/i.test(ded), ded.replace(/\n/g, ' '));
-    ok('e ricorda di indicarli nel 730', /730/.test(await page.locator('#ded-card').innerText()));
+    ok('pagina Fondo pensione: nessuna barra della deduzione (vive solo in Deduzione)', !(await page.locator('.dedtrack').count()));
+    await page.click('#vai-deduzione');
+    await page.waitForSelector('#ded2-body .net-card');
+    const ded = await page.locator('#ded2-body .net-card').innerText();
+    ok('la deduzione dell\'anno somma il volontario', /1\.?000,00\s*€ volontari/i.test(ded), ded.replace(/\n/g, ' '));
+    ok('e ricorda di indicarli nel 730', /730/.test(ded));
 
     await page.goto(BASE + '#/investimenti');
     await page.waitForSelector('[data-fondo-buste]');

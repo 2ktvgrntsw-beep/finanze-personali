@@ -54,7 +54,8 @@ export const renderDeduzione = async (root, params = {}) => {
         <div class="num u-fs-30 u-fw-750">${fmtEUR(r.dedotto)}</div>
         <div class="meta u-mt-4">${r.dichiarato
     ? `${r.quota}% del tetto ordinario di ${fmtEUR(r.tetto)}`
-    : `da buste paga · ${r.quota}% del tetto di ${fmtEUR(r.tetto)}`}</div>
+    : `${r.nBuste} buste${r.volontari ? ` + ${fmtEUR(r.volontari)} volontari` : ''} · ${r.quota}% del tetto`}</div>
+        ${!r.dichiarato && r.volontari ? '<div class="meta u-mt-4 u-c-warn">Volontari da indicare nel 730</div>' : ''}
       </div>
 
       <div class="card">

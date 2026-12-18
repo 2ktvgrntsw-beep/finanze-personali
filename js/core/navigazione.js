@@ -33,8 +33,8 @@ const GENITORE = {
   stipendi: 'impostazioni', fisco: 'impostazioni',
   'energia-anno': 'energia', 'bolletta-dettaglio': 'energia', 'bolletta-nuova': 'energia', 'bollette-storico': 'energia',
   'stipendi-anno': 'stipendi', 'stipendio-dettaglio': 'stipendi', 'stipendi-storico': 'stipendi',
-  'stipendi-fondo': 'stipendi', 'stipendio-nuovo': 'stipendi', deduzione: 'stipendi',
-  'fisco-dichiarazioni': 'fisco',
+  'stipendi-fondo': 'stipendi', 'stipendio-nuovo': 'stipendi',
+  'fisco-dichiarazioni': 'fisco', deduzione: 'fisco',
   bilancio: 'analisi', bisogni: 'analisi', andamento: 'analisi', paniere: 'analisi', 'una-tantum': 'analisi',
 };
 
