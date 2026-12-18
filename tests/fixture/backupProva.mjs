@@ -14,7 +14,7 @@
 //       const b = backupProva();            // fino a oggi
 //       const b = backupProva('2026-06-18'); // fino a quel giorno
 
-import { irpefPerScaglioni } from '../../js/core/dichiarazioni.js';
+import { irpefPerScaglioni, detrazioneLavoroDipendente } from '../../js/core/dichiarazioni.js';
 import { _normDesc, classificazioneSuggerimento } from '../../js/services/suggerimentiService.js';
 import { recordFisco } from '../../js/core/fiscoDati.js';
 
@@ -100,7 +100,9 @@ export const backupProva = (fino = null) => {
     const fondoDip = tredicesima ? 0 : 56, fondoAz = tredicesima ? 0 : 62, tfr = tredicesima ? 0 : r2(lordo * 0.0691);
     const imponibile = r2(lordo - inps - fondoDip);
     const irpefLorda = r2(irpefPerScaglioni(imponibile * 13, anno) / 13);
-    const detrazioni = tredicesima ? 0 : 75;
+    // detrazione per lavoro dipendente come la applica il datore: quella annua di legge
+    // (sul reddito dell'anno, ~13 imponibili) divisa sui dodici mesi ordinari
+    const detrazioni = tredicesima ? 0 : r2(detrazioneLavoroDipendente(imponibile * 13, anno) / 12);
     const irpefNetta = r2(irpefLorda - detrazioni);
     const addReg = tredicesima ? 0 : 48, addCom = tredicesima ? 0 : 18;
     const trattenute = r2(inps + irpefNetta + addReg + addCom + fondoDip);

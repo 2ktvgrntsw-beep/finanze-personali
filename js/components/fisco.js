@@ -16,7 +16,7 @@ import { navigate } from '../core/router.js';
 import {
   fiscoTotale, storicoFiscale, saldoDichiarazioni, rimborsoAtteso, VOCI_IMPOSTE,
 } from '../services/stipendiService.js';
-import { attesoAnno, prospetto730 } from '../services/fiscoService.js';
+import { attesoAnno, prospetto730, stima730, fondoEntroDicembre } from '../services/fiscoService.js';
 import { dichiarazioni } from '../core/dichiarazioni.js';
 
 // Riga d'anno che si apre al tocco: un solo numero visibile, il resto dentro.
@@ -64,6 +64,10 @@ export const renderFisco = async (root) => {
   const t = fiscoTotale();
   const atteso = rimborsoAtteso();
   const voci = VOCI_IMPOSTE.map(v => ({ ...v, val: t[v.k] || 0 })).filter(v => v.val > 0);
+  // il prossimo 730: l'anno piu' recente con buste e senza dichiarazione
+  const annoStima = Math.max(0, ...storicoFiscale().filter(a => a.trattenuto != null && a.impostaDovuta == null).map(a => a.anno));
+  const st = annoStima ? stima730(annoStima) : null;
+  const fondo = annoStima === new Date().getFullYear() ? fondoEntroDicembre(annoStima) : null;
 
   const righe = storicoFiscale().map(a => {
     const r = a.rimborso;
@@ -94,6 +98,33 @@ export const renderFisco = async (root) => {
       <div class="eboll-chev">›</div>
     </div>` : ''}
 
+    ${st ? `
+    <div class="section-lbl"><span>Prossimo 730 · redditi ${st.anno}</span></div>
+    <div class="card">
+      <div class="fx-riga saldo fx-primo">
+        <span class="n">${st.credito ? 'Credito stimato' : 'Debito stimato'}</span>
+        <span class="v num ${st.credito ? 'u-c-up' : 'u-c-down'}">≈ ${fmtEURint(Math.round(st.saldo / 10) * 10)}</span>
+      </div>
+      <div class="fx-sotto"><span class="n">Reddito imponibile</span><span class="num">${fmtEURint(Math.round(st.imponibile))}</span></div>
+      <div class="fx-sotto"><span class="n">IRPEF lorda</span><span class="num">${fmtEURint(Math.round(st.lorda))}</span></div>
+      ${st.pluriennali ? `<div class="fx-sotto"><span class="n">Detrazioni edilizie e arredo</span><span class="num">−${fmtEURint(Math.round(st.pluriennali))}</span></div>` : ''}
+      ${st.lavDip ? `<div class="fx-sotto"><span class="n">Detrazione lavoro dipendente</span><span class="num">−${fmtEURint(Math.round(st.lavDip))}</span></div>` : ''}
+      <div class="fx-sotto"><span class="n">Ritenute in busta</span><span class="num">−${fmtEURint(Math.round(st.ritenute))}</span></div>
+      ${st.volontari ? `<div class="fx-sotto"><span class="n">Versamenti volontari dedotti</span><span class="num">${fmtEURint(Math.round(st.volontari))}</span></div>` : ''}
+      <div class="fr-sub">Stima dalle buste${st.mancanti ? ` · ${st.mancanti === 1 ? 'una busta stimata' : `${st.mancanti} buste stimate`}` : ''} · senza oneri al 19%</div>
+    </div>` : ''}
+
+    ${fondo && fondo.spazio > 0 ? `
+    <div class="section-lbl"><span>Fondo pensione · entro il 31 dicembre</span></div>
+    <div class="card eboll" id="fis-fondo">
+      <div class="body u-f-1">
+        <div class="fx-riga fx-primo"><span class="n">Puoi ancora dedurre</span><span class="v num">${fmtEURint(Math.round(fondo.spazio))}</span></div>
+        ${fondo.risparmio != null ? `<div class="fx-riga"><span class="n">IRPEF risparmiata (${fondo.aliquotaMarginale}%)</span><span class="v num u-c-up">≈ ${fmtEURint(Math.round(fondo.risparmio))}</span></div>` : ''}
+        ${fondo.conRecupero ? '<div class="fr-sub">Con il recupero prima occupazione, da chiedere nel 730</div>' : ''}
+      </div>
+      <div class="eboll-chev">›</div>
+    </div>` : ''}
+
     ${voci.length ? `
     <div class="section-lbl"><span>Cosa hai pagato</span></div>
     <div class="card">
@@ -113,6 +144,7 @@ export const renderFisco = async (root) => {
 
   _legaRighe(root, _apertiFisco);
   root.querySelector('#fis-dich')?.addEventListener('click', () => navigate('fisco-dichiarazioni'));
+  root.querySelector('#fis-fondo')?.addEventListener('click', () => navigate('deduzione', { anno: fondo.anno }));
   root.querySelector('#fis-atteso')?.addEventListener('click', () => navigate('fisco-dichiarazioni', { anno: atteso.anno }));
 };
 

@@ -10,6 +10,7 @@
 
 import { state } from '../core/store.js';
 import { fmtEUR, escapeHtml, fmtNum } from '../core/utils.js';
+import { fondoEntroDicembre } from '../services/fiscoService.js';
 import { navigate } from '../core/router.js';
 import { _barreImpilate } from './energia.js';
 import { contoFondo } from '../services/fondoPensioneService.js';
@@ -334,10 +335,11 @@ export const renderStipendiFondo = async (root) => {
       <div class="fr-sub u-mt-8">${r.dichiarato
     ? `<b>${r.quota}%</b> del tetto · ${fmtEUR(r.nonUsato)} non dedotti`
     : `Da buste paga (${r.nBuste})${r.volontari ? ` + versamenti volontari ${fmtEUR(r.volontari)}` : ''} · ${r.quota}% del tetto${
-      Number(r.anno) === new Date().getFullYear() && r.nonUsato > 0
-        ? `<br>${r.mesiMancanti
-          ? `Margine deducibile entro il 31/12: circa <b>${fmtEUR(r.nonUsatoStimato)}</b>.`
-          : `Margine deducibile entro il 31/12: <b>${fmtEUR(r.nonUsato)}</b>.`}` : ''}`}${
+      (() => {
+        const f = Number(r.anno) === new Date().getFullYear() ? fondoEntroDicembre(r.anno) : null;
+        return f && f.spazio > 0
+          ? `<br>Entro il 31/12 puoi ancora dedurre <b>${fmtEUR(f.spazio)}</b>${f.risparmio != null ? ` · IRPEF ≈ −${fmtEUR(f.risparmio)}` : ''}.` : '';
+      })()}`}${
     r.volontari ? (r.dichiarato ? '' : '<br>Volontari da indicare nel 730.') : ''}</div>`;
   };
   disDed();

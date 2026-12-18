@@ -1430,7 +1430,7 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 .ded-extra{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,rgba(34,227,154,.28) 0 5px,transparent 5px 10px)}
 .ded-fill{position:absolute;top:0;bottom:0;left:0;border-radius:100px;background:linear-gradient(90deg,#22E39A,#5FC3FF);transition:width .45s ease}
 .ded-mk{position:absolute;top:0;bottom:0;width:2px;background:var(--txt);opacity:.7}
-.dedscale{display:flex;justify-content:space-between;font-size:11px;color:var(--txt-3)}
+.dedscale{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--txt-3)}
 .dedscale span:nth-child(2){position:relative;left:6px}
 .paniere-anno-riga.sel{background:var(--surface-2);border-radius:8px}
 
@@ -1639,6 +1639,7 @@ input.sw:checked::after{transform:translateX(20px)}
 .fx-rata .n{min-width:0}
 .fx-rata .m{color:var(--txt-3)}
 .fx-rata b{white-space:nowrap;font-weight:650}
+.fx-primo{border-top:0;margin-top:0;padding-top:0}
 .fx-vai{padding:8px 0 2px;font-size:12.5px;font-weight:600;color:var(--blue-2);cursor:pointer}
 
 /* ── UTILITÀ (3.61) ─────────────────────────────────────────────────────────

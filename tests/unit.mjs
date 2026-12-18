@@ -92,16 +92,21 @@ console.log('\nplafond previdenza complementare');
   // 5.164,57 a 5.300. Trattarlo come fisso avrebbe falsato ogni percentuale dal 2026.
   ok('tetto ordinario 2025 = 5.164,57', plafondOrdinarioDi(2025) === 5164.57);
   ok('tetto ordinario 2026 = 5.300', plafondOrdinarioDi(2026) === 5300);
-  ok('tetto con recupero 2026 = 7.882,29',
-    vicino(plafondPrimaOccupazione(2026).tettoAnnuo, 7882.29, 0.01),
-    `${plafondPrimaOccupazione(2026).tettoAnnuo}`);
+  // regressione 3.68: il recupero vale solo dal 6o al 25o anno di adesione. Prima si
+  // contava anche nei primi cinque (qui 2022-2026), gonfiando il tetto di quegli anni.
+  ok('nei primi cinque anni niente recupero', plafondPrimaOccupazione(2026).incrementoAnnuo === 0
+    && plafondPrimaOccupazione(2026).tettoAnnuo === 5300, `${plafondPrimaOccupazione(2026).tettoAnnuo}`);
+  ok('tetto con recupero dal sesto anno = 7.882,29',
+    vicino(plafondPrimaOccupazione(2027).tettoAnnuo, 7882.29, 0.01),
+    `${plafondPrimaOccupazione(2027).tettoAnnuo}`);
+  ok('dopo il 25o anno il recupero finisce', plafondPrimaOccupazione(2047).incrementoAnnuo === 0);
   ok('il plafond arretrato non cambia con l\'anno: guarda i primi cinque',
     plafondPrimaOccupazione(2026).residuo === plafondPrimaOccupazione(2025).residuo);
 
   // riga della barra: l'anno in corso non ha ancora un 730 ma ha comunque un tetto
   const r26 = plafondAnno(2026);
   ok('2026 non e\' ancora dichiarato', r26.dichiarato === false && r26.dedotto === 0);
-  ok('ma il tetto del 2026 c\'e\'', r26.tetto === 5300 && vicino(r26.tettoConRecupero, 7882.29, 0.01));
+  ok('ma il tetto del 2026 c\'e\'', r26.tetto === 5300 && r26.tettoConRecupero === 5300);
   const r25 = plafondAnno(2025);
   ok('2025 dichiarato, quota calcolata sul tetto del suo anno',
     r25.dichiarato === true && r25.quota === Math.round(r25.dedotto / 5164.57 * 100), `${r25.quota}%`);
@@ -1153,6 +1158,71 @@ console.log('\nfisco e dichiarazioni (3.67)');
   ok('rate attese su righe a due colonne', fisco.includes('class="fx-rata"') && /\.fx-rata\{display:flex/.test(css));
   ok('niente stili statici nelle pagine Fisco', !/style="(?![^"]*\$\{)/.test(fisco));
   ok('un solo rosso fra le imposte', S.VOCI_IMPOSTE.filter(v => /^#(FF3B5C|E2001A)$/i.test(v.colore)).length === 1);
+}
+
+console.log('\nprossimo 730 e fondo pensione entro dicembre (3.68)');
+{
+  // Regressione: le etichette sotto la barra della deduzione si attaccavano ("…€con recupero").
+  const css = readFileSync(new URL('../css/styles.css', import.meta.url), 'utf8');
+  const dedscale = css.match(/\.dedscale\{[^}]*\}/)?.[0] || '';
+  ok('barra deduzione: etichette distanziate', /gap:\s*\d+px/.test(dedscale));
+}
+{
+  const D = await import('../js/core/dichiarazioni.js');
+  const F = await import('../js/services/fiscoService.js');
+  const S = await import('../js/services/stipendiService.js');
+  // regressione: dal 2026 il secondo scaglione e' al 33% (legge di bilancio 2026); l'app
+  // usava ancora il 35%
+  ok('2026: secondo scaglione al 33%', D.scaglioniDi(2026)[1][1] === 0.33 && D.scaglioniDi(2025)[1][1] === 0.35);
+  ok('40.000 nel 2026 = 10.400, nel 2025 = 10.640', vicino(D.irpefPerScaglioni(40000, 2026), 10400, 0.01)
+    && vicino(D.irpefPerScaglioni(40000, 2025), 10640, 0.01));
+  ok('aliquota marginale dagli scaglioni dell\'anno', D.aliquotaMarginale(40000, 2026) === 33
+    && D.aliquotaMarginale(40000, 2025) === 35 && D.aliquotaMarginale(60000, 2026) === 43 && D.aliquotaMarginale(20000, 2026) === 23);
+  const fs = readFileSync(new URL('../js/services/fiscoService.js', import.meta.url), 'utf8');
+  ok('una sola tabella degli scaglioni (niente copia in fiscoService)', !/\[\[15000, ?23\]|\[\[28000, ?23\]/.test(fs));
+
+  // detrazione per lavoro dipendente (art. 13 TUIR)
+  const dl = D.detrazioneLavoroDipendente;
+  ok('detrazione: fino a 15.000', dl(10000, 2024) === 1955 && dl(10000, 2023) === 1880);
+  ok('detrazione: 28.000-50.000', vicino(dl(45000, 2024), 1910 * 5000 / 22000, 0.01));
+  ok('detrazione: +65 fra 25.000 e 35.000 fino al 2024', vicino(dl(30000, 2023), 1910 * 20000 / 22000 + 65, 0.01));
+  ok('detrazione: ulteriore del cuneo dal 2025', vicino(dl(35000, 2025), 1910 * 15000 / 22000 + 625, 0.01)
+    && vicino(dl(25000, 2025), 1910 + 1190 * 3000 / 13000 + 1000, 0.01));
+  ok('detrazione: oltre 50.000 zero', dl(60000, 2025) === 0);
+  ok('detrazione: prima del 2022 nessuna stima', dl(30000, 2021) === null);
+
+  // risparmio esatto di una deduzione, anche a cavallo di uno scaglione
+  ok('deduzione a cavallo fra 43% e 33%', vicino(F.risparmioDeduzione(52000, 3000, 2026), 2000 * 0.43 + 1000 * 0.33, 0.01));
+
+  // la stima del 730 confrontata coi 730 (di prova): torna, a meno degli oneri al 19%
+  // che per scelta non stima (spese mediche rimborsate, interessi non detraibili)
+  state.stipendi = PROVA.stipendi; state.movimenti = []; state.conti = []; state.strumenti = [];
+  for (const d of DICHIARAZIONI) {
+    const st = F.stima730(d.anno, { ancheDichiarato: true });
+    const vero = d.ritenute - d.impostaNetta, stimato = st.credito ? st.saldo : -st.saldo;
+    ok(`${d.anno}: stima = 730 vero meno gli oneri al 19%`, Math.abs(stimato - (vero - d.detr.oneri)) < 60,
+      `stima ${stimato} vero ${vero} oneri ${d.detr.oneri}`);
+  }
+  ok('anno gia\' dichiarato: nessuna stima', F.stima730(DICHIARAZIONI[0].anno) === null);
+  const a25 = PROVA.stipendi.filter(b => b.anno === 2025);
+  const senzaDic = F.stima730(2025, { ancheDichiarato: true, buste: a25.filter(b => b.mese <= 11) });
+  ok('dicembre e tredicesima mancanti: stimati', senzaDic && senzaDic.mesiMancanti === 1 && senzaDic.tredicesimaStimata === 1);
+  ok('busta senza imponibile: nessuna stima', F.stima730(2025, { ancheDichiarato: true,
+    buste: a25.map((b, i) => i === 0 ? { ...b, imponibile_irpef: null } : b) }) === null);
+
+  // regressione: con la tredicesima in busta a parte, dicembre sembrava gia' arrivato e
+  // il margine del fondo contava una mensilita' di contributi in piu'
+  const busta = (mese, extra = {}) => ({ id: `2030-${mese}`, anno: 2030, mese, cometa_dipendente: 100, cometa_azienda: 50,
+    tfr_a_fondo_pensione: 0, imponibile_irpef: 3000, irpef_netta: 800, ...extra });
+  state.stipendi = [...Array.from({ length: 11 }, (_, i) => busta(i + 1)),
+    busta(12, { id: '2030-12-13', tipo: 'tredicesima', cometa_dipendente: 0, cometa_azienda: 0 })];
+  const r30 = S.plafondFondo(2030).riga;
+  ok('tredicesima a parte: dicembre ancora da stimare', r30.mesiMancanti === 1 && r30.daBusteMancanti === 150, JSON.stringify({ m: r30.mesiMancanti, d: r30.daBusteMancanti }));
+  ok('margine = tetto − dedotto − dicembre', r30.nonUsatoStimato === 5300 - 1650 - 150, `${r30.nonUsatoStimato}`);
+  const f30 = F.fondoEntroDicembre(2030);
+  ok('fondo entro dicembre: spazio e IRPEF risparmiata', f30.spazio === 3500 && f30.conRecupero === false
+    && vicino(f30.risparmio, F.risparmioDeduzione(F.stima730(2030).imponibile, 3500, 2030), 0.01), JSON.stringify(f30));
+  state.stipendi = PROVA.stipendi;
 }
 
 console.log('\nnessun file orfano');
