@@ -1160,6 +1160,19 @@ console.log('\nfisco e dichiarazioni (3.67)');
   ok('un solo rosso fra le imposte', S.VOCI_IMPOSTE.filter(v => /^#(FF3B5C|E2001A)$/i.test(v.colore)).length === 1);
 }
 
+console.log('\nfondo pensione: la deduzione in un posto solo (3.69)');
+{
+  const { readdirSync: rd } = await import('node:fs');
+  const dir = new URL('../js/components/', import.meta.url);
+  const conBarra = rd(dir).filter(f => f.endsWith('.js') && readFileSync(new URL(f, dir), 'utf8').includes('class="dedtrack"'));
+  ok('la barra della deduzione e\' disegnata in una sola pagina', conBarra.length === 1 && conBarra[0] === 'deduzione.js', conBarra.join(','));
+  const nav = await import('../js/core/navigazione.js');
+  const madre = nav.genitoreDi('deduzione', { anno: '2026' });
+  ok('Deduzione e\' figlia del Fisco', (madre?.name || madre) === 'fisco', JSON.stringify(madre));
+  const fisco = readFileSync(new URL('fisco.js', dir), 'utf8');
+  ok('la card del Fisco non dipende piu\' dallo spazio residuo', !/\$\{fondo && fondo\.spazio > 0 \? `\s*<div class="section-lbl">/.test(fisco));
+}
+
 console.log('\nprossimo 730 e fondo pensione entro dicembre (3.68)');
 {
   // Regressione: le etichette sotto la barra della deduzione si attaccavano ("…€con recupero").

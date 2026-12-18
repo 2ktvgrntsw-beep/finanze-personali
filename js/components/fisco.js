@@ -14,7 +14,7 @@
 import { fmtEUR, fmtEURint, escapeHtml, nomeMese } from '../core/utils.js';
 import { navigate } from '../core/router.js';
 import {
-  fiscoTotale, storicoFiscale, saldoDichiarazioni, rimborsoAtteso, VOCI_IMPOSTE,
+  fiscoTotale, storicoFiscale, saldoDichiarazioni, rimborsoAtteso, VOCI_IMPOSTE, plafondFondo,
 } from '../services/stipendiService.js';
 import { attesoAnno, prospetto730, stima730, fondoEntroDicembre } from '../services/fiscoService.js';
 import { dichiarazioni } from '../core/dichiarazioni.js';
@@ -67,7 +67,10 @@ export const renderFisco = async (root) => {
   // il prossimo 730: l'anno piu' recente con buste e senza dichiarazione
   const annoStima = Math.max(0, ...storicoFiscale().filter(a => a.trattenuto != null && a.impostaDovuta == null).map(a => a.anno));
   const st = annoStima ? stima730(annoStima) : null;
-  const fondo = annoStima === new Date().getFullYear() ? fondoEntroDicembre(annoStima) : null;
+  // fondo pensione: sempre visibile, l'ultimo anno con dati (unico ingresso alla Deduzione)
+  const annoDed = plafondFondo().anni[0];
+  const rigaDed = annoDed ? plafondFondo(annoDed).riga : null;
+  const fondo = annoDed === new Date().getFullYear() ? fondoEntroDicembre(annoDed) : null;
 
   const righe = storicoFiscale().map(a => {
     const r = a.rimborso;
@@ -114,13 +117,16 @@ export const renderFisco = async (root) => {
       <div class="fr-sub">Stima dalle buste${st.mancanti ? ` · ${st.mancanti === 1 ? 'una busta stimata' : `${st.mancanti} buste stimate`}` : ''} · senza oneri al 19%</div>
     </div>` : ''}
 
-    ${fondo && fondo.spazio > 0 ? `
-    <div class="section-lbl"><span>Fondo pensione · entro il 31 dicembre</span></div>
+    ${rigaDed ? `
+    <div class="section-lbl"><span>Fondo pensione · deduzione</span></div>
     <div class="card eboll" id="fis-fondo">
       <div class="body u-f-1">
-        <div class="fx-riga fx-primo"><span class="n">Puoi ancora dedurre</span><span class="v num">${fmtEURint(Math.round(fondo.spazio))}</span></div>
+        ${fondo && fondo.spazio > 0 ? `
+        <div class="fx-riga fx-primo"><span class="n">Entro il 31/12 puoi ancora dedurre</span><span class="v num">${fmtEURint(Math.round(fondo.spazio))}</span></div>
         ${fondo.risparmio != null ? `<div class="fx-riga"><span class="n">IRPEF risparmiata (${fondo.aliquotaMarginale}%)</span><span class="v num u-c-up">≈ ${fmtEURint(Math.round(fondo.risparmio))}</span></div>` : ''}
-        ${fondo.conRecupero ? '<div class="fr-sub">Con il recupero prima occupazione, da chiedere nel 730</div>' : ''}
+        ${fondo.conRecupero ? '<div class="fr-sub">Con il recupero prima occupazione, da chiedere nel 730</div>' : ''}` : `
+        <div class="fx-riga fx-primo"><span class="n">${rigaDed.dichiarato ? 'Dedotto' : 'Versato'} nel ${rigaDed.anno}</span><span class="v num">${fmtEURint(Math.round(rigaDed.dedotto))}</span></div>
+        <div class="fr-sub">${rigaDed.quota}% del tetto di ${fmtEURint(Math.round(rigaDed.tetto))}</div>`}
       </div>
       <div class="eboll-chev">›</div>
     </div>` : ''}
@@ -144,7 +150,7 @@ export const renderFisco = async (root) => {
 
   _legaRighe(root, _apertiFisco);
   root.querySelector('#fis-dich')?.addEventListener('click', () => navigate('fisco-dichiarazioni'));
-  root.querySelector('#fis-fondo')?.addEventListener('click', () => navigate('deduzione', { anno: fondo.anno }));
+  root.querySelector('#fis-fondo')?.addEventListener('click', () => navigate('deduzione', { anno: annoDed }));
   root.querySelector('#fis-atteso')?.addEventListener('click', () => navigate('fisco-dichiarazioni', { anno: atteso.anno }));
 };
 
