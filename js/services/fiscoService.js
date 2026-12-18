@@ -10,9 +10,13 @@
 //    aliquota marginale: 1.000 EUR dedotti a chi sta nel 35% valgono 350 EUR.
 //  · una DETRAZIONE abbassa l'imposta già calcolata, euro su euro.
 
-import { dichiarazioni, dichiarazioneDi, creditiInMaturazione, dedottoDi } from '../core/dichiarazioni.js';
+import {
+  dichiarazioni, dichiarazioneDi, creditiInMaturazione, dedottoDi, aliquotaMarginale,
+  irpefPerScaglioni, detrazioneLavoroDipendente, detrazionePluriennaleCalcolata,
+} from '../core/dichiarazioni.js';
 import { round2 } from '../core/utils.js';
-import { rimborsoDi, verificaFiscale } from './stipendiService.js';
+import { rimborsoDi, verificaFiscale, stipendiAnno, eTredicesima, plafondFondo } from './stipendiService.js';
+import { volontariTotale } from './fondoPensioneService.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // DEDUZIONI di un anno.
@@ -50,13 +54,7 @@ export const deduzioniAnno = (anno) => {
   };
 };
 
-const _marginaleDi = (imponibile, anno) => {
-  const sc = anno <= 2021 ? [[15000, 23], [28000, 27], [55000, 38], [75000, 41], [Infinity, 43]]
-    : anno <= 2023 ? [[15000, 23], [28000, 25], [50000, 35], [Infinity, 43]]
-      : [[28000, 23], [50000, 35], [Infinity, 43]];
-  for (const [lim, al] of sc) if (imponibile <= lim) return al;
-  return sc[sc.length - 1][1];
-};
+const _marginaleDi = (imponibile, anno) => aliquotaMarginale(imponibile, anno);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // DETRAZIONI, anno per anno, con la composizione presa dal prospetto.
@@ -152,5 +150,80 @@ export const prospetto730 = (anno) => {
     avvisi,
     // informazione, non avviso: con due datori nello stesso anno il conguaglio lo fa il 730
     note: v.piuDatori ? ['Due datori: conguaglio nel 730.'] : [],
+  };
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// STIMA DEL PROSSIMO 730 (3.68): il credito (o debito) IRPEF dell'anno, dalle buste.
+//   imponibile = imponibili delle buste (+ i mesi che mancano, alla media delle buste
+//                ordinarie; + la tredicesima a parte se l'anno prima c'era e non e'
+//                ancora arrivata) − versamenti volontari al fondo (deducibili nel 730);
+//   IRPEF lorda dagli scaglioni dell'anno; detrazioni = lavoro dipendente (dalla
+//   formula, le buste spesso non la riportano) + rate edilizie e arredo;
+//   ritenute = IRPEF trattenuta in busta (+ i mesi che mancano).
+// NON contiene oneri al 19% (spese mediche, interessi del mutuo...): scelta dell'utente,
+// le spese mediche le rimborsa l'assicurazione e gli interessi non sono detraibili.
+// Solo addizionali escluse: e' il credito IRPEF, non il rimborso in busta.
+// opz.ancheDichiarato: per confrontare la stima con un 730 vero (test e verifiche).
+// ─────────────────────────────────────────────────────────────────────────────
+export const stima730 = (anno, opz = {}) => {
+  const a = Number(anno);
+  if (!opz.ancheDichiarato && dichiarazioneDi(a)) return null;
+  const buste = opz.buste || stipendiAnno(a);
+  const ordinarie = buste.filter(b => !eTredicesima(b));
+  // una busta senza imponibile (succede con le vecchie tredicesime) falserebbe la stima
+  // di oltre mille euro: meglio nessuna stima
+  if (!ordinarie.length || buste.some(b => b.imponibile_irpef == null)) return null;
+  const somma = (bs, f) => bs.reduce((t, b) => t + f(b), 0);
+  const imp = (b) => b.imponibile_irpef || 0;
+  const rit = (b) => (b.irpef_netta || 0) + (b.irpef_tass_separata || 0);
+  const primo = Math.min(...ordinarie.map(b => b.mese)), ultimo = Math.max(...ordinarie.map(b => b.mese));
+  const mesiMancanti = 12 - ultimo;
+  const haTredicesima = buste.some(eTredicesima) || buste.some(b => b.tredicesima_inclusa);
+  const tredicesimaPrima = stipendiAnno(a - 1).some(eTredicesima);
+  const tredicesimaStimata = !haTredicesima && tredicesimaPrima ? 1 : 0;
+  const mancanti = mesiMancanti + tredicesimaStimata;
+  const n = ordinarie.length;
+  const volontari = round2(volontariTotale(a));
+  const imponibile = round2(somma(buste, imp) + somma(ordinarie, imp) / n * mancanti - volontari);
+  const lorda = irpefPerScaglioni(imponibile, a);
+  const lavDip = detrazioneLavoroDipendente(imponibile, a);
+  if (lavDip == null) return null;
+  const pluriennali = detrazionePluriennaleCalcolata(a);
+  const detrazioni = round2(lavDip + pluriennali);
+  const netta = round2(Math.max(0, lorda - detrazioni));
+  const ritenute = round2(somma(buste, rit) + somma(ordinarie, rit) / n * mancanti);
+  const saldo = round2(ritenute - netta);
+  return {
+    anno: a, imponibile, lorda, lavDip, pluriennali, detrazioni, netta, ritenute, volontari,
+    credito: saldo >= 0, saldo: Math.abs(saldo),
+    mancanti, mesiMancanti, tredicesimaStimata, primoMese: primo,
+    aliquotaMarginale: aliquotaMarginale(imponibile, a),
+  };
+};
+
+// IRPEF risparmiata deducendo `importo` da un imponibile: la differenza esatta fra le
+// due imposte, anche quando la deduzione scavalca uno scaglione.
+export const risparmioDeduzione = (imponibile, importo, anno) =>
+  round2(irpefPerScaglioni(imponibile, anno) - irpefPerScaglioni(Math.max(0, imponibile - importo), anno));
+
+// FONDO PENSIONE ENTRO IL 31 DICEMBRE (3.68): quanto si puo' ancora dedurre quest'anno
+// (tetto, con il recupero da prima occupazione quando vale, meno quanto gia' dedotto e
+// quanto dedurranno le buste che mancano) e quanta IRPEF farebbe risparmiare. I
+// versamenti volontari si deducono nel 730: il risparmio torna col rimborso.
+export const fondoEntroDicembre = (anno) => {
+  const a = Number(anno);
+  if (dichiarazioneDi(a)) return null;
+  const r = plafondFondo(a).riga;
+  if (r.fonte !== 'buste' || !r.nBuste) return null;
+  const conRecupero = r.incremento > 0;
+  const spazio = conRecupero ? r.nonUsatoConRecupero : r.nonUsatoStimato;
+  if (spazio <= 0) return { anno: a, spazio: 0, risparmio: 0, conRecupero, dedotto: r.dedotto };
+  const st = stima730(a);
+  if (!st) return { anno: a, spazio, risparmio: null, conRecupero, dedotto: r.dedotto };
+  return {
+    anno: a, spazio, conRecupero, dedotto: r.dedotto, daBusteMancanti: r.daBusteMancanti,
+    risparmio: risparmioDeduzione(st.imponibile, spazio, a),
+    aliquotaMarginale: st.aliquotaMarginale,
   };
 };

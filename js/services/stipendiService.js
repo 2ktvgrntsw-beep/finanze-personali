@@ -563,14 +563,21 @@ const _rigaDedotto = (a) => {
   const daBuste = round2(buste.reduce((x, s) => x + (s.cometa_dipendente || 0) + (s.cometa_azienda || 0), 0));
   const ded = round2(daBuste + volontari);
   // Le buste che mancano all'anno useranno ancora una parte del tetto: le stimo con la
-  // media delle buste dell'anno (quota tua + datore), per dire quanto resta davvero.
-  const ultimoMese = buste.reduce((mx, s) => Math.max(mx, Number(s.mese) || 0), 0);
-  const mesiMancanti = buste.length ? Math.max(0, 12 - ultimoMese) : 0;
-  const daBusteMancanti = buste.length ? round2(daBuste / buste.length * mesiMancanti) : 0;
+  // media delle buste ORDINARIE dell'anno (quota tua + datore). La tredicesima pagata a
+  // parte non chiude l'anno: prima della 3.68 la sua busta di dicembre faceva credere
+  // che dicembre ci fosse gia', e il margine contava una mensilita' di contributi in piu'.
+  const ordinarie = buste.filter(b => !eTredicesima(b));
+  const ultimoMese = ordinarie.reduce((mx, s) => Math.max(mx, Number(s.mese) || 0), 0);
+  const mesiMancanti = ordinarie.length ? Math.max(0, 12 - ultimoMese) : 0;
+  const mediaOrd = ordinarie.length
+    ? ordinarie.reduce((x, s) => x + (s.cometa_dipendente || 0) + (s.cometa_azienda || 0), 0) / ordinarie.length : 0;
+  const daBusteMancanti = round2(mediaOrd * mesiMancanti);
   return {
     ...r, fonte: 'buste', nBuste: buste.length, dedotto: ded, daBuste, volontari,
     nonUsato: round2(r.tetto - ded), quota: r.tetto ? Math.round(ded / r.tetto * 100) : 0,
-    ultimoMese, mesiMancanti, nonUsatoStimato: round2(Math.max(0, r.tetto - ded - daBusteMancanti)),
+    ultimoMese, mesiMancanti, daBusteMancanti, nonUsatoStimato: round2(Math.max(0, r.tetto - ded - daBusteMancanti)),
+    // con il recupero da prima occupazione (solo dal 6o al 25o anno di adesione)
+    nonUsatoConRecupero: round2(Math.max(0, r.tettoConRecupero - ded - daBusteMancanti)),
   };
 };
 

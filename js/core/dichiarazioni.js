@@ -13,16 +13,48 @@ import { state } from './store.js';
 export const dichiarazioni = () => state.fisco.dichiarazioni;
 
 // ─────────────────────────────────────────────────────────────────────────────
-// SCAGLIONI IRPEF STORICI. Non sono due set, sono TRE, e usarne uno per l'altro
+// SCAGLIONI IRPEF STORICI. Non sono due set, sono QUATTRO, e usarne uno per l'altro
 // falsa il confronto anche di centinaia di euro su un anno solo.
 //   2016-2021: 23% / 27% / 38% / 41% / 43%
 //   2022-2023: 23% / 25% / 35% / 43%      (riforma 2022, quattro scaglioni)
-//   dal 2024:  23% / 35% / 43%            (accorpamento dei primi due)
+//   2024-2025: 23% / 35% / 43%            (accorpamento dei primi due)
+//   dal 2026:  23% / 33% / 43%            (legge di bilancio 2026: secondo scaglione al 33%)
+// L'UNICA tabella degli scaglioni dell'app: aliquote marginali comprese (aliquotaMarginale).
 // ─────────────────────────────────────────────────────────────────────────────
 export const scaglioniDi = (anno) => {
   if (anno <= 2021) return [[15000, 0.23], [28000, 0.27], [55000, 0.38], [75000, 0.41], [Infinity, 0.43]];
   if (anno <= 2023) return [[15000, 0.23], [28000, 0.25], [50000, 0.35], [Infinity, 0.43]];
-  return [[28000, 0.23], [50000, 0.35], [Infinity, 0.43]];
+  if (anno <= 2025) return [[28000, 0.23], [50000, 0.35], [Infinity, 0.43]];
+  return [[28000, 0.23], [50000, 0.33], [Infinity, 0.43]];
+};
+
+// Aliquota dello scaglione in cui cade l'imponibile, in percentuale (es. 43).
+export const aliquotaMarginale = (imponibile, anno) =>
+  Math.round(scaglioniDi(anno).find(([lim]) => imponibile <= lim)[1] * 100);
+
+// DETRAZIONE PER LAVORO DIPENDENTE (art. 13 TUIR), anno intero, dal 2022. Le buste
+// spesso non la riportano, quindi per stimare un 730 si calcola dal reddito.
+//   fino a 15.000: 1.880 (2022-2023), 1.955 (dal 2024)
+//   15.000-28.000: 1.910 + 1.190 x (28.000 - R) / 13.000
+//   28.000-50.000: 1.910 x (50.000 - R) / 22.000          oltre 50.000: zero
+//   2022-2024: +65 fra 25.000 e 35.000
+//   dal 2025 l'"ulteriore detrazione" del cuneo: 1.000 fra 20.000 e 32.000, poi a
+//   scalare fino a zero a 40.000.
+// Prima del 2022 le regole erano altre: null (niente stima, meglio che una sbagliata).
+export const detrazioneLavoroDipendente = (reddito, anno) => {
+  const R = Number(reddito) || 0;
+  if (anno < 2022) return null;
+  let d;
+  if (R <= 15000) d = anno <= 2023 ? 1880 : 1955;
+  else if (R <= 28000) d = 1910 + 1190 * (28000 - R) / 13000;
+  else if (R <= 50000) d = 1910 * (50000 - R) / 22000;
+  else d = 0;
+  if (anno <= 2024 && R > 25000 && R <= 35000) d += 65;
+  if (anno >= 2025) {
+    if (R > 20000 && R <= 32000) d += 1000;
+    else if (R > 32000 && R < 40000) d += 1000 * (40000 - R) / 8000;
+  }
+  return Math.round(d * 100) / 100;
 };
 
 export const irpefPerScaglioni = (imponibile, anno) => {
@@ -93,8 +125,11 @@ export const plafondPrimaOccupazione = (anno) => {
   const usatoDopo = dichiarazioni().filter(d => d.anno > fineCinque)
     .reduce((s, d) => s + (d.cometaPrimaOccupazione || 0), 0);
   const residuo = Math.round((PLAFOND_PRIMI_5 - dedotto5 - usatoDopo) * 100) / 100;
-  const incremento = Math.min(PLAFOND_INCREMENTO_MAX, Math.max(0, residuo));
   const annoRif = anno || new Date().getFullYear();
+  // l'incremento vale solo dal SESTO al VENTICINQUESIMO anno di adesione: prima della
+  // 3.68 si contava anche nei primi cinque, gonfiando il tetto di quegli anni
+  const inFinestra = Number(annoRif) > fineCinque && Number(annoRif) <= adesione + 24;
+  const incremento = inFinestra ? Math.min(PLAFOND_INCREMENTO_MAX, Math.max(0, residuo)) : 0;
   const ordinario = plafondOrdinarioDi(annoRif);
   return {
     anno: Number(annoRif),

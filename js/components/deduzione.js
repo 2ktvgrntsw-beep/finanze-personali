@@ -11,8 +11,10 @@
 // tetto di quanto ha lasciato sul tavolo, fino a +2.582,29 l'anno. L'incremento non è
 // stato ritoccato nel 2026, quindi da quest'anno il massimo raggiungibile è 7.882,29.
 
-import { fmtEUR } from '../core/utils.js';
+import { fmtEUR, fmtEUR0 } from '../core/utils.js';
 import { plafondFondo } from '../services/stipendiService.js';
+import { fondoEntroDicembre } from '../services/fiscoService.js';
+
 
 let _anno = null;
 
@@ -41,8 +43,10 @@ export const renderDeduzione = async (root, params = {}) => {
     const scala = r.tettoConRecupero;
     const pcOrd = r.tetto / scala * 100;
     const pcDed = Math.min(r.dedotto, scala) / scala * 100;
-    const margineOrd = Math.max(0, r.tetto - r.dedotto);
-    const margineTot = Math.max(0, scala - r.dedotto);
+    // anno in corso: tolte anche le buste che devono ancora arrivare (3.68)
+    const margineOrd = r.dichiarato ? Math.max(0, r.tetto - r.dedotto) : r.nonUsatoStimato;
+    const margineTot = r.dichiarato ? Math.max(0, scala - r.dedotto) : r.nonUsatoConRecupero;
+    const f = !r.dichiarato && r.anno === new Date().getFullYear() ? fondoEntroDicembre(r.anno) : null;
 
     root.querySelector('#ded2-body').innerHTML = `
       <div class="net-card u-mt-2">
@@ -60,9 +64,9 @@ export const renderDeduzione = async (root, params = {}) => {
           <span class="ded-mk" style="left:${pcOrd}%"></span>
         </div>
         <div class="dedscale">
-          <span>${r.dichiarato ? 'dedotto' : 'versato'} ${fmtEUR(r.dedotto)}</span>
-          <span>tetto ${fmtEUR(r.tetto)}</span>
-          <span>con recupero ${fmtEUR(scala)}</span>
+          <span>${r.dichiarato ? 'dedotto' : 'versato'} ${fmtEUR0(r.dedotto)}</span>
+          <span>tetto ${fmtEUR0(r.tetto)}</span>
+          <span>con recupero ${fmtEUR0(scala)}</span>
         </div>
         <div class="fr-sub u-mt-10">Il pieno arriva al <b>tetto ordinario</b> dell'anno. La parte tratteggiata è il <b>recupero da prima occupazione</b>: esiste per legge, ma solo se lo chiedi nel 730.</div>
       </div>
@@ -83,6 +87,13 @@ export const renderDeduzione = async (root, params = {}) => {
           </div>
           <div class="fr-sub">Tetto massimo ${fmtEUR(scala)} = ${fmtEUR(r.tetto)} ordinario + ${fmtEUR(pf.incrementoAnnuo)} di recupero</div>
         </div>
+        ${f && f.spazio > 0 && f.risparmio != null ? `
+        <div class="fr-row">
+          <div class="fr-head">
+            <span class="fr-nome">IRPEF risparmiata (${f.aliquotaMarginale}%)</span>
+            <span class="fr-val num u-c-up">≈ ${fmtEUR(f.risparmio)}</span>
+          </div>
+        </div>` : ''}
       </div>
 
       <div class="section-lbl"><span>Plafond arretrato da prima occupazione</span></div>

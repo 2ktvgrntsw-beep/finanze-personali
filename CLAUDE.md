@@ -137,6 +137,13 @@ volta nell'ordine del modello (`prospetto730` di fiscoService, rotta
 `#/fisco-dichiarazioni?anno=`). Il rimborso di un 730 ha una fonte sola, `rimborsoDi(anno)`
 di stipendiService (previsto, arrivato in busta, in arrivo): il rimborso in busta non è il
 credito IRPEF, la differenza sono addizionali e acconti.
+Prossimo 730 (3.68): `stima730(anno)` di fiscoService stima il credito dell'anno senza 730
+dalle buste (mesi mancanti dalla media, tredicesima a parte se l'anno prima era a parte;
+null se una busta non ha l'imponibile). Oneri al 19% (spese mediche, interessi del mutuo)
+esclusi APPOSTA: l'utente non li porta in detrazione. `fondoEntroDicembre(anno)`: quanto
+si può ancora versare al fondo e dedurre entro il 31/12 e l'IRPEF risparmiata
+(`risparmioDeduzione`). Il recupero "prima occupazione" vale solo dal 6° al 25° anno di
+adesione (`plafondPrimaOccupazione`).
 `fondoPensioneService.js` (il conto investimenti segnato `fondoPensione: true` vale i
 contributi delle buste fino a oggi + i versamenti volontari; calcolato, mai copiato.
 Fuori dal patrimonio liquido: pseudo-tipo 'previdenza' negli esclusi. Lo storico del
@@ -282,7 +289,10 @@ adesione al fondo (`annoAdesione()`) e colori si ricavano dai dati. Manca il pas
   devono basarsi sui dati (impronta), non sui flag. Un flag "fatto" resta acceso
   dal primo avvio anche quando il ripristino riporta dati vecchi: è successo con le
   tipologie degli strumenti (3.51), trovato solo provando con un backup vero.
-- **Scaglioni IRPEF storici:** ogni anno usa i suoi (`scaglioniDi(anno)`).
+- **Scaglioni IRPEF storici:** ogni anno usa i suoi (`scaglioniDi(anno)`; dal 2026 il
+  secondo è al 33%). Unica tabella: `aliquotaMarginale` e `irpefPerScaglioni` di
+  `dichiarazioni.js`, mai una copia nei service. Detrazione lavoro dipendente:
+  `detrazioneLavoroDipendente(reddito, anno)`.
 - **Buste paga: una per (anno, mese, datore, tipo).** La tredicesima pagata con un
   cedolino a parte ("Dicembre AGG.") è una busta sua: `tipo: 'tredicesima'`, id
   `…-13` (`idBusta`, `eTredicesima` in `stipendiService.js`), vale una mensilità. Quella
