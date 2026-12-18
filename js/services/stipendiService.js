@@ -443,27 +443,6 @@ export const verificaFiscale = () => {
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
-// WATERFALL — dal reddito complessivo al saldo, passo per passo. E' il percorso che
-// il 730 fa davvero, e che dalla busta non si vede: ogni gradino toglie o aggiunge.
-// ─────────────────────────────────────────────────────────────────────────────
-export const waterfallAnno = (anno) => {
-  const d = dichiarazioneDi(anno);
-  if (!d) return null;
-  const p = [];
-  p.push({ k: 'complessivo', nome: 'Reddito complessivo', val: d.redditoComplessivo, tipo: 'base' });
-  if (d.deduzioneAbit) p.push({ k: 'abit', nome: 'Deduzione abitazione principale', val: -d.deduzioneAbit, tipo: 'giu' });
-  if (d.oneriDeducibili) p.push({ k: 'oneri', nome: 'Oneri deducibili', val: -d.oneriDeducibili, tipo: 'giu' });
-  p.push({ k: 'imponibile', nome: 'Reddito imponibile', val: d.imponibile, tipo: 'tappa' });
-  p.push({ k: 'lorda', nome: 'IRPEF lorda', val: d.impostaLorda, tipo: 'base' });
-  p.push({ k: 'detr', nome: 'Detrazioni e crediti', val: -d.detr.totale, tipo: 'giu' });
-  p.push({ k: 'netta', nome: 'IRPEF netta', val: d.impostaNetta, tipo: 'tappa' });
-  p.push({ k: 'rit', nome: 'Ritenute subite in busta', val: -d.ritenute, tipo: 'giu' });
-  p.push({ k: 'saldo', nome: d.differenza < 0 ? 'A credito' : 'A debito', val: Math.abs(d.differenza), tipo: 'saldo' });
-  return { anno: d.anno, presentata: d.presentata, passi: p, credito: d.differenza < 0,
-    rimborso: d.rimborsoBusta, aliquotaReale: round2(d.impostaNetta / d.redditoComplessivo * 100) };
-};
-
-// ─────────────────────────────────────────────────────────────────────────────
 // CASSA REALE DI UN ANNO SOLARE. Il netto delle buste non e' quello che entra in banca:
 // nell'anno arriva anche il rimborso del 730 dell'anno prima (che l'app tiene giustamente
 // fuori dal netto, perche' non e' retribuzione). Qui i due si rimettono insieme.
@@ -486,17 +465,46 @@ export const cassaRealeAnnuale = () => anniDisponibili().slice().reverse().map(a
   };
 });
 
-// Totale storico: quanto e' stato trattenuto in eccesso e poi restituito.
+// RIMBORSO DI UN 730 (3.67): quanto il 730 dice che torna in busta e quanto e' gia'
+// arrivato. Una fonte sola per la home Fisco, le Dichiarazioni e l'avviso "in arrivo".
+// Il rimborso in busta NON e' il credito IRPEF: comprende il conguaglio delle
+// addizionali e gli acconti, quindi i due numeri differiscono di qualche decina di euro.
+// Le buste piu' vecchie non dicono a che anno si riferisce il rimborso: si assume quello
+// dell'anno in cui il 730 e' stato presentato.
+export const rimborsoDi = (anno) => {
+  const d = dichiarazioneDi(Number(anno));
+  if (!d) return null;
+  const buste = state.stipendi.filter(b => b.rimborso_730 && (Number(b.rimborso_730_anno) === d.anno
+    || (!b.rimborso_730_anno && Number(b.anno) === d.presentata)));
+  const previsto = round2(d.rimborsoBusta || 0);
+  const incassato = round2(buste.reduce((t, b) => t + b.rimborso_730, 0));
+  const credito = round2(d.ritenute - d.impostaNetta);
+  return {
+    anno: d.anno, presentata: d.presentata, previsto, incassato, credito,
+    // differenza fra rimborso in busta e credito IRPEF: addizionali e acconti
+    altro: round2(previsto - credito),
+    residuo: round2(Math.max(0, previsto - incassato)),
+    inArrivo: previsto - incassato > 1,
+    // l'ultima busta che lo contiene: "arrivato a luglio 2026"
+    arrivo: buste.sort((a, b) => (b.anno - a.anno) || (b.mese - a.mese))
+      .map(b => ({ anno: Number(b.anno), mese: b.mese }))[0] || null,
+  };
+};
+
+// Totale storico dei 730: quanto e' tornato in busta, e quanto e' ancora in viaggio.
 export const saldoDichiarazioni = () => {
   const DICHIARAZIONI = dichiarazioni();
   if (!DICHIARAZIONI.length) return null;   // nessun 730 (archivio vuoto, prima del ripristino)
   const ecc = DICHIARAZIONI.reduce((s, d) => s + (d.ritenute - d.impostaNetta), 0);
   const rim = DICHIARAZIONI.reduce((s, d) => s + (d.rimborsoBusta || 0), 0);
+  const inArrivo = round2(DICHIARAZIONI.reduce((s, d) => s + (rimborsoDi(d.anno)?.residuo || 0), 0));
   const ultimo = DICHIARAZIONI[DICHIARAZIONI.length - 1];
   return {
     anni: DICHIARAZIONI.length,
     eccedenzaTotale: round2(ecc), rimborsatoTotale: round2(rim),
     mediaAnnua: round2(ecc / DICHIARAZIONI.length),
+    mediaRimborso: round2(rim / DICHIARAZIONI.length),
+    inArrivo, incassato: round2(rim - inArrivo),
     ultimo: { anno: ultimo.anno, presentata: ultimo.presentata,
       eccedenza: round2(ultimo.ritenute - ultimo.impostaNetta), rimborso: ultimo.rimborsoBusta },
   };
@@ -508,14 +516,33 @@ export const saldoDichiarazioni = () => {
 export const rimborsoAtteso = () => {
   for (const d of [...dichiarazioni()].reverse()) {
     if (!d.rimborsoBusta) continue;
-    const incassato = stipendiAnno(d.presentata).reduce((s, b) => s + (b.rimborso_730 || 0), 0);
-    if (round2(incassato) < d.rimborsoBusta - 1) {
-      return { anno: d.anno, presentata: d.presentata, importo: d.rimborsoBusta,
-        giaIncassato: round2(incassato), residuo: round2(d.rimborsoBusta - incassato) };
-    }
-    return null;   // l'ultimo con credito e' gia' stato pagato: non c'e' nulla in viaggio
+    const r = rimborsoDi(d.anno);
+    if (!r.inArrivo) return null;   // l'ultimo con credito e' gia' stato pagato
+    return { anno: d.anno, presentata: d.presentata, importo: r.previsto,
+      giaIncassato: r.incassato, residuo: r.residuo };
   }
   return null;
+};
+
+// STORICO FISCALE (3.67): una riga per anno d'imposta, con quanto e' stato trattenuto in
+// busta in quell'anno e, quando c'e' il 730, quanto era dovuto e quanto e' tornato.
+// Unisce le due vecchie tabelle (trattenuto/dovuto e imposte/rimborsi), che contavano
+// il rimborso una nell'anno d'imposta e l'altra nell'anno d'incasso.
+export const storicoFiscale = () => {
+  const perAnno = Object.fromEntries(fiscoAnnuale().map(a => [Number(a.anno), a]));
+  const anni = [...new Set([...Object.keys(perAnno).map(Number), ...dichiarazioni().map(d => d.anno)])]
+    .sort((a, b) => b - a);
+  return anni.map(anno => {
+    const a = perAnno[anno];
+    const d = dichiarazioneDi(anno);
+    return {
+      anno,
+      voci: a ? { irpef: a.irpef, addReg: a.addReg, addCom: a.addCom, sost: a.sost, sep: a.sep } : null,
+      trattenuto: a ? a.pagato : null,
+      impostaDovuta: d ? d.impostaNetta : null,
+      rimborso: d ? rimborsoDi(anno) : null,
+    };
+  });
 };
 
 // Plafond del fondo pensione per un anno: quanto del tetto deducibile e' stato usato e
@@ -561,10 +588,14 @@ export const plafondFondo = (anno) => {
 // Detrazioni pluriennali gia' acquisite, dall'anno indicato in poi.
 export const creditiFuturi = (daAnno) => creditiInMaturazione(daAnno);
 
-export const SEG_FISCO = [
+// Tutte le imposte trattenute in busta, coi colori della home Fisco. Un rosso solo
+// (l'IRPEF): prima anche la tassazione separata era rossa, e due rossi non si distinguono.
+export const VOCI_IMPOSTE = [
   { k: 'irpef', nome: 'IRPEF', colore: '#FF3B5C' },
-  { k: 'addReg', nome: 'Addiz. regionale', colore: '#FFB020' },
-  { k: 'addCom', nome: 'Addiz. comunale', colore: '#7B6CFF' },
+  { k: 'addReg', nome: 'Addizionale regionale', colore: '#FFB020' },
+  { k: 'addCom', nome: 'Addizionale comunale', colore: '#7B6CFF' },
+  { k: 'sost', nome: 'Imposta sostitutiva sui premi', colore: '#5FC3FF' },
+  { k: 'sep', nome: 'IRPEF a tassazione separata', colore: '#AEB7C4' },
 ];
 
 // Scomposizione delle TRATTENUTE di una busta, voce per voce, con il residuo

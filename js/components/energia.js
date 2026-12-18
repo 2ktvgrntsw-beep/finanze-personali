@@ -5,7 +5,7 @@
 // RIEPILOGO ANNO: stesse card + fasce e scomposizione costi MESE per MESE.
 
 import { state } from '../core/store.js';
-import { fmtEUR, escapeHtml } from '../core/utils.js';
+import { fmtEUR, escapeHtml, fmtNum } from '../core/utils.js';
 import { navigate } from '../core/router.js';
 import { costruisciSparkline, agganciaSparkline } from '../core/sparkline.js';
 import {
@@ -142,7 +142,7 @@ export const renderEnergia = async (root) => {
   `;
 
   _renderKpi(root);
-  _barreImpilate(root.querySelector('#g-fasce'), serieFasceAnnuale().map(d => ({ label: `'${d.anno.slice(2)}`, valori: d, tot: d.tot })), FASCE, v => `${Math.round(v)} kWh`, v => v.toLocaleString('it-IT'));
+  _barreImpilate(root.querySelector('#g-fasce'), serieFasceAnnuale().map(d => ({ label: `'${d.anno.slice(2)}`, valori: d, tot: d.tot })), FASCE, v => `${Math.round(v)} kWh`, v => fmtNum(v));
   _renderSpike(root);
   _barreImpilate(root.querySelector('#g-costi'), scomposizioneCostiAnnuale().map(d => ({ label: `'${d.anno.slice(2)}`, valori: d, tot: d.tot })), VOCI_COSTO, v => fmtEUR(v), v => Math.round(v));
   _renderHeatmap(root.querySelector('#g-heatmap'));
@@ -212,7 +212,7 @@ export const renderEnergiaAnno = async (root) => {
     document.getElementById('view-title').textContent = `Riepilogo ${_annoRiep}`;
     root.querySelector('#er-lbl').textContent = _annoRiep;
     _renderKpiIn(root.querySelector('#er-kpis'), _annoRiep);
-    _barreImpilate(root.querySelector('#er-fasce'), serieFasceMensile(_annoRiep).map(d => ({ label: d.label, valori: d, tot: d.tot })), FASCE, v => `${Math.round(v)} kWh`, v => v.toLocaleString('it-IT'));
+    _barreImpilate(root.querySelector('#er-fasce'), serieFasceMensile(_annoRiep).map(d => ({ label: d.label, valori: d, tot: d.tot })), FASCE, v => `${Math.round(v)} kWh`, v => fmtNum(v));
     _barreImpilate(root.querySelector('#er-costi'), scomposizioneCostiMensile(_annoRiep).map(d => ({ label: d.label, valori: d, tot: d.tot })), VOCI_COSTO, v => fmtEUR(v), v => Math.round(v));
   };
   disegna();
@@ -307,7 +307,7 @@ const _renderKpiIn = (cont, anno) => {
     <div class="ekpi"><div class="k">Costo/giorno</div><div class="v num">${fmtEUR(agg.eurGiorno)}</div>${vG != null ? `<div class="d ${_clsVar(vG)}">${_fmtVar(vG)} vs ${prec}</div>` : ''}</div>
     <div class="ekpi"><div class="k">Prezzo medio</div><div class="v num">${agg.eurKwh.toFixed(3)}<small> €/kWh</small></div>${vP != null ? `<div class="d ${_clsVar(vP)}">${_fmtVar(vP)} vs ${prec}</div>` : ''}</div>
     <div class="ekpi"><div class="k">Spesa ${anno}</div><div class="v num">${fmtEUR(agg.spesa)}</div>${vS != null ? `<div class="d ${_clsVar(vS)}">${_fmtVar(vS)} vs ${prec}</div>` : ''}</div>
-    <div class="ekpi"><div class="k">Consumo ${anno}</div><div class="v num">${agg.consumo.toLocaleString('it-IT')}<small> kWh</small></div>${vC != null ? `<div class="d ${_clsVar(vC)}">${_fmtVar(vC)} vs ${prec}</div>` : ''}</div>`;
+    <div class="ekpi"><div class="k">Consumo ${anno}</div><div class="v num">${fmtNum(agg.consumo)}<small> kWh</small></div>${vC != null ? `<div class="d ${_clsVar(vC)}">${_fmtVar(vC)} vs ${prec}</div>` : ''}</div>`;
 };
 const _renderKpi = (root) => _renderKpiIn(root.querySelector('#ekpis'), _annoKpi);
 
@@ -366,7 +366,7 @@ const _renderFornitori = (cont, fornAttuale) => {
         <span class="fr-val num">${f.eurKwh.toFixed(3)} €/kWh</span>
       </div>
       <div class="fr-bar"><div class="fr-fill" style="width:${w}%;background:${migliore ? 'linear-gradient(90deg,#22E39A,#5FC3FF)' : 'linear-gradient(90deg,#1C7BE0,#2E9BFF)'}"></div></div>
-      <div class="fr-sub">'${f.dal.slice(2, 4)}–'${f.al.slice(2, 4)} · ${f.n} bollette · ${f.kwh.toLocaleString('it-IT')} kWh · ${fmtEUR(f.spesa)}</div>
+      <div class="fr-sub">'${f.dal.slice(2, 4)}–'${f.al.slice(2, 4)} · ${f.n} bollette · ${fmtNum(f.kwh)} kWh · ${fmtEUR(f.spesa)}</div>
     </div>`;
   }).join('') + `<div class="eprice-note u-mt-6">Prezzo medio tutto compreso (bolletta ÷ kWh).</div>`;
 };

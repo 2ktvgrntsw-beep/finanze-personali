@@ -234,6 +234,7 @@ try {
       ricerca: [{}, { q: 'a' }],
       andamento: [{ voce: 'risparmio' }, { voce: 'desideri' }, { voce: 'emergenza' }, { voce: 'investito' }],
       'una-tantum': [{}, { anno: '2025' }],
+      'fisco-dichiarazioni': [{}, { anno: '2022' }, { anno: '2025' }],
     };
 
     await apriRotte(PARAMETRI);

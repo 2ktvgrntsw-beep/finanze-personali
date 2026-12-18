@@ -1091,6 +1091,70 @@ console.log('\nniente dati nel codice: tutto dal backup (3.66, piano privacy pas
   state.stipendi = PROVA.stipendi;
 }
 
+console.log('\nfisco e dichiarazioni (3.67)');
+{
+  const U = await import('../js/core/utils.js');
+  // regressione: Intl 'it-IT' non mette il punto sotto i 10.000 ("1234,56 €")
+  ok('euro: punto anche sotto i 10.000', U.fmtEUR(1234.56) === '1.234,56\u00a0€', U.fmtEUR(1234.56));
+  ok('euro: milioni e negativi', U.fmtEUR(1234567.891) === '1.234.567,89\u00a0€' && U.fmtEUR(-1234.5) === '-1.234,50\u00a0€');
+  ok('euro: niente "-0,00"', U.fmtEUR(-0.001) === '0,00\u00a0€');
+  ok('euro: arrotondamento come prima', U.fmtEUR(999.995) === '1.000,00\u00a0€' && U.fmtEUR(0.1 + 0.2) === '0,30\u00a0€');
+  ok('euro interi senza ",00"', U.fmtEURint(12345) === '12.345\u00a0€' && U.fmtEURint(12345.5) === '12.345,50\u00a0€');
+  ok('euro compatti col punto', U.fmtEUR0(1234.56) === '1.235€');
+  ok('numeri col punto', U.fmtNum(2500) === '2.500' && U.fmtNum(812) === '812');
+  const sorgenti = ['js/components/stipendi.js', 'js/components/energia.js', 'js/components/energiaBollette.js', 'js/components/fisco.js']
+    .filter(f => /toLocaleString\('it-IT'\)|NumberFormat/.test(readFileSync(new URL('../' + f, import.meta.url), 'utf8')));
+  ok('nessun numero formattato con Intl nelle schermate', sorgenti.length === 0, sorgenti.join(', '));
+
+  const S = await import('../js/services/stipendiService.js');
+  const FS = await import('../js/services/fiscoService.js');
+  state.stipendi = PROVA.stipendi;
+  // regressione: Fisco diceva "tornati col 730" (rimborsi in busta) e Dichiarazioni
+  // "trattenuto più del dovuto" (credito IRPEF): due numeri diversi per la stessa cosa
+  const s = S.saldoDichiarazioni();
+  const inBusta = PROVA.stipendi.reduce((t, b) => t + (b.rimborso_730 || 0), 0);
+  ok('rimborsato dai 730 = arrivato in busta + in arrivo', Math.abs(s.rimborsatoTotale - (inBusta + s.inArrivo)) < 0.01,
+    `${s.rimborsatoTotale} vs ${inBusta} + ${s.inArrivo}`);
+  ok('Fisco e Dichiarazioni contano lo stesso rimborso', Math.abs(S.fiscoTotale().rimborso - s.incassato) < 0.01);
+  const r22 = S.rimborsoDi(2022);
+  ok('rimborso di un 730: previsto, arrivato, quando', r22.previsto > 0 && !r22.inArrivo && r22.arrivo.anno === 2023 && r22.arrivo.mese === 7,
+    JSON.stringify(r22));
+  ok('rimborso = credito IRPEF + addizionali e acconti', Math.abs(r22.credito + r22.altro - r22.previsto) < 0.01);
+  const ultimo = DICHIARAZIONI[DICHIARAZIONI.length - 1];
+  const senzaArrivo = PROVA.stipendi.filter(b => b.rimborso_730_anno !== ultimo.anno);
+  state.stipendi = senzaArrivo;
+  ok('rimborso non ancora in busta: in arrivo', S.rimborsoDi(ultimo.anno).inArrivo && S.rimborsoAtteso()?.anno === ultimo.anno);
+  ok('...e il totale lo dice', S.saldoDichiarazioni().inArrivo === S.rimborsoDi(ultimo.anno).residuo);
+  state.stipendi = PROVA.stipendi;
+  ok('anno senza 730: nessun rimborso', S.rimborsoDi(2030) === null);
+
+  // una tabella sola, per anno d'imposta
+  const st = S.storicoFiscale();
+  ok('storico: anni dal più recente, 730 e buste insieme', st[0].anno > st[st.length - 1].anno
+    && st.some(a => a.impostaDovuta != null) && st.some(a => a.impostaDovuta == null));
+  ok('storico: trattenuto = somma delle voci', st.filter(a => a.voci).every(a =>
+    Math.abs(Object.values(a.voci).reduce((t, v) => t + v, 0) - a.trattenuto) < 0.01));
+
+  // il prospetto di un 730 torna dall'inizio alla fine
+  for (const d of DICHIARAZIONI) {
+    const p = FS.prospetto730(d.anno);
+    const v = (k) => p.righe.find(r => r.k === k)?.val || 0;
+    ok(`${d.anno}: complessivo − deduzioni = imponibile`, Math.abs(v('complessivo') + v('deduzioni') - v('imponibile')) < 1);
+    ok(`${d.anno}: lorda − detrazioni = netta`, Math.abs(v('lorda') + v('detrazioni') - v('netta')) < 1);
+    ok(`${d.anno}: netta − ritenute = saldo`, Math.abs(Math.abs(v('netta') + v('ritenute')) - v('saldo')) < 1);
+    const det = p.righe.find(r => r.k === 'detrazioni');
+    ok(`${d.anno}: le voci delle detrazioni fanno il totale`, Math.abs(det.voci.reduce((t, x) => t + x.val, 0) + det.val) < 1);
+  }
+  ok('prospetto di un anno senza 730: nessuno', FS.prospetto730(2030) === null);
+
+  // regressione: "rata 10 di 10" attaccato all'importo — la classe .r esisteva solo dentro .ybody
+  const fisco = readFileSync(new URL('../js/components/fisco.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../css/styles.css', import.meta.url), 'utf8');
+  ok('rate attese su righe a due colonne', fisco.includes('class="fx-rata"') && /\.fx-rata\{display:flex/.test(css));
+  ok('niente stili statici nelle pagine Fisco', !/style="(?![^"]*\$\{)/.test(fisco));
+  ok('un solo rosso fra le imposte', S.VOCI_IMPOSTE.filter(v => /^#(FF3B5C|E2001A)$/i.test(v.colore)).length === 1);
+}
+
 console.log('\nnessun file orfano');
 {
   // Ogni modulo in js/ deve essere raggiungibile da app.js seguendo gli import.

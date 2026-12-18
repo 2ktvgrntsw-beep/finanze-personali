@@ -12,6 +12,7 @@
 
 import { dichiarazioni, dichiarazioneDi, creditiInMaturazione, dedottoDi } from '../core/dichiarazioni.js';
 import { round2 } from '../core/utils.js';
+import { rimborsoDi, verificaFiscale } from './stipendiService.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // DEDUZIONI di un anno.
@@ -103,5 +104,53 @@ export const attesoAnno = (anno) => {
     ultimoAnno: c.ultimoAnno, residuoTotale: c.residuoTotale,
     // il 730 di quest'anno non c'è ancora: è una previsione basata sulle rate note
     dichiarato: !!dichiarazioneDi(a),
+  };
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PROSPETTO DI UN 730 (3.67): la pagina Dichiarazioni racconta un anno alla volta,
+// nell'ordine del modello. Ogni riga "meno" porta con se' le sue voci, cosi' la somma
+// si legge senza saltare fra tre tabelle diverse.
+//   tipo: 'base' (punto di partenza) · 'meno' (si toglie) · 'tappa' (subtotale) · 'saldo'
+// ─────────────────────────────────────────────────────────────────────────────
+export const prospetto730 = (anno) => {
+  const d = dichiarazioneDi(Number(anno));
+  if (!d) return null;
+  const righe = [{ k: 'complessivo', nome: 'Reddito complessivo', val: d.redditoComplessivo, tipo: 'base' }];
+  const ded = [
+    { nome: 'Abitazione principale', val: d.deduzioneAbit || 0 },
+    { nome: 'Oneri deducibili', val: d.oneriDeducibili || 0 },
+  ].filter(v => v.val > 0);
+  if (ded.length) righe.push({ k: 'deduzioni', nome: 'Deduzioni', val: -round2(ded.reduce((t, v) => t + v.val, 0)), tipo: 'meno', voci: ded });
+  righe.push({ k: 'imponibile', nome: 'Reddito imponibile', val: d.imponibile, tipo: 'tappa' });
+  righe.push({ k: 'lorda', nome: 'IRPEF lorda', val: d.impostaLorda, tipo: 'base' });
+  const det = detrazioniAnnuali().find(x => x.anno === d.anno);
+  const vociDet = [...det.voci.map(v => ({ nome: v.nome, val: v.val })),
+    ...(det.resto ? [{ nome: 'Altri crediti d\'imposta', val: det.resto }] : [])];
+  righe.push({ k: 'detrazioni', nome: 'Detrazioni', val: -det.totale, tipo: 'meno', voci: vociDet });
+  righe.push({ k: 'netta', nome: 'IRPEF netta', val: d.impostaNetta, tipo: 'tappa' });
+  righe.push({ k: 'ritenute', nome: 'Ritenute in busta', val: -d.ritenute, tipo: 'meno' });
+  const credito = d.differenza < 0;
+  righe.push({ k: 'saldo', nome: credito ? 'A credito' : 'A debito', val: Math.abs(d.differenza), tipo: 'saldo' });
+
+  const ded730 = deduzioniAnno(d.anno);
+  const prev = ded730.voci.find(v => v.k === 'previdenza');
+  const v = verificaFiscale().find(x => x.anno === d.anno) || {};
+  const avvisi = [
+    ...(Math.abs(v.scartoArchivio || 0) > 1
+      ? [`Le buste sommano ${round2(v.sommaIrpef)} € di IRPEF contro ${round2(d.ritenute)} € certificati.`] : []),
+    ...(v.daVerificare || []),
+  ];
+  return {
+    anno: d.anno, presentata: d.presentata, righe, credito,
+    aliquotaReale: d.redditoComplessivo ? round2(d.impostaNetta / d.redditoComplessivo * 100) : 0,
+    rimborso: rimborsoDi(d.anno),
+    // la previdenza complementare e' gia' fuori dal reddito complessivo: si dice a parte
+    previdenzaInBusta: prev ? prev.val : 0,
+    risparmioDeduzioni: ded730.voci.length ? ded730.risparmioStimato : 0,
+    aliquotaMarginale: ded730.aliquotaMarginale,
+    avvisi,
+    // informazione, non avviso: con due datori nello stesso anno il conguaglio lo fa il 730
+    note: v.piuDatori ? ['Due datori: conguaglio nel 730.'] : [],
   };
 };
