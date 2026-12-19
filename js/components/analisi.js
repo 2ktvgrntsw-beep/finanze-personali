@@ -17,7 +17,7 @@ import { andamentoCardHTML, bindAndamento } from './andamento.js';
 import { elencoTag, viaggiAConfronto } from '../services/tagService.js';
 import { apriGestioneTag } from './tag.js';
 
-let _tab = 'categoria';   // 'categoria' | 'anno' | 'tag'
+let _tab = 'categoria';   // 'categoria' | 'anno' | 'tag' | 'panieri'
 let _annoSel = String(new Date().getFullYear());
 // stato drill per la vista "categoria nel tempo"
 let _cMacro = '', _cCat = '', _cSub = '', _cAnno = '', _cTipo = 'spesa';
@@ -57,6 +57,7 @@ export const renderAnalisi = async (root, params = {}) => {
       <button data-t="categoria" class="${_tab === 'categoria' ? 'on' : ''}">Categoria</button>
       <button data-t="anno" class="${_tab === 'anno' ? 'on' : ''}">Anno</button>
       <button data-t="tag" class="${_tab === 'tag' ? 'on' : ''}">Tag</button>
+      <button data-t="panieri" class="${_tab === 'panieri' ? 'on' : ''}">Panieri</button>
     </div>`;
     headSeg.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
       _tab = b.dataset.t;
@@ -69,7 +70,8 @@ export const renderAnalisi = async (root, params = {}) => {
   const body = root.querySelector('#analisi-body');
   if (_tab === 'categoria') _renderCategoriaTempo(body, root);
   else if (_tab === 'anno') _renderAnno(body, root);
-  else _renderTag(body, root);
+  else if (_tab === 'tag') _renderTag(body, root);
+  else { body.innerHTML = panieriSezioneHTML(); bindPanieri(body); }
 };
 
 // ---- VISTA PROTAGONISTA: una categoria nel tempo ----
@@ -82,10 +84,8 @@ const _renderCategoriaTempo = (body, root) => {
       <div class="cat-grid compatta">
         ${macros.map(m => `<div class="cat-cell" data-macro="${escapeHtml(m)}"><div class="ci">${iconaMacro(m)}</div><span>${escapeHtml(m)}</span></div>`).join('')}
       </div>
-      ${andamentoCardHTML()}
-      ${panieriSezioneHTML()}`;
+      ${andamentoCardHTML()}`;
     body.querySelectorAll('[data-macro]').forEach(el => el.addEventListener('click', () => { location.hash = buildHash('analisi', { macro: el.dataset.macro }); }));
-    bindPanieri(body);
     bindAndamento(body);
     return;
   }

@@ -157,6 +157,11 @@ movimentiService. L'anno in corso contro lo STESSO TRATTO dell'anno prima (fino 
 giorno); niente percentuale se uno dei due anni e' incompleto (`annoIncompleto`, il primo
 anno partito dopo gennaio). La usano Analisi (Anno, Categoria), i panieri e lo storico KPI.
 Analisi › Anno non mostra gli anni futuri (movimenti gia' datati).
+Panieri (3.73): scheda "Panieri" di Analisi (Categoria · Anno · Tag · Panieri).
+`analisiPaniere(voci)` di panieriService: anni fino a oggi, primo anno incompleto senza %,
+confronto SENZA una tantum (che hanno un segmento loro), 4 voci colorate + Altro
+(`COLORI_PANIERE`, mai tinte generate); `vociPaniereAnno` per la tabella delle voci.
+"Elimina" sta dentro la scheda di modifica.
 `fondoPensioneService.js` (il conto investimenti segnato `fondoPensione: true` vale i
 contributi delle buste fino a oggi + i versamenti volontari; calcolato, mai copiato.
 Fuori dal patrimonio liquido: pseudo-tipo 'previdenza' negli esclusi. Lo storico del

@@ -1525,5 +1525,32 @@ console.log('\ntag: elenco con lo speso e viaggi a confronto (3.72)');
   ok('una sola pagina dei tag: niente rotta #/tag', !/registerRoute\('tag'/.test(app) && nav.genitoreDi('tag')?.name !== 'impostazioni');
 }
 
+console.log('\npanieri: anni, una tantum, voci (3.73)');
+{
+  const PS = await import('../js/services/panieriService.js');
+  const prima = state.movimenti;
+  const sp = (id, data, imp, macro, cat, tag = []) => ({ id, data, annomese: data.slice(0, 7), tipo: 'spesa', imp, macro, cat, sub: '', tag });
+  state.movimenti = [sp('x0', '2023-05-01', 10, 'Altro', 'Varie')];   // i dati partono a maggio 2023
+  for (const a of [2023, 2024, 2025]) for (let m = 5; m <= 12; m++) state.movimenti.push(sp(`c${a}${m}`, `${a}-${String(m).padStart(2, '0')}-10`, 100, 'Trasporti', 'Carburante'));
+  for (const a of [2024, 2025]) for (let m = 1; m <= 4; m++) state.movimenti.push(sp(`d${a}${m}`, `${a}-0${m}-10`, 100, 'Trasporti', 'Carburante'));
+  state.movimenti.push(sp('auto', '2025-07-20', 15000, 'Trasporti', 'Auto', ['una tantum']));
+  state.movimenti.push(sp('fut', '2027-01-10', 500, 'Trasporti', 'Carburante'));
+  const voci = [{ macro: 'Trasporti', cat: 'Carburante' }, { macro: 'Trasporti', cat: 'Auto' }, { macro: 'Assicurazioni', cat: 'Trasporti' }];
+  const r = PS.analisiPaniere(voci, '2026-06-30');
+  ok('panieri: niente anni futuri', r.anni.every(a => a.anno <= '2026'), r.anni.map(a => a.anno).join(','));
+  const a23 = r.anni.find(a => a.anno === '2023'), a24 = r.anni.find(a => a.anno === '2024'), a25 = r.anni.find(a => a.anno === '2025');
+  ok('panieri: il primo anno parziale e\' segnato e non ha percentuale', a23.incompleto === '2023-05' && a23.confronto.pct === null && a24.confronto.pct === null);
+  // Regressione: l'una tantum faceva sembrare un rincaro (+1250%) l'anno dell'auto
+  ok('panieri: il confronto lascia fuori le una tantum', a25.confronto.pct === 0 && a25.unaTantum === 15000 && a25.tot === 16200, JSON.stringify(a25.confronto));
+  ok('panieri: una tantum in un segmento suo', r.segmenti.some(sg => sg.k === 'ut') && a25.valori.ut === 15000);
+  ok('panieri: nome breve, percorso intero se ambiguo', PS.nomeBreve(voci[0], voci) === 'Carburante' && PS.nomeBreve(voci[2], voci) === 'Assicurazioni › Trasporti');
+  const tante = Array.from({ length: 6 }, (_, i) => ({ macro: 'M' + i }));
+  state.movimenti = tante.map((v, i) => sp('t' + i, '2025-03-01', 10 * (i + 1), v.macro, 'x'));
+  const r2 = PS.analisiPaniere(tante, '2026-06-30');
+  ok('panieri: al massimo 4 voci colorate, il resto in Altro', r2.segmenti.length === 5 && r2.segmenti[4].k === 'altro' && r2.segmenti[0].nome === 'M5');
+  ok('panieri: voci dell\'anno dalla piu\' pesante con la quota', PS.vociPaniereAnno(tante, '2025')[0].nome === 'M5' && PS.vociPaniereAnno(tante, '2025')[0].pct === 29);
+  state.movimenti = prima;
+}
+
 console.log(`\n${passati} passati, ${falliti} falliti\n`);
 process.exit(falliti ? 1 : 0);

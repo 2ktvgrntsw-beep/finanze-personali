@@ -275,7 +275,7 @@ export const backupProva = (fino = null) => {
     movimenti, conti, categorie, tag: [], ricorrenti, regole: [], snapshot: [],
     mutuo: [mutuo], finanziamenti: [prestito], eventiMutuo: [], suggerimenti, bollette,
     obiettivi: [{ anno: aOggi, target: 15000 }],
-    panieri: [{ id: 'pan-auto', nome: 'Auto', voci: [{ macro: 'Trasporti', cat: 'Carburante' }, { macro: 'Trasporti', cat: 'Rate Auto' }] }],
+    panieri: [{ id: 'pan-auto', nome: 'Auto', voci: [{ macro: 'Trasporti', cat: 'Carburante' }, { macro: 'Trasporti', cat: 'Rate Auto' }, { macro: 'Trasporti', cat: 'Auto' }] }],
     stipendi, consumiMensili, strumenti, natura,
     fisco: recordFisco({ dichiarazioni, certificati, interventi }),
   };
