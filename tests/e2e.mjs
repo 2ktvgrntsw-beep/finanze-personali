@@ -308,7 +308,21 @@ try {
     };
 
     await vaiTag();
-    ok('Altro › Tag apre Analisi › Tag', await page.evaluate(() => !!document.querySelector('#head-seg [data-t="tag"].on')));
+    ok('Altro › Tag apre Analisi › Tag', await page.evaluate(() => !!document.querySelector('.tab-analisi [data-t="tag"].on')));
+    // Analisi › Confronta (3.81): tre modi, righe per categoria, niente NaN e niente scorrimento di lato
+    for (const modo of ['anni', '12mesi', 'mese']) {
+      await page.click('.tab-analisi [data-t="confronta"]');
+      await page.click(`#cf-modo [data-m="${modo}"]`);
+      const st = await page.evaluate(() => ({ righe: document.querySelectorAll('.cf-riga').length, txt: document.querySelector('#analisi-body').innerText,
+        lato: document.documentElement.scrollWidth > window.innerWidth + 1 }));
+      ok(`Analisi › Confronta (${modo}) si apre con le categorie`, st.righe > 0 && !/NaN|undefined/.test(st.txt) && !st.lato, `${st.righe} righe`);
+    }
+    await page.click('.cf-riga');
+    await page.waitForSelector('.sheet');
+    ok('Confronta: toccando una categoria si vedono i suoi movimenti', (await page.locator('.sheet .mov').count()) > 0);
+    await page.keyboard.press('Escape').catch(() => {});
+    await page.evaluate(() => document.querySelectorAll('.sheet-backdrop, .sheet-bg, .overlay').forEach(e => e.click()));
+    await vaiTag();
     const riga = await page.locator('[data-tsceglie="Sicilia"]').first().innerText();
     ok('l\'elenco dei tag mostra movimenti e speso', /3 mov/.test(riga) && /€/.test(riga), riga.replace(/\n/g, ' '));
 

@@ -1663,5 +1663,49 @@ console.log('\nEnergia: didascalie brevi (3.80)');
   ok('Energia: etichette del prezzo corte', testi.length >= 2 && testi.every(t => t.length <= 28) && note.filter(t => !t.startsWith('$')).every(t => t.length <= 40), JSON.stringify(testi));
 }
 
+console.log('\nAnalisi › Confronta (3.81)');
+{
+  const CS = await import('../js/services/confrontoService.js');
+  const prima = { m: state.movimenti, n: state.natura };
+  const sp = (id, data, imp, macro, cat, tag = []) => ({ id, data, annomese: data.slice(0, 7), tipo: 'spesa', imp, macro, cat, sub: '', tag });
+  state.natura = {};
+  state.movimenti = [
+    // Svago: stesse volte, piu' cari
+    sp('a1', '2024-02-01', 20, 'Svago', 'Cinema'), sp('a2', '2024-05-01', 20, 'Svago', 'Cinema'),
+    sp('b1', '2026-02-01', 40, 'Svago', 'Cinema'), sp('b2', '2026-05-01', 40, 'Svago', 'Cinema'),
+    // Casa: piu' spesso, meno cari
+    sp('a3', '2024-03-01', 100, 'Casa', 'Oggetti'),
+    sp('b3', '2026-03-01', 20, 'Casa', 'Oggetti'), sp('b4', '2026-03-02', 20, 'Casa', 'Oggetti'), sp('b5', '2026-03-03', 20, 'Casa', 'Oggetti'),
+    // sparita e nuova
+    sp('a4', '2024-04-01', 300, 'Casa', 'Mobili'), sp('b6', '2026-04-01', 50, 'Sport', 'Palestra'),
+    // una tantum: fuori dal confronto
+    sp('b7', '2026-04-02', 5000, 'Trasporti', 'Auto', ['una tantum']),
+    // dopo lo stesso giorno: fuori quando l'anno in corso e' tagliato
+    sp('a5', '2024-11-20', 999, 'Svago', 'Cinema'),
+  ];
+  const oggi = '2026-06-30';
+  const { A, B } = CS.periodiConfronto('anni', { annoA: '2024', annoB: '2026' }, oggi);
+  ok('confronta: anni tagliati allo stesso giorno se uno e\' l\'anno in corso', A.a === '2024-06-30' && B.a === '2026-06-30' && A.da === '2024-01-01');
+  const intero = CS.periodiConfronto('anni', { annoA: '2023', annoB: '2024' }, oggi);
+  ok('confronta: anni passati interi', intero.A.a === '2023-12-31' && intero.B.a === '2024-12-31');
+  const r = CS.confrontoAbitudini(A, B);
+  const c = (cat) => r.categorie.find(x => x.cat === cat);
+  ok('confronta: una tantum e giorni dopo il taglio esclusi', r.totA === 440 && r.totB === 190, `${r.totA} ${r.totB}`);
+  ok('confronta: piu\' cari', c('Cinema').motivo === 'più cari' && c('Cinema').mediaB === 40 && c('Cinema').nB === 2);
+  ok('confronta: piu\' spesso, meno cari', c('Oggetti').motivo === 'più spesso, meno cari');
+  ok('confronta: sparita e nuova', c('Mobili').motivo === 'sparita' && c('Palestra').motivo === 'nuova');
+  ok('confronta: in ordine di differenza', r.categorie[0].cat === 'Mobili');
+  ok('confronta: composizione con colori fissi', r.composizione.B[0].colore === '#338ced' && r.composizione.B.reduce((t, s) => t + s.v, 0) === 190);
+  ok('confronta: motivo "meno spesso"', CS.motivoCambio({ nA: 10, nB: 5, mediaA: 10, mediaB: 11 }) === 'meno spesso');
+  ok('confronta: motivo "come prima"', CS.motivoCambio({ nA: 10, nB: 10, mediaA: 10, mediaB: 10.5 }) === 'come prima');
+  const m12 = CS.periodiConfronto('12mesi', {}, '2026-03-31');
+  ok('confronta: 12 mesi contro i 12 prima', m12.B.da === '2025-04-01' && m12.A.da === '2024-04-01' && m12.A.a === '2025-03-31', JSON.stringify(m12));
+  const me = CS.periodiConfronto('mese', {}, '2026-12-19');
+  ok('confronta: mese contro lo stesso tratto dell\'anno prima', me.A.da === '2025-12-01' && me.A.a === '2025-12-19' && me.B.da === '2026-12-01');
+  ok('confronta: anni con spese, senza anni futuri', CS.anniConfrontabili(oggi).join() === '2024,2026');
+  ok('confronta: periodo prima dei dati = incompleto', CS.periodoIncompleto({ da: '2023-01-01' }, '2024-02-01') && !CS.periodoIncompleto({ da: '2024-03-01' }, '2024-02-01'));
+  state.movimenti = prima.m; state.natura = prima.n;
+}
+
 console.log(`\n${passati} passati, ${falliti} falliti\n`);
 process.exit(falliti ? 1 : 0);

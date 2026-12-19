@@ -172,6 +172,11 @@ prestiti) di ricorrentiService; date brevi `fmtGiornoMese`/`fmtMeseAnno` di util
 Mutuo (3.79): `interessiPrestito` (pagati / da pagare) e `simulaEstinzione` (estinzione oggi a
 rata invariata: interessi risparmiati, mesi in meno, nuova fine) di prestitiService; la
 simulazione non salva nulla.
+Analisi (3.81): le schede (Categorie · Anni · Tag · Panieri · Confronta) stanno in una barra
+sotto l'header (`.tab-analisi`), non piu' nell'header. Confronta: `confrontoAbitudini(A, B)` di
+confrontoService (per categoria totale, volte, media e `motivoCambio`; composizione per macro
+con `COLORI_PANIERE`; bisogni/desideri da `vociTra`), periodi da `periodiConfronto` (anni
+tagliati allo stesso giorno se uno e' l'anno in corso, 12 mesi, mese); una tantum fuori.
 Panieri (3.73): scheda "Panieri" di Analisi (Categoria · Anno · Tag · Panieri).
 `analisiPaniere(voci)` di panieriService: anni fino a oggi, primo anno incompleto senza %,
 confronto SENZA una tantum (che hanno un segmento loro), 4 voci colorate + Altro
