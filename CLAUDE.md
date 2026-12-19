@@ -148,6 +148,11 @@ adesione (`plafondPrimaOccupazione`).
 Deduzione del fondo pensione (3.69): UNA pagina, `#/deduzione` (figlia del Fisco), l'unica
 con la barra del tetto (test). Il Fisco ha la card d'ingresso sempre visibile; Stipendi ›
 Fondo pensione parla solo di soldi versati e ha una riga "Deduzione fiscale ›".
+Confronto con l'anno prima (3.71): UNA regola, `confrontoAnnoPrima(filtro, anno)` di
+movimentiService. L'anno in corso contro lo STESSO TRATTO dell'anno prima (fino allo stesso
+giorno); niente percentuale se uno dei due anni e' incompleto (`annoIncompleto`, il primo
+anno partito dopo gennaio). La usano Analisi (Anno, Categoria), i panieri e lo storico KPI.
+Analisi › Anno non mostra gli anni futuri (movimenti gia' datati).
 `fondoPensioneService.js` (il conto investimenti segnato `fondoPensione: true` vale i
 contributi delle buste fino a oggi + i versamenti volontari; calcolato, mai copiato.
 Fuori dal patrimonio liquido: pseudo-tipo 'previdenza' negli esclusi. Lo storico del

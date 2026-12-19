@@ -2,7 +2,7 @@
 
 import { dbAdd, dbDelete, dbBulkPut } from '../core/db.js';
 import { state, refreshAll, contoByNome } from '../core/store.js';
-import { uid, round2, annomese, annoDi } from '../core/utils.js';
+import { uid, round2, annomese, annoDi, todayISO } from '../core/utils.js';
 import { apprendiDaMovimento, riallineaSuggerimenti } from './suggerimentiService.js';
 
 // --- CRUD ---
@@ -237,6 +237,33 @@ export const baselineSpeseMensile = (meseCorrente) => {
 
 // vecchio nome, mantenuto per non rompere eventuali import esterni
 export const mediaSpeseMensile = baselineSpeseMensile;
+
+// --- Confronto con l'anno prima A PARITA' DI CALENDARIO (3.71) ---
+// Unica regola per Analisi (Anno e Categoria) e per i panieri. L'anno in corso si
+// confronta con lo STESSO TRATTO dell'anno prima (1 gennaio - stesso giorno): a marzo
+// tre mesi contro dodici davano un -75% che era solo il calendario. Un anno con i dati
+// partiti dopo gennaio (il primo) e' "incompleto": niente percentuale, non vuol dire nulla.
+export const primaDataMovimenti = () => state.movimenti.reduce((m, x) => (x.data < m ? x.data : m), '9999');
+
+// 'AAAA-MM' del primo movimento se `anno` e' il primo anno e parte dopo gennaio, altrimenti null
+export const annoIncompleto = (anno, primaData = primaDataMovimenti()) =>
+  (String(anno) === primaData.slice(0, 4) && primaData.slice(5) > '01-31' ? primaData.slice(0, 7) : null);
+
+// somma degli importi dei movimenti che passano `filtro` nell'anno, fino al giorno 'MM-GG' incluso
+export const sommaAnno = (filtro, anno, finoMMGG = null) => round2(state.movimenti.reduce((s, m) => {
+  if (m.data.slice(0, 4) !== String(anno) || !filtro(m)) return s;
+  return finoMMGG && m.data.slice(5) > finoMMGG ? s : s + m.imp;
+}, 0));
+
+export const confrontoAnnoPrima = (filtro, anno, oggi = todayISO()) => {
+  const a = String(anno), prima = String(Number(a) - 1);
+  const parziale = a === oggi.slice(0, 4);
+  const finoA = parziale ? oggi.slice(5) : null;
+  const cur = sommaAnno(filtro, a, finoA), prec = sommaAnno(filtro, prima, finoA);
+  const pd = primaDataMovimenti();
+  const valido = prec > 0 && !annoIncompleto(prima, pd) && !annoIncompleto(a, pd) && prima >= pd.slice(0, 4);
+  return { anno: a, prima, cur, prec, parziale, finoA, pct: valido ? Math.round((cur - prec) / prec * 100) : null };
+};
 
 // --- Spese per anno (vista Anno) ---
 export const spesePerAnno = () => {

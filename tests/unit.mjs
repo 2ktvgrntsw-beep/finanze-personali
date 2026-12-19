@@ -1473,5 +1473,28 @@ console.log('\nnessun file orfano');
   ok('tipo prevalente di una macro', tipoPrevalenteMacro('Casa', movsProva) === 'spesa' && tipoPrevalenteMacro('Entrate', movsProva) === 'entrata');
 }
 
+console.log('\nconfronto con l\'anno prima a parita\' di calendario (3.71)');
+{
+  const MS = await import('../js/services/movimentiService.js');
+  const mv = (id, data, imp, macro = 'Casa') => ({ id, data, annomese: data.slice(0, 7), tipo: 'spesa', imp, tag: [], macro, cat: 'X', sub: '' });
+  const prima = state.movimenti;
+  // dati da aprile 2023; 2024 e 2025 interi (100 al mese); 2026 fino a marzo (100 al mese)
+  const lista = [mv('p', '2023-04-10', 100)];
+  for (const a of [2024, 2025]) for (let m = 1; m <= 12; m++) lista.push(mv(`${a}-${m}`, `${a}-${String(m).padStart(2, '0')}-15`, 100));
+  for (let m = 1; m <= 3; m++) lista.push(mv(`26-${m}`, `2026-0${m}-15`, 100));
+  lista.push(mv('fut', '2026-03-31', 999));   // dopo "oggi": fuori dal tratto
+  state.movimenti = lista;
+  const spese = (m) => m.tipo === 'spesa';
+  // Regressione: Analisi › Anno confrontava gennaio-marzo 2026 con TUTTO il 2025 (-75%).
+  const c = MS.confrontoAnnoPrima(spese, '2026', '2026-03-20');
+  ok('anno in corso contro lo stesso tratto dell\'anno prima: 0%, non -75%', c.pct === 0 && c.cur === 300 && c.prec === 300 && c.parziale, JSON.stringify(c));
+  ok('anno chiuso contro anno chiuso', MS.confrontoAnnoPrima(spese, '2025', '2026-03-20').pct === 0);
+  ok('primo anno partito ad aprile: incompleto', MS.annoIncompleto('2023') === '2023-04' && MS.annoIncompleto('2024') === null);
+  ok('contro un anno incompleto niente percentuale', MS.confrontoAnnoPrima(spese, '2024', '2026-03-20').pct === null);
+  ok('il primo anno non ha un anno prima', MS.confrontoAnnoPrima(spese, '2023', '2026-03-20').pct === null);
+  ok('filtro per categoria', MS.confrontoAnnoPrima(m => m.macro === 'Viaggi', '2025', '2026-03-20').pct === null);
+  state.movimenti = prima;
+}
+
 console.log(`\n${passati} passati, ${falliti} falliti\n`);
 process.exit(falliti ? 1 : 0);

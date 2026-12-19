@@ -6,11 +6,11 @@
 //  3. Tag: confronto tra tag (pronto per quando ci saranno).
 
 import { state } from '../core/store.js';
-import { fmtEUR, fmtEUR0, escapeHtml, nomeMese, annoDi } from '../core/utils.js';
+import { fmtEUR, fmtEUR0, escapeHtml, nomeMese, annoDi, todayISO } from '../core/utils.js';
 import { iconaMacro, UI_SVG } from '../core/icons.js';
 import { navigate, buildHash } from '../core/router.js';
 import { abilitaSwipeIndietro } from './shared.js';
-import { spesePerAnno, aggregaPerLivello, soloSpese, tipoPrevalenteMacro } from '../services/movimentiService.js';
+import { spesePerAnno, aggregaPerLivello, soloSpese, tipoPrevalenteMacro, confrontoAnnoPrima, eUnaTantum } from '../services/movimentiService.js';
 import { panieriSezioneHTML, bindPanieri } from './panieri.js';
 import { listaMacro, categoriaHaSub } from '../services/categorieService.js';
 import { andamentoCardHTML, bindAndamento } from './andamento.js';
@@ -118,7 +118,6 @@ const _renderCategoriaTempo = (body, root) => {
   // Senza, a settembre l'app confrontava otto mesi contro dodici e annunciava un -57%
   // che era solo il calendario: il confronto onesto gennaio-agosto diceva -35%.
   const annoOggi = String(new Date().getFullYear());
-  const meseOggi = new Date().getMonth() + 1;
   const anniCompleti = anni.filter(a => a !== annoOggi);
   const mediaAnnua = anniCompleti.length
     ? anniCompleti.reduce((s, a) => s + perAnno[a], 0) / anniCompleti.length
@@ -134,28 +133,15 @@ const _renderCategoriaTempo = (body, root) => {
   // gli investimenti azzurri, le spese rosse. Il delta segue la logica giusta:
   // per le entrate crescere è positivo, per le spese è negativo.
   const lblTipo = tipoMacro === 'entrata' ? 'Entrate' : tipoMacro === 'trasferimento' ? 'Investito' : 'Spesa';
-  const clsTipo = tipoMacro === 'entrata' ? 'en' : tipoMacro === 'trasferimento' ? 'tr' : 'sp';
+  const clsTipo = tipoMacro === 'entrata' ? 'en' : tipoMacro === 'trasferimento' ? 'tr' : 'sa';
   const colTipo = tipoMacro === 'entrata' ? 'var(--up)' : tipoMacro === 'trasferimento' ? 'var(--transfer)' : 'var(--accent)';
-  const parziale = _cAnno === annoOggi;
-  // somma del ramo selezionato in un anno, fermandosi a un certo mese incluso
-  const sommaFinoA = (anno, meseMax) => state.movimenti.reduce((s, m) => {
-    if (!filtraTipo(m) || m.macro !== _cMacro) return s;
-    if (_cCat && m.cat !== _cCat) return s;
-    if (_cSub && m.sub !== _cSub) return s;
-    if (m.data.slice(0, 4) !== anno) return s;
-    if (meseMax && Number(m.data.slice(5, 7)) > meseMax) return s;
-    return s + m.imp;
-  }, 0);
-
   let deltaAnno = '';
   if (prevAnno) {
-    const cur = parziale ? sommaFinoA(_cAnno, meseOggi) : totaleAnno;
-    const prec = parziale ? sommaFinoA(prevAnno, meseOggi) : perAnno[prevAnno];
-    if (prec > 0) {
-      const pct = Math.round((cur - prec) / prec * 100);
-      const buono = tipoMacro === 'spesa' ? pct <= 0 : pct >= 0;
-      const finestra = parziale ? ` gen-${nomeMese(meseOggi - 1).slice(0, 3).toLowerCase()}` : '';
-      deltaAnno = `<div class="delta ${buono ? 'better' : 'worse'} num" style="margin-top:3px">${pct > 0 ? '+' : ''}${pct}% vs ${prevAnno}${finestra}</div>`;
+    const filtro = (m) => filtraTipo(m) && m.macro === _cMacro && (!_cCat || m.cat === _cCat) && (!_cSub || m.sub === _cSub);
+    const c = confrontoAnnoPrima(filtro, _cAnno);
+    if (c.pct != null) {
+      const buono = tipoMacro === 'spesa' ? c.pct <= 0 : c.pct >= 0;
+      deltaAnno = `<div class="delta ${c.pct === 0 ? 'u-c-txtm3' : buono ? 'better' : 'worse'} num u-mt-4">${c.pct > 0 ? '+' : ''}${c.pct}% vs ${c.prima}</div>`;
     }
   }
 
@@ -202,7 +188,7 @@ const _renderCategoriaTempo = (body, root) => {
         ${_cCat ? `<span class="cc-ctx">${escapeHtml(_cMacro)}${_cSub ? ' › ' + escapeHtml(_cCat) : ''}</span>` : ''}
       </div>
       <div style="display:flex;width:100%">
-      <div class="cell"><div class="lbl">${lblTipo} ${_cAnno}</div><div class="val ${clsTipo} num">${fmtEUR(totaleAnno)}</div>${deltaAnno}</div>
+      <div class="cell"><div class="lbl">${lblTipo} ${_cAnno === String(new Date().getFullYear()) ? `al ${_giornoOggi()}` : _cAnno}</div><div class="val ${clsTipo} num">${fmtEUR(totaleAnno)}</div>${deltaAnno}</div>
       <div class="cell"><div class="lbl">Media/anno</div><div class="val sa num">${fmtEUR0(mediaAnnua)}</div></div>
       <div class="cell"><div class="lbl">Totale ${anni.length} anni</div><div class="val sa num">${fmtEUR0(totale)}</div></div>
       </div>
@@ -265,9 +251,14 @@ const _renderCategoriaTempo = (body, root) => {
   }));
 };
 
+// "19 dic": l'anno in corso si confronta con lo stesso tratto dell'anno prima
+const _giornoOggi = () => { const o = todayISO(); return `${Number(o.slice(8))} ${nomeMese(Number(o.slice(5, 7)) - 1).slice(0, 3).toLowerCase()}`; };
+
 // ---- VISTA: un anno, tutte le categorie ----
 const _renderAnno = (body, root) => {
-  const dati = spesePerAnno();
+  // gli anni futuri (movimenti gia' datati, es. prenotazioni) non sono anni da analizzare
+  const annoOggi = String(new Date().getFullYear());
+  const dati = spesePerAnno().filter(d => d.anno <= annoOggi);
   if (!dati.length) { body.innerHTML = '<div class="empty">Nessun dato</div>'; return; }
   const anniDisp = dati.map(d => d.anno);
   if (!anniDisp.includes(_annoSel)) _annoSel = anniDisp[anniDisp.length - 1];
@@ -277,17 +268,17 @@ const _renderAnno = (body, root) => {
   const max = Math.max(...dati.map(d => d.totale));
 
   const movAnno = state.movimenti.filter(m => m.data.startsWith(_annoSel));
-  const totAnno = soloSpese(movAnno).reduce((s, m) => s + m.imp, 0);
+  const speseAnno = soloSpese(movAnno);
+  const totAnno = speseAnno.reduce((s, m) => s + m.imp, 0);
+  const unaTantum = speseAnno.filter(eUnaTantum).reduce((s, m) => s + m.imp, 0);
   const righe = aggregaPerLivello(movAnno, 'macro');
   const maxCat = righe.length ? righe[0].totale : 1;
-  const isCorrente = _annoSel === String(new Date().getFullYear());
+  const isCorrente = _annoSel === annoOggi;
   const mesiTrascorsi = isCorrente ? (new Date().getMonth() + 1) : 12;
 
-  let deltaHTML = '';
-  if (idx > 0) {
-    const prec = dati[idx - 1].totale, cur = dati[idx].totale;
-    if (prec > 0) { const pct = Math.round((cur - prec) / prec * 100); deltaHTML = `<div class="delta ${pct > 0 ? 'worse' : 'better'} num u-mt-4">${pct > 0 ? '+' : ''}${pct}% vs ${dati[idx - 1].anno}</div>`; }
-  }
+  // spesa che sale = peggio; anni senza un confronto onesto (il primo, a meta') = niente %
+  const delta = (c, cls = '') => (c.pct == null ? '' : `<div class="delta ${c.pct > 0 ? 'worse' : c.pct < 0 ? 'better' : 'u-c-txtm3'} num ${cls}">${c.pct > 0 ? '+' : ''}${c.pct}%${cls ? '' : ` vs ${c.prima}`}</div>`);
+  const confTot = confrontoAnnoPrima(m => m.tipo === 'spesa', _annoSel);
 
   body.innerHTML = `
     <div class="month-nav">
@@ -296,9 +287,9 @@ const _renderAnno = (body, root) => {
       <button class="arr" id="y-next" ${next ? '' : 'disabled'}>›</button>
     </div>
     <div class="triple">
-      <div class="cell"><div class="lbl">Spese ${_annoSel}</div><div class="val sp num">${fmtEUR(totAnno)}</div>${deltaHTML}</div>
+      <div class="cell"><div class="lbl">${isCorrente ? `Al ${_giornoOggi()}` : `Spese ${_annoSel}`}</div><div class="val sa num">${fmtEUR0(totAnno)}</div>${delta(confTot)}</div>
       <div class="cell"><div class="lbl">Media/mese</div><div class="val sa num">${fmtEUR0(totAnno / mesiTrascorsi)}</div></div>
-      <div class="cell"><div class="lbl">Movimenti</div><div class="val sa num">${soloSpese(movAnno).length}</div></div>
+      <div class="cell${unaTantum ? ' u-cur-pointer" data-href="' + buildHash('una-tantum', { anno: _annoSel }) : ''}"><div class="lbl">Una tantum</div><div class="val sa num">${unaTantum ? fmtEUR0(unaTantum) : '—'}</div></div>
     </div>
     <div class="yearchart"><div class="yc-bars">${dati.map(d => `
       <div class="yb ${d.anno === _annoSel ? 'on' : ''}" data-anno="${d.anno}"><div class="col" style="height:${Math.max(1.5, d.totale / max * 100)}%"></div><span>'${d.anno.slice(2)}</span></div>`).join('')}</div></div>
@@ -308,7 +299,7 @@ const _renderAnno = (body, root) => {
         <div class="icon" data-href="${buildHash('movimenti', { macro: r.chiave, periodo: 'anno', mese: _annoSel + '-01' })}">${iconaMacro(r.chiave)}</div>
         <div class="body" data-href="${buildHash('drill', { macro: r.chiave, periodo: 'anno', mese: _annoSel + '-01' })}">
           <div class="row1"><span class="name">${escapeHtml(r.chiave)}</span><span class="amt num">${fmtEUR(r.totale)}</span></div>
-          <div class="bar"><span style="width:${Math.max(1.5, r.totale / maxCat * 100)}%"></span></div>
+          <div class="row2"><div class="bar"><span style="width:${Math.max(1.5, r.totale / maxCat * 100)}%"></span></div>${delta(confrontoAnnoPrima(m => m.tipo === 'spesa' && m.macro === r.chiave, _annoSel), 'cdelta')}</div>
         </div>
         <div class="chev" data-href="${buildHash('drill', { macro: r.chiave, periodo: 'anno', mese: _annoSel + '-01' })}">›</div>
       </div>`).join('')}
