@@ -1599,5 +1599,13 @@ console.log('\nConti: conti a zero a parte (3.76)');
   state.conti = prima.c; state.movimenti = prima.m;
 }
 
+console.log('\nPatrimonio senza bottoni doppi (3.77)');
+{
+  const src = readFileSync(new URL('../js/components/patrimonio.js', import.meta.url), 'utf8');
+  ok('Patrimonio: niente sezione "Sezioni" in fondo', !src.includes('<span>Sezioni</span>'));
+  ok('Patrimonio: i debiti portano a Mutuo e Finanziamenti', src.includes("vai: 'mutuo'") && src.includes("vai: 'finanziamenti'"));
+  ok('Patrimonio: da Investimenti si arriva alla sua pagina', src.includes('data-go="investimenti"'));
+}
+
 console.log(`\n${passati} passati, ${falliti} falliti\n`);
 process.exit(falliti ? 1 : 0);

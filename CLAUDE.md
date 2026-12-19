@@ -164,6 +164,8 @@ unica regola per la seconda riga (categoria › sottocategoria, conto solo se no
 Conti e Investimenti (3.76): la pagina Conti (`#/conti`) elenca solo i conti con saldo, quelli a
 zero in una riga chiusa (`dividiContiPerSaldo`); gli strumenti NON compaiono li': si creano solo
 col "+" in alto della pagina Investimenti (`apriNuovoStrumento` di dettaglioInvestimento).
+Patrimonio (3.77): niente bottoni "Sezioni" in fondo; i debiti portano a Mutuo/Finanziamenti,
+il gruppo Investimenti ha la riga "Tutti gli investimenti", Conti si apre da Altro.
 Panieri (3.73): scheda "Panieri" di Analisi (Categoria · Anno · Tag · Panieri).
 `analisiPaniere(voci)` di panieriService: anni fino a oggi, primo anno incompleto senza %,
 confronto SENZA una tantum (che hanno un segmento loro), 4 voci colorate + Altro
