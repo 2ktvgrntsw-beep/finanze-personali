@@ -16,6 +16,7 @@
 
 import { dbBulkPut, dbDelete } from '../core/db.js';
 import { state, refreshAll } from '../core/store.js';
+import { round2 } from '../core/utils.js';
 import { TAG_UNA_TANTUM } from './movimentiService.js';
 
 export const normalizzaTag = (s) => String(s ?? '').trim().replace(/\s+/g, ' ');
@@ -26,7 +27,7 @@ export const eTagUnaTantum = (nome) => normalizzaTag(nome).toLowerCase() === TAG
 export const elencoTag = () => {
   const voci = new Map();
   const voce = (nome) => {
-    if (!voci.has(nome)) voci.set(nome, { nome, movimenti: 0, ricorrenze: 0, ultimo: '' });
+    if (!voci.has(nome)) voci.set(nome, { nome, movimenti: 0, ricorrenze: 0, ultimo: '', primo: '', speso: 0 });
     return voci.get(nome);
   };
   for (const t of state.tag) if (t.nome) voce(t.nome);
@@ -36,6 +37,8 @@ export const elencoTag = () => {
       const v = voce(t);
       v.movimenti++;
       if (m.data > v.ultimo) v.ultimo = m.data;
+      if (!v.primo || m.data < v.primo) v.primo = m.data;
+      if (m.tipo === 'spesa') v.speso = round2(v.speso + m.imp);
     }
   }
   for (const r of state.ricorrenti) for (const t of r.tag || []) if (t) voce(t).ricorrenze++;
@@ -92,3 +95,47 @@ export const rinominaTag = async (vecchio, nuovo) => {
 
 // Toglie il tag da tutti i movimenti e le ricorrenze (i movimenti restano).
 export const eliminaTag = async (nome) => _applica(nome, null);
+
+// ── VIAGGI A CONFRONTO (3.72) ───────────────────────────────────────────────
+// Un tag e' un "viaggio" se almeno meta' delle sue spese sta nella macro Viaggi (i
+// tag dei viaggi raccolgono anche ristoranti, trasporti, regali...). Per ogni viaggio:
+// totale e spaccato per voce. Le voci sono la voce piu' fine dentro Viaggi (sottocategoria,
+// altrimenti categoria: volo, hotel)
+// e la macro fuori (Tempo Libero); le prime QUATTRO voci su tutti i viaggi mostrati
+// hanno un colore, le altre finiscono in "Altro" (mai una tinta generata).
+export const MACRO_VIAGGI = 'Viaggi';
+export const VOCE_ALTRO = 'Altro';
+export const viaggiAConfronto = (max = 8) => {
+  const perTag = new Map();
+  for (const m of state.movimenti) {
+    if (m.tipo !== 'spesa') continue;
+    for (const t of m.tag || []) {
+      if (!t || eTagUnaTantum(t)) continue;
+      if (!perTag.has(t)) perTag.set(t, { nome: t, tot: 0, viaggi: 0, primo: m.data, ultimo: m.data, n: 0, voci: {} });
+      const v = perTag.get(t);
+      const voce = m.macro === MACRO_VIAGGI ? (m.sub || m.cat || MACRO_VIAGGI) : (m.macro || VOCE_ALTRO);
+      v.tot += m.imp; v.n++;
+      if (m.macro === MACRO_VIAGGI) v.viaggi += m.imp;
+      v.voci[voce] = (v.voci[voce] || 0) + m.imp;
+      if (m.data < v.primo) v.primo = m.data;
+      if (m.data > v.ultimo) v.ultimo = m.data;
+    }
+  }
+  const viaggi = [...perTag.values()]
+    .filter(v => v.tot > 0 && v.viaggi / v.tot >= 0.5)
+    .sort((a, b) => b.primo.localeCompare(a.primo))
+    .slice(0, max);
+  const pesi = {};
+  for (const v of viaggi) for (const [k, x] of Object.entries(v.voci)) pesi[k] = (pesi[k] || 0) + x;
+  const principali = Object.entries(pesi).filter(([k]) => k !== VOCE_ALTRO).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k]) => k);
+  const voci = Object.keys(pesi).length > principali.length ? [...principali, VOCE_ALTRO] : principali;
+  return {
+    voci,
+    viaggi: viaggi.map(v => {
+      const seg = Object.fromEntries(voci.map(k => [k, 0]));
+      for (const [k, x] of Object.entries(v.voci)) seg[principali.includes(k) ? k : VOCE_ALTRO] += x;
+      return { nome: v.nome, tot: round2(v.tot), primo: v.primo, ultimo: v.ultimo, n: v.n,
+        segmenti: voci.map(k => ({ voce: k, val: round2(seg[k]) })).filter(x => x.val > 0) };
+    }),
+  };
+};

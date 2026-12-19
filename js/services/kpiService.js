@@ -31,7 +31,7 @@ import { round2, todayISO } from '../core/utils.js';
 import { bilancioTra, quotaDesideriSuEntrate } from './bilancioService.js';
 import { tettoDesideri, impostaTettoDesideri } from './naturaService.js';
 import { dbAdd, dbDelete } from '../core/db.js';
-import { baselineSpeseMensile, eUnaTantum } from './movimentiService.js';
+import { baselineSpeseMensile, eUnaTantum, primaDataMovimenti, annoIncompleto } from './movimentiService.js';
 import { patrimonioLiquido, serieStoricoPatrimonio, totalePassivita } from './patrimonioService.js';
 import { ESCLUDI_PREVIDENZA, eContoFondo, versatoFondoA } from './fondoPensioneService.js';
 import { versato } from './strumentiService.js';
@@ -226,13 +226,13 @@ export const andamentoAnno = (oggi = todayISO()) => ({
 // Il dettaglio: la voce anno per anno, dal primo anno con movimenti, dal più recente.
 export const storicoKpi = (voce, oggi = todayISO()) => {
   if (!vocePer(voce) || !state.movimenti.length) return [];
-  const primaData = state.movimenti.reduce((m, x) => (x.data < m ? x.data : m), '9999');
+  const primaData = primaDataMovimenti();
   const primo = Number(primaData.slice(0, 4));
   const ultimo = Number(oggi.slice(0, 4));
   const out = [];
   for (let a = ultimo; a >= primo; a--) {
     // il primo anno, se i dati non partono da gennaio, è un anno a metà
-    const incompleto = a === primo && primaData.slice(5) > '01-31' ? primaData.slice(0, 7) : null;
+    const incompleto = annoIncompleto(a, primaData);
     out.push({ ...kpiAnno(voce, a, oggi), incompleto });
   }
   return out;

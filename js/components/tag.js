@@ -1,16 +1,11 @@
-// tag.js — Gestione dei tag (Altro → Tag → Gestisci tag): elenco con quanti movimenti
-// e ricorrenze li usano; per ognuno rinomina/unisci ed eliminazione, propagate a tutti
-// i record che lo portano (tagService). Dalla 3.49: prima un tag non si poteva
-// modificare da nessuna parte.
+// tag.js — La scheda di gestione di un tag: rinomina/unisci ed eliminazione, propagate
+// a tutti i record che lo portano (tagService). Dalla 3.72 non c'e' piu' una pagina
+// "Tag" a parte: l'elenco vive in Analisi › Tag, che apre questa scheda dal dettaglio.
 
 import { escapeHtml, fmtData, toast } from '../core/utils.js';
-import { UI_SVG } from '../core/icons.js';
 import { safeWrite } from '../core/db.js';
 import { apriSheet, conferma } from './shared.js';
 import { elencoTag, rinominaTag, eliminaTag, controllaRinomina, eTagUnaTantum, normalizzaTag } from '../services/tagService.js';
-import { apriAnalisiTag } from './analisi.js';
-
-let _filtro = '';
 
 const _uso = (t) => {
   const parti = [`${t.movimenti} ${t.movimenti === 1 ? 'movimento' : 'movimenti'}`];
@@ -19,39 +14,8 @@ const _uso = (t) => {
   return parti.join(' · ');
 };
 
-export const renderTag = async (root) => {
-  document.getElementById('view-title').textContent = 'Tag';
-  const tutti = elencoTag();
-  const q = _filtro.trim().toLowerCase();
-  const visibili = q ? tutti.filter(t => t.nome.toLowerCase().includes(q)) : tutti;
-
-  root.innerHTML = `
-    ${tutti.length > 6 ? `<div class="searchbar" style="margin:0 0 12px"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="tag-q" placeholder="Cerca un tag" autocomplete="off" value="${escapeHtml(_filtro)}" aria-label="Cerca un tag"></div>` : ''}
-    ${visibili.length ? `<div class="card u-p-0">${visibili.map((t, i) => `
-      ${i ? '<div class="divider"></div>' : ''}
-      <div class="patrow u-cur-pointer" data-tag="${escapeHtml(t.nome)}" role="button">
-        <div class="icon u-bg-surfacem2">${UI_SVG.hashtag}</div>
-        <div class="body">
-          <div class="row1"><span class="name">${escapeHtml(t.nome)}</span></div>
-          <div class="meta u-fs-12">${_uso(t)}</div>
-        </div>
-        <div class="chev">${UI_SVG.matita}</div>
-      </div>`).join('')}</div>`
-    : `<div class="empty"><div class="big-ic">#</div>${tutti.length ? 'Nessun tag corrisponde alla ricerca.' : 'Non hai ancora usato i tag.<br><br>Aggiungili quando inserisci un movimento, o in blocco da Altro → Tag.'}</div>`}
-  `;
-
-  const inp = root.querySelector('#tag-q');
-  if (inp) inp.addEventListener('input', () => {
-    _filtro = inp.value;
-    renderTag(root).then(() => { const i = root.querySelector('#tag-q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } });
-  });
-  root.querySelectorAll('[data-tag]').forEach(el => el.addEventListener('click', () => {
-    const t = tutti.find(x => x.nome === el.dataset.tag);
-    if (t) _gestisci(root, t);
-  }));
-};
-
-const _gestisci = (root, t) => {
+// `dopo` ridisegna chi ha aperto la scheda (Analisi › Tag) dopo una modifica
+export const apriGestioneTag = (t, dopo = () => {}) => {
   const speciale = eTagUnaTantum(t.nome);
   const tot = t.movimenti + t.ricorrenze;   // record da riscrivere
   apriSheet(`#${t.nome}`, `
@@ -64,7 +28,6 @@ const _gestisci = (root, t) => {
       <datalist id="t-esistenti">${elencoTag().filter(x => x.nome !== t.nome).map(x => `<option value="${escapeHtml(x.nome)}"></option>`).join('')}</datalist>
       <button class="btn btn-primary u-mb-16" id="t-rinomina">Rinomina${tot ? ` (aggiorna ${_uso({ ...t, ultimo: '' })})` : ''}</button>
     `}
-    ${t.movimenti ? '<button class="btn btn-secondary u-mb-16" id="t-analisi">Vedi i movimenti in Analisi</button>' : ''}
     <div class="divider" style="margin:6px 0 14px"></div>
     <button class="btn btn-danger" id="t-elimina">Elimina il tag</button>
     <p class="meta" style="font-size:11px;margin-top:6px;opacity:.8">Il tag viene tolto da tutti i movimenti e le ricorrenze. I movimenti restano.</p>
@@ -82,11 +45,8 @@ const _gestisci = (root, t) => {
       if (!ok) return;
       chiudi();
       toast(`${esito.unito ? 'Uniti' : 'Rinominato'} · ${esito.movimenti} movimenti${esito.ricorrenze ? ` e ${esito.ricorrenze} ricorrenze` : ''} aggiornati`);
-      renderTag(root);
+      dopo();
     });
-
-    const btnAn = body.querySelector('#t-analisi');
-    if (btnAn) btnAn.addEventListener('click', () => { chiudi(); apriAnalisiTag(t.nome); });
 
     body.querySelector('#t-elimina').addEventListener('click', async () => {
       const msg = speciale
@@ -98,7 +58,7 @@ const _gestisci = (root, t) => {
       if (!ok) return;
       chiudi();
       toast(`Tag eliminato${esito.movimenti ? ` da ${esito.movimenti} movimenti` : ''}`);
-      renderTag(root);
+      dopo();
     });
   });
 };

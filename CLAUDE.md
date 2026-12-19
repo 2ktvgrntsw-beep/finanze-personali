@@ -114,7 +114,11 @@ pagina Spese), `eUnaTantum` in `movimentiService.js` (unica regola per le spese/
 straordinarie col tag 'una tantum': restano nei totali, escono dal "solito").
 `tagService.js` (tag: salvati per NOME su ogni movimento e ricorrenza, lo store 'tag'
 è solo anagrafica; rinomina/unione/eliminazione passano da qui e riscrivono tutti i
-record che li portano; 'una tantum' non si rinomina).
+record che li portano; 'una tantum' non si rinomina). Dalla 3.72 i tag hanno UNA pagina,
+Analisi › Tag (Altro › Tag ci porta con `apriAnalisiTag()`): elenco con speso e periodo
+(`elencoTag`), "Viaggi a confronto" (`viaggiAConfronto`: tag con almeno meta' delle spese in
+Viaggi, 4 voci colorate + Altro) e nel dettaglio la scheda "Rinomina o elimina"
+(`apriGestioneTag` di components/tag.js). Non esiste piu' la rotta `#/tag`.
 `kpiService.js` (dalla 3.58: la card "Andamento" di Analisi e la sua pagina `#/andamento?voce=`.
 Sempre sull'ANNO SOLARE: l'anno in corso da gennaio a oggi contro lo STESSO TRATTO dell'anno
 prima, mai i 12 mesi mobili. Quattro voci: risparmio libero = (entrate − spese − capitale del
@@ -148,6 +152,16 @@ adesione (`plafondPrimaOccupazione`).
 Deduzione del fondo pensione (3.69): UNA pagina, `#/deduzione` (figlia del Fisco), l'unica
 con la barra del tetto (test). Il Fisco ha la card d'ingresso sempre visibile; Stipendi ›
 Fondo pensione parla solo di soldi versati e ha una riga "Deduzione fiscale ›".
+Confronto con l'anno prima (3.71): UNA regola, `confrontoAnnoPrima(filtro, anno)` di
+movimentiService. L'anno in corso contro lo STESSO TRATTO dell'anno prima (fino allo stesso
+giorno); niente percentuale se uno dei due anni e' incompleto (`annoIncompleto`, il primo
+anno partito dopo gennaio). La usano Analisi (Anno, Categoria), i panieri e lo storico KPI.
+Analisi › Anno non mostra gli anni futuri (movimenti gia' datati).
+Panieri (3.73): scheda "Panieri" di Analisi (Categoria · Anno · Tag · Panieri).
+`analisiPaniere(voci)` di panieriService: anni fino a oggi, primo anno incompleto senza %,
+confronto SENZA una tantum (che hanno un segmento loro), 4 voci colorate + Altro
+(`COLORI_PANIERE`, mai tinte generate); `vociPaniereAnno` per la tabella delle voci.
+"Elimina" sta dentro la scheda di modifica.
 `fondoPensioneService.js` (il conto investimenti segnato `fondoPensione: true` vale i
 contributi delle buste fino a oggi + i versamenti volontari; calcolato, mai copiato.
 Fuori dal patrimonio liquido: pseudo-tipo 'previdenza' negli esclusi. Lo storico del

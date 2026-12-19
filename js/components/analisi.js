@@ -6,16 +6,18 @@
 //  3. Tag: confronto tra tag (pronto per quando ci saranno).
 
 import { state } from '../core/store.js';
-import { fmtEUR, fmtEUR0, escapeHtml, nomeMese, annoDi } from '../core/utils.js';
+import { fmtEUR, fmtEUR0, escapeHtml, nomeMese, annoDi, todayISO } from '../core/utils.js';
 import { iconaMacro, UI_SVG } from '../core/icons.js';
 import { navigate, buildHash } from '../core/router.js';
 import { abilitaSwipeIndietro } from './shared.js';
-import { spesePerAnno, aggregaPerLivello, soloSpese, tipoPrevalenteMacro } from '../services/movimentiService.js';
+import { spesePerAnno, aggregaPerLivello, soloSpese, tipoPrevalenteMacro, confrontoAnnoPrima, eUnaTantum } from '../services/movimentiService.js';
 import { panieriSezioneHTML, bindPanieri } from './panieri.js';
 import { listaMacro, categoriaHaSub } from '../services/categorieService.js';
 import { andamentoCardHTML, bindAndamento } from './andamento.js';
+import { elencoTag, viaggiAConfronto } from '../services/tagService.js';
+import { apriGestioneTag } from './tag.js';
 
-let _tab = 'categoria';   // 'categoria' | 'anno' | 'tag'
+let _tab = 'categoria';   // 'categoria' | 'anno' | 'tag' | 'panieri'
 let _annoSel = String(new Date().getFullYear());
 // stato drill per la vista "categoria nel tempo"
 let _cMacro = '', _cCat = '', _cSub = '', _cAnno = '', _cTipo = 'spesa';
@@ -25,9 +27,9 @@ let _tagAnno = '';        // anno selezionato nel grafico a barre dell'analisi t
 const _norm = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 // Apre l'analisi per tag con un tag già selezionato (dalla gestione dei tag).
-export const apriAnalisiTag = (nome) => {
+export const apriAnalisiTag = (nome = null) => {
   _tab = 'tag';
-  _tagSel = new Set([nome]);
+  _tagSel = new Set(nome ? [nome] : []);
   _tagQuery = '';
   _tagAnno = '';
   navigate('analisi');
@@ -55,6 +57,7 @@ export const renderAnalisi = async (root, params = {}) => {
       <button data-t="categoria" class="${_tab === 'categoria' ? 'on' : ''}">Categoria</button>
       <button data-t="anno" class="${_tab === 'anno' ? 'on' : ''}">Anno</button>
       <button data-t="tag" class="${_tab === 'tag' ? 'on' : ''}">Tag</button>
+      <button data-t="panieri" class="${_tab === 'panieri' ? 'on' : ''}">Panieri</button>
     </div>`;
     headSeg.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
       _tab = b.dataset.t;
@@ -67,7 +70,8 @@ export const renderAnalisi = async (root, params = {}) => {
   const body = root.querySelector('#analisi-body');
   if (_tab === 'categoria') _renderCategoriaTempo(body, root);
   else if (_tab === 'anno') _renderAnno(body, root);
-  else _renderTag(body, root);
+  else if (_tab === 'tag') _renderTag(body, root);
+  else { body.innerHTML = panieriSezioneHTML(); bindPanieri(body); }
 };
 
 // ---- VISTA PROTAGONISTA: una categoria nel tempo ----
@@ -80,10 +84,8 @@ const _renderCategoriaTempo = (body, root) => {
       <div class="cat-grid compatta">
         ${macros.map(m => `<div class="cat-cell" data-macro="${escapeHtml(m)}"><div class="ci">${iconaMacro(m)}</div><span>${escapeHtml(m)}</span></div>`).join('')}
       </div>
-      ${andamentoCardHTML()}
-      ${panieriSezioneHTML()}`;
+      ${andamentoCardHTML()}`;
     body.querySelectorAll('[data-macro]').forEach(el => el.addEventListener('click', () => { location.hash = buildHash('analisi', { macro: el.dataset.macro }); }));
-    bindPanieri(body);
     bindAndamento(body);
     return;
   }
@@ -118,7 +120,6 @@ const _renderCategoriaTempo = (body, root) => {
   // Senza, a settembre l'app confrontava otto mesi contro dodici e annunciava un -57%
   // che era solo il calendario: il confronto onesto gennaio-agosto diceva -35%.
   const annoOggi = String(new Date().getFullYear());
-  const meseOggi = new Date().getMonth() + 1;
   const anniCompleti = anni.filter(a => a !== annoOggi);
   const mediaAnnua = anniCompleti.length
     ? anniCompleti.reduce((s, a) => s + perAnno[a], 0) / anniCompleti.length
@@ -134,28 +135,15 @@ const _renderCategoriaTempo = (body, root) => {
   // gli investimenti azzurri, le spese rosse. Il delta segue la logica giusta:
   // per le entrate crescere è positivo, per le spese è negativo.
   const lblTipo = tipoMacro === 'entrata' ? 'Entrate' : tipoMacro === 'trasferimento' ? 'Investito' : 'Spesa';
-  const clsTipo = tipoMacro === 'entrata' ? 'en' : tipoMacro === 'trasferimento' ? 'tr' : 'sp';
+  const clsTipo = tipoMacro === 'entrata' ? 'en' : tipoMacro === 'trasferimento' ? 'tr' : 'sa';
   const colTipo = tipoMacro === 'entrata' ? 'var(--up)' : tipoMacro === 'trasferimento' ? 'var(--transfer)' : 'var(--accent)';
-  const parziale = _cAnno === annoOggi;
-  // somma del ramo selezionato in un anno, fermandosi a un certo mese incluso
-  const sommaFinoA = (anno, meseMax) => state.movimenti.reduce((s, m) => {
-    if (!filtraTipo(m) || m.macro !== _cMacro) return s;
-    if (_cCat && m.cat !== _cCat) return s;
-    if (_cSub && m.sub !== _cSub) return s;
-    if (m.data.slice(0, 4) !== anno) return s;
-    if (meseMax && Number(m.data.slice(5, 7)) > meseMax) return s;
-    return s + m.imp;
-  }, 0);
-
   let deltaAnno = '';
   if (prevAnno) {
-    const cur = parziale ? sommaFinoA(_cAnno, meseOggi) : totaleAnno;
-    const prec = parziale ? sommaFinoA(prevAnno, meseOggi) : perAnno[prevAnno];
-    if (prec > 0) {
-      const pct = Math.round((cur - prec) / prec * 100);
-      const buono = tipoMacro === 'spesa' ? pct <= 0 : pct >= 0;
-      const finestra = parziale ? ` gen-${nomeMese(meseOggi - 1).slice(0, 3).toLowerCase()}` : '';
-      deltaAnno = `<div class="delta ${buono ? 'better' : 'worse'} num" style="margin-top:3px">${pct > 0 ? '+' : ''}${pct}% vs ${prevAnno}${finestra}</div>`;
+    const filtro = (m) => filtraTipo(m) && m.macro === _cMacro && (!_cCat || m.cat === _cCat) && (!_cSub || m.sub === _cSub);
+    const c = confrontoAnnoPrima(filtro, _cAnno);
+    if (c.pct != null) {
+      const buono = tipoMacro === 'spesa' ? c.pct <= 0 : c.pct >= 0;
+      deltaAnno = `<div class="delta ${c.pct === 0 ? 'u-c-txtm3' : buono ? 'better' : 'worse'} num u-mt-4">${c.pct > 0 ? '+' : ''}${c.pct}% vs ${c.prima}</div>`;
     }
   }
 
@@ -202,7 +190,7 @@ const _renderCategoriaTempo = (body, root) => {
         ${_cCat ? `<span class="cc-ctx">${escapeHtml(_cMacro)}${_cSub ? ' › ' + escapeHtml(_cCat) : ''}</span>` : ''}
       </div>
       <div style="display:flex;width:100%">
-      <div class="cell"><div class="lbl">${lblTipo} ${_cAnno}</div><div class="val ${clsTipo} num">${fmtEUR(totaleAnno)}</div>${deltaAnno}</div>
+      <div class="cell"><div class="lbl">${lblTipo} ${_cAnno === String(new Date().getFullYear()) ? `al ${_giornoOggi()}` : _cAnno}</div><div class="val ${clsTipo} num">${fmtEUR(totaleAnno)}</div>${deltaAnno}</div>
       <div class="cell"><div class="lbl">Media/anno</div><div class="val sa num">${fmtEUR0(mediaAnnua)}</div></div>
       <div class="cell"><div class="lbl">Totale ${anni.length} anni</div><div class="val sa num">${fmtEUR0(totale)}</div></div>
       </div>
@@ -265,9 +253,14 @@ const _renderCategoriaTempo = (body, root) => {
   }));
 };
 
+// "19 dic": l'anno in corso si confronta con lo stesso tratto dell'anno prima
+const _giornoOggi = () => { const o = todayISO(); return `${Number(o.slice(8))} ${nomeMese(Number(o.slice(5, 7)) - 1).slice(0, 3).toLowerCase()}`; };
+
 // ---- VISTA: un anno, tutte le categorie ----
 const _renderAnno = (body, root) => {
-  const dati = spesePerAnno();
+  // gli anni futuri (movimenti gia' datati, es. prenotazioni) non sono anni da analizzare
+  const annoOggi = String(new Date().getFullYear());
+  const dati = spesePerAnno().filter(d => d.anno <= annoOggi);
   if (!dati.length) { body.innerHTML = '<div class="empty">Nessun dato</div>'; return; }
   const anniDisp = dati.map(d => d.anno);
   if (!anniDisp.includes(_annoSel)) _annoSel = anniDisp[anniDisp.length - 1];
@@ -277,17 +270,17 @@ const _renderAnno = (body, root) => {
   const max = Math.max(...dati.map(d => d.totale));
 
   const movAnno = state.movimenti.filter(m => m.data.startsWith(_annoSel));
-  const totAnno = soloSpese(movAnno).reduce((s, m) => s + m.imp, 0);
+  const speseAnno = soloSpese(movAnno);
+  const totAnno = speseAnno.reduce((s, m) => s + m.imp, 0);
+  const unaTantum = speseAnno.filter(eUnaTantum).reduce((s, m) => s + m.imp, 0);
   const righe = aggregaPerLivello(movAnno, 'macro');
   const maxCat = righe.length ? righe[0].totale : 1;
-  const isCorrente = _annoSel === String(new Date().getFullYear());
+  const isCorrente = _annoSel === annoOggi;
   const mesiTrascorsi = isCorrente ? (new Date().getMonth() + 1) : 12;
 
-  let deltaHTML = '';
-  if (idx > 0) {
-    const prec = dati[idx - 1].totale, cur = dati[idx].totale;
-    if (prec > 0) { const pct = Math.round((cur - prec) / prec * 100); deltaHTML = `<div class="delta ${pct > 0 ? 'worse' : 'better'} num u-mt-4">${pct > 0 ? '+' : ''}${pct}% vs ${dati[idx - 1].anno}</div>`; }
-  }
+  // spesa che sale = peggio; anni senza un confronto onesto (il primo, a meta') = niente %
+  const delta = (c, cls = '') => (c.pct == null ? '' : `<div class="delta ${c.pct > 0 ? 'worse' : c.pct < 0 ? 'better' : 'u-c-txtm3'} num ${cls}">${c.pct > 0 ? '+' : ''}${c.pct}%${cls ? '' : ` vs ${c.prima}`}</div>`);
+  const confTot = confrontoAnnoPrima(m => m.tipo === 'spesa', _annoSel);
 
   body.innerHTML = `
     <div class="month-nav">
@@ -296,9 +289,9 @@ const _renderAnno = (body, root) => {
       <button class="arr" id="y-next" ${next ? '' : 'disabled'}>›</button>
     </div>
     <div class="triple">
-      <div class="cell"><div class="lbl">Spese ${_annoSel}</div><div class="val sp num">${fmtEUR(totAnno)}</div>${deltaHTML}</div>
+      <div class="cell"><div class="lbl">${isCorrente ? `Al ${_giornoOggi()}` : `Spese ${_annoSel}`}</div><div class="val sa num">${fmtEUR0(totAnno)}</div>${delta(confTot)}</div>
       <div class="cell"><div class="lbl">Media/mese</div><div class="val sa num">${fmtEUR0(totAnno / mesiTrascorsi)}</div></div>
-      <div class="cell"><div class="lbl">Movimenti</div><div class="val sa num">${soloSpese(movAnno).length}</div></div>
+      <div class="cell${unaTantum ? ' u-cur-pointer" data-href="' + buildHash('una-tantum', { anno: _annoSel }) : ''}"><div class="lbl">Una tantum</div><div class="val sa num">${unaTantum ? fmtEUR0(unaTantum) : '—'}</div></div>
     </div>
     <div class="yearchart"><div class="yc-bars">${dati.map(d => `
       <div class="yb ${d.anno === _annoSel ? 'on' : ''}" data-anno="${d.anno}"><div class="col" style="height:${Math.max(1.5, d.totale / max * 100)}%"></div><span>'${d.anno.slice(2)}</span></div>`).join('')}</div></div>
@@ -308,7 +301,7 @@ const _renderAnno = (body, root) => {
         <div class="icon" data-href="${buildHash('movimenti', { macro: r.chiave, periodo: 'anno', mese: _annoSel + '-01' })}">${iconaMacro(r.chiave)}</div>
         <div class="body" data-href="${buildHash('drill', { macro: r.chiave, periodo: 'anno', mese: _annoSel + '-01' })}">
           <div class="row1"><span class="name">${escapeHtml(r.chiave)}</span><span class="amt num">${fmtEUR(r.totale)}</span></div>
-          <div class="bar"><span style="width:${Math.max(1.5, r.totale / maxCat * 100)}%"></span></div>
+          <div class="row2"><div class="bar"><span style="width:${Math.max(1.5, r.totale / maxCat * 100)}%"></span></div>${delta(confrontoAnnoPrima(m => m.tipo === 'spesa' && m.macro === r.chiave, _annoSel), 'cdelta')}</div>
         </div>
         <div class="chev" data-href="${buildHash('drill', { macro: r.chiave, periodo: 'anno', mese: _annoSel + '-01' })}">›</div>
       </div>`).join('')}
@@ -321,16 +314,35 @@ const _renderAnno = (body, root) => {
 };
 
 // ---- VISTA: tag ----
+// "ago 2026", "giu–ago 2026", "2024–2026"
+const _mese3 = (d) => nomeMese(Number(d.slice(5, 7)) - 1).slice(0, 3).toLowerCase();
+const _periodo = (da, a) => (da.slice(0, 4) !== a.slice(0, 4) ? `${da.slice(0, 4)}–${a.slice(0, 4)}`
+  : da.slice(0, 7) === a.slice(0, 7) ? `${_mese3(da)} ${da.slice(0, 4)}` : `${_mese3(da)}–${_mese3(a)} ${da.slice(0, 4)}`);
+
+// colori delle voci dei viaggi: 4 tinte validate sul fondo scuro + grigio per "Altro"
+const COLORI_VIAGGI = ['#338ced', '#e76624', '#00a888', '#d28e05'];
+const _coloreVoce = (voci, v) => (v === 'Altro' ? 'var(--txt-3)' : COLORI_VIAGGI[voci.indexOf(v)] || 'var(--txt-3)');
+const _viaggiHTML = (vg) => {
+  const max = Math.max(...vg.viaggi.map(v => v.tot));
+  return `
+    <div class="section-lbl"><span>Viaggi a confronto</span></div>
+    <div class="card">
+      <div class="vg-legenda">${vg.voci.map(v => `<span><i style="background:${_coloreVoce(vg.voci, v)}"></i>${escapeHtml(v)}</span>`).join('')}</div>
+      ${vg.viaggi.map(v => `
+        <div class="vg-riga u-cur-pointer" data-tsceglie="${escapeHtml(v.nome)}" role="button">
+          <div class="vg-testa"><span class="vg-nome">${escapeHtml(v.nome)}</span><b class="num">${fmtEUR0(v.tot)}</b></div>
+          <div class="vg-barra" style="width:${Math.max(4, v.tot / max * 100)}%">${v.segmenti.map(x => `<span title="${escapeHtml(x.voce)}: ${fmtEUR0(x.val)}" style="flex:${x.val} 1 0;background:${_coloreVoce(vg.voci, x.voce)}"></span>`).join('')}</div>
+        </div>`).join('')}
+    </div>`;
+};
+
 const _renderTag = (body, root) => {
   // ANALISI PER TAG POTENZIATA: selezioni uno o PIÙ tag (incrocio in AND) e vedi
   // totale, andamento per anno, spaccato per categoria e i movimenti del set.
   // I tag attraversano le categorie: aggregano quello che le categorie separano.
-  const perTag = {};
-  for (const m of state.movimenti) {
-    for (const t of (m.tag || [])) { perTag[t] = perTag[t] || { tag: t, count: 0 }; perTag[t].count++; }
-  }
-  const tuttiTag = Object.values(perTag).sort((a, b) => b.count - a.count);
-  if (!tuttiTag.length) { body.innerHTML = `<div class="empty"><div class="big-ic">${UI_SVG.hashtag}</div>Non hai ancora usato i tag.<br><br>Aggiungi un tag quando inserisci una spesa (anche più di uno, separati da virgola), o applica tag in blocco dalla Ricerca. Poi qui potrai incrociarli: viaggi, progetti, persone…</div>`; return; }
+  const tuttiTag = elencoTag();
+  const perTag = Object.fromEntries(tuttiTag.map(t => [t.nome, t]));
+  if (!tuttiTag.length) { body.innerHTML = `<div class="empty"><div class="big-ic">${UI_SVG.hashtag}</div>Nessun tag</div>`; return; }
 
   // rimuovi dalla selezione eventuali tag scomparsi
   for (const t of [..._tagSel]) if (!perTag[t]) _tagSel.delete(t);
@@ -367,7 +379,7 @@ const _renderTag = (body, root) => {
 
     dettaglio = `
       <div class="triple">
-        <div class="cell"><div class="lbl">Spese ${sel.length > 1 ? 'incrociate' : ''}${annoAttivo ? ' ' + annoAttivo : ''}</div><div class="val sp num">${fmtEUR(annoAttivo ? totVista : totSpese)}</div></div>
+        <div class="cell"><div class="lbl">Spese ${sel.length > 1 ? 'incrociate' : ''}${annoAttivo ? ' ' + annoAttivo : ''}</div><div class="val sa num">${fmtEUR(annoAttivo ? totVista : totSpese)}</div></div>
         <div class="cell"><div class="lbl">Movimenti</div><div class="val sa num">${annoAttivo ? movVista.length : movSet.length}</div></div>
         <div class="cell"><div class="lbl">${annoAttivo ? 'Totale ' + anni.length + ' anni' : 'Anni'}</div><div class="val sa num">${annoAttivo ? fmtEUR0(totSpese) : anni.length}</div></div>
       </div>
@@ -393,34 +405,77 @@ const _renderTag = (body, root) => {
       ${movVista.length > 40 ? `<p class="meta u-ta-center">…e altri ${movVista.length - 40}</p>` : ''}`;
   }
 
+  // senza selezione: viaggi a confronto + tutti i tag (filtrati dalla ricerca)
+  let elenco = '';
+  if (!sel.length) {
+    const q = _norm(_tagQuery.trim());
+    const visibili = q ? tuttiTag.filter(t => _norm(t.nome).includes(q)) : tuttiTag;
+    const vg = q ? null : viaggiAConfronto();
+    elenco = `
+      ${vg && vg.viaggi.length >= 2 ? _viaggiHTML(vg) : ''}
+      <div class="section-lbl"><span>Tutti i tag</span></div>
+      ${visibili.length ? `<div class="card u-p-0">${visibili.map((t, i) => `
+        ${i ? '<div class="divider"></div>' : ''}
+        <div class="patrow u-cur-pointer" data-tsceglie="${escapeHtml(t.nome)}" role="button">
+          <div class="icon u-bg-surfacem2">${UI_SVG.hashtag}</div>
+          <div class="body">
+            <div class="row1"><span class="name">${escapeHtml(t.nome)}</span><span class="amt num">${t.speso ? fmtEUR0(t.speso) : ''}</span></div>
+            <div class="meta u-fs-12">${t.movimenti ? `${t.movimenti} mov · ${_periodo(t.primo, t.ultimo)}` : `${t.ricorrenze} ricorrenze`}</div>
+          </div>
+          <div class="chev">›</div>
+        </div>`).join('')}</div>` : '<div class="empty">Nessun tag trovato</div>'}`;
+  }
+
   body.innerHTML = `
     <div class="searchbar u-mt-10">
       <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-      <input id="tag-q" placeholder="Cerca un tag da incrociare..." value="${escapeHtml(_tagQuery)}" autocomplete="off">
+      <input id="tag-q" placeholder="${sel.length ? 'Incrocia con un altro tag' : 'Cerca un tag'}" value="${escapeHtml(_tagQuery)}" autocomplete="off">
     </div>
     <div id="tag-sugg" class="tag-sugg"></div>
     ${sel.length ? `
       <div class="tag-sel-row">
         ${sel.map(t => `<div class="chip on" data-tsel="${escapeHtml(t)}">#${escapeHtml(t)} ✕</div>`).join('')}
-        <span class="meta" id="tag-reset" style="color:var(--down);cursor:pointer;margin-left:auto;white-space:nowrap">azzera</span>
-      </div>` : '<p class="meta u-m-10-4">Scegli uno o più tag.</p>'}
+        <span class="meta tag-azzera" id="tag-reset">tutti i tag</span>
+      </div>
+      ${sel.length === 1 ? `<div class="btn-row u-mb-12">
+        <button class="btn btn-secondary" id="tag-gestisci">Rinomina o elimina</button>
+      </div>` : ''}` : ''}
     ${dettaglio}
+    ${elenco}
   `;
+
+  body.querySelectorAll('[data-tsceglie]').forEach(el => el.addEventListener('click', () => {
+    const t = perTag[el.dataset.tsceglie];
+    if (!t) return;
+    // un tag usato solo dalle ricorrenze non ha movimenti da analizzare: si gestisce
+    if (!t.movimenti) { apriGestioneTag(t, () => renderAnalisi(root)); return; }
+    _tagSel = new Set([t.nome]); _tagQuery = ''; _tagAnno = ''; renderAnalisi(root);
+    window.scrollTo(0, 0);
+  }));
+  const gest = body.querySelector('#tag-gestisci');
+  if (gest) gest.addEventListener('click', () => apriGestioneTag(perTag[sel[0]], () => { _tagSel.clear(); renderAnalisi(root); }));
 
   const inp = body.querySelector('#tag-q');
   const suggBox = body.querySelector('#tag-sugg');
   const mostraSugg = () => {
     const q = _norm(inp.value.trim());
-    if (!q) { suggBox.innerHTML = ''; return; }
-    const cand = tuttiTag.filter(t => !_tagSel.has(t.tag) && _norm(t.tag).includes(q)).slice(0, 8);
+    if (!q || !_tagSel.size) { suggBox.innerHTML = ''; return; }
+    const cand = tuttiTag.filter(t => t.movimenti && !_tagSel.has(t.nome) && _norm(t.nome).includes(q)).slice(0, 8);
     suggBox.innerHTML = cand.length
-      ? cand.map(t => `<div class="tag-sugg-item" data-add="${escapeHtml(t.tag)}"><span>#${escapeHtml(t.tag)}</span><span class="meta">${t.count} mov</span></div>`).join('')
+      ? cand.map(t => `<div class="tag-sugg-item" data-add="${escapeHtml(t.nome)}"><span>#${escapeHtml(t.nome)}</span><span class="meta">${t.movimenti} mov</span></div>`).join('')
       : '<div class="tag-sugg-item meta u-cur-default">Nessun tag trovato</div>';
     suggBox.querySelectorAll('[data-add]').forEach(el => el.addEventListener('click', () => {
       _tagSel.add(el.dataset.add); _tagQuery = ''; renderAnalisi(root);
     }));
   };
-  inp.addEventListener('input', () => { _tagQuery = inp.value; mostraSugg(); });
+  inp.addEventListener('input', () => {
+    _tagQuery = inp.value;
+    if (_tagSel.size) { mostraSugg(); return; }
+    // senza selezione la ricerca filtra l'elenco: si ridisegna tenendo il cursore
+    renderAnalisi(root);
+    const i = root.querySelector('#tag-q');
+    if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+  });
   mostraSugg();
 
   body.querySelectorAll('[data-tsel]').forEach(el => el.addEventListener('click', () => {

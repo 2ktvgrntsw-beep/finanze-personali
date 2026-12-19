@@ -293,23 +293,30 @@ try {
       };
     }, ids);
     const nPrima = (await leggi()).nMov;
+    // dalla 3.72 i tag si gestiscono da Analisi › Tag (Altro › Tag porta li')
+    const vaiTag = async () => {
+      await page.goto(BASE + '#/impostazioni');
+      await attendiAvvio(page);
+      await page.click('#gestisci-tag');
+      await page.waitForSelector('[data-tsceglie]');
+    };
     const apriTag = async (nome) => {
-      await page.locator('[data-tag]', { hasText: nome }).first().click();
+      await page.locator(`[data-tsceglie="${nome}"]`).first().click();
+      await page.waitForSelector('#tag-gestisci');
+      await page.click('#tag-gestisci');
       await page.waitForSelector('.sheet');
     };
 
-    await page.goto(BASE + '#/impostazioni');
-    await attendiAvvio(page);
-    await page.click('#gestisci-tag');
-    await page.waitForSelector('[data-tag]');
-    const riga = await page.locator('[data-tag="Sicilia"]').innerText();
-    ok('la schermata Tag elenca il tag con movimenti e ricorrenze', /3 movimenti/.test(riga) && (!ids.ric || /1 ricorrenza/.test(riga)), riga.replace(/\n/g, ' '));
+    await vaiTag();
+    ok('Altro › Tag apre Analisi › Tag', await page.evaluate(() => !!document.querySelector('#head-seg [data-t="tag"].on')));
+    const riga = await page.locator('[data-tsceglie="Sicilia"]').first().innerText();
+    ok('l\'elenco dei tag mostra movimenti e speso', /3 mov/.test(riga) && /€/.test(riga), riga.replace(/\n/g, ' '));
 
     // rinomina
     await apriTag('Sicilia');
     await page.fill('#t-nome', 'Sicilia 2025');
     await page.click('#t-rinomina');
-    await page.waitForSelector('[data-tag="Sicilia 2025"]');
+    await page.waitForSelector('[data-tsceglie="Sicilia 2025"]');
     await page.reload();
     await attendiAvvio(page);
     let s = await leggi();
@@ -320,12 +327,12 @@ try {
     ok('rinomina: anche la ricorrenza (e quindi i movimenti futuri), anche dopo un riavvio', !ids.ric || JSON.stringify(s.ric) === '["Sicilia 2025"]', JSON.stringify(s.ric));
 
     // unione: "mare" dentro "Sicilia 2025"
-    await page.waitForSelector('[data-tag="mare"]');
+    await vaiTag();
     await apriTag('mare');
     await page.fill('#t-nome', 'Sicilia 2025');
     await page.click('#t-rinomina');
     await page.click('#cf-si');   // "esiste gia': unire?"
-    await page.waitForFunction(() => !document.querySelector('[data-tag="mare"]'));
+    await page.waitForFunction(() => !document.querySelector('[data-tsceglie="mare"]'));
     s = await leggi();
     ok('unione: il movimento che li aveva entrambi ne tiene uno solo', JSON.stringify(s.tagDi[ids.scelti[0]]) === '["Sicilia 2025"]', JSON.stringify(s.tagDi[ids.scelti[0]]));
 
@@ -333,27 +340,20 @@ try {
     await apriTag('Sicilia 2025');
     await page.click('#t-elimina');
     await page.click('#cf-si');
-    await page.waitForFunction(() => !document.querySelector('[data-tag="Sicilia 2025"]'));
+    await page.waitForFunction(() => !document.querySelector('[data-tsceglie="Sicilia 2025"]'));
     s = await leggi();
     ok('eliminazione: il tag sparisce dai movimenti', ids.scelti.every(id => !(s.tagDi[id] || []).length) && !s.tutti.includes('Sicilia 2025'));
     ok('eliminazione: i movimenti restano tutti', s.nMov === nPrima, `${nPrima} -> ${s.nMov}`);
     ok('eliminazione: tolto anche dalla ricorrenza', !ids.ric || JSON.stringify(s.ric) === '[]');
 
-    // "una tantum" e' protetto; dal tag si arriva all'analisi
+    // "una tantum" e' protetto
     await page.evaluate(async (id) => {
       const { applicaTagBulk } = await import('./js/services/movimentiService.js');
       await applicaTagBulk([id], 'una tantum');
     }, ids.scelti[1]);
-    await page.reload();   // siamo gia' su #/tag: goto sullo stesso indirizzo non ridisegna
-    await attendiAvvio(page);
-    await page.waitForSelector('[data-tag="una tantum"]');
+    await vaiTag();
     await apriTag('una tantum');
     ok('"una tantum" non ha il campo per rinominarlo', !(await page.$('#t-nome')) && !!(await page.$('#t-elimina')));
-    await page.click('#t-analisi');
-    await page.waitForFunction(() => location.hash.startsWith('#/analisi'));
-    await page.waitForTimeout(150);
-    ok('"Vedi in Analisi" apre l\'analisi per tag con il tag scelto',
-      await page.evaluate(() => !!document.querySelector('#head-seg [data-t="tag"].on') && document.getElementById('app-root').innerText.includes('una tantum')));
     ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
   }
 
