@@ -90,6 +90,18 @@ export const contiPerTipo = () => {
 
 export const contiLiquidiEnominali = () => state.conti.filter(c => c.attivo !== false && (c.tipo === 'liquidita' || c.tipo === 'risparmio'));
 
+// Conto principale: il primo conto di liquidita' (quello proposto nei nuovi movimenti).
+// Nelle righe dei movimenti non si scrive: si scrive solo quando il conto e' un altro.
+export const contoPrincipale = () => state.conti.find(c => c.tipo === 'liquidita') || null;
+
+// Conti con un saldo e conti a zero (questi in una riga chiusa in Conti). Il fondo
+// pensione resta sempre fra quelli con saldo: vale anche i contributi in busta.
+export const dividiContiPerSaldo = (conti) => {
+  const conSaldo = [], aZero = [];
+  for (const c of conti) (eContoFondo(c) || Math.abs(saldoStimato(c)) >= 0.01 ? conSaldo : aZero).push(c);
+  return { conSaldo, aZero };
+};
+
 // Assicura almeno un conto se il DB fosse vuoto (fallback di sicurezza)
 export const ensureContoDefault = async () => {
   if (state.conti.length === 0) {

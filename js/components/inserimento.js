@@ -9,6 +9,7 @@ import { navigate } from '../core/router.js';
 import { safeWrite } from '../core/db.js';
 import { saveMovimento, deleteMovimento, eUnaTantum, conUnaTantum } from '../services/movimentiService.js';
 import { saveRicorrente } from '../services/ricorrentiService.js';
+import { contoPrincipale } from '../services/contiService.js';
 import { suggerisciPerTesto, suggerisciTag, _normDesc } from '../services/suggerimentiService.js';
 import { apriSelettoreCategoria, apriSheet, conferma, sceltaTipologiaHTML, agganciaSceltaTipologia } from './shared.js';
 import { strumentoById, risolviStrumento, creaStrumento, allineaStrumenti, classificazioneDi } from '../services/strumentiService.js';
@@ -72,7 +73,7 @@ export const renderInserimento = async (root, params = {}) => {
     d = m ? { ...nuovaBozza(), ...m, impStr: String(m.imp).replace('.', ','), id: m.id } : nuovaBozza();
   } else {
     d = nuovaBozza();
-    const liq = state.conti.find(c => c.tipo === 'liquidita');
+    const liq = contoPrincipale();
     if (liq) d.conto = liq.nome;
   }
   const _title = document.getElementById('view-title');

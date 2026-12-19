@@ -27,7 +27,7 @@ import { renderConti } from './components/conti.js';
 import { renderMutuo } from './components/mutuo.js';
 import { renderFinanziamenti } from './components/finanziamenti.js';
 import { renderInvestimenti } from './components/investimenti.js';
-import { renderDettaglioInvestimento } from './components/dettaglioInvestimento.js';
+import { renderDettaglioInvestimento, apriNuovoStrumento } from './components/dettaglioInvestimento.js';
 import { renderCategorie } from './components/categorie.js';
 import { renderImpostazioni } from './components/impostazioni.js';
 import { renderEnergia, renderEnergiaAnno } from './components/energia.js';
@@ -113,7 +113,11 @@ const costruisciChrome = () => {
 
   document.getElementById('btn-back').addEventListener('click', indietro);
   document.getElementById('btn-annulla').addEventListener('click', indietro);
-  document.getElementById('btn-add').addEventListener('click', () => navigate('nuovo'));
+  // in Investimenti il "+" crea uno strumento (l'unico punto di creazione); altrove un movimento
+  document.getElementById('btn-add').addEventListener('click', () => {
+    if (currentRoute()?.name === 'investimenti') apriNuovoStrumento(renderCurrent);
+    else navigate('nuovo');
+  });
   document.getElementById('btn-search').addEventListener('click', () => navigate('ricerca'));
 
 

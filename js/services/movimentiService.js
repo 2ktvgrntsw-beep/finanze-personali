@@ -266,11 +266,16 @@ export const confrontoAnnoPrima = (filtro, anno, oggi = todayISO()) => {
 };
 
 // --- Spese per anno (vista Anno) ---
+// Anni FUTURI (movimenti gia' datati: una prenotazione, una rata futura) non sono
+// anni da analizzare: Analisi e Bilancio si fermano all'anno in corso (3.74).
+export const eAnnoFuturo = (anno, oggi = todayISO()) => String(anno) > oggi.slice(0, 4);
+
 export const spesePerAnno = () => {
   const perAnno = {};
   for (const m of state.movimenti) {
     if (m.tipo !== 'spesa') continue;
     const a = annoDi(m.data);
+    if (eAnnoFuturo(a)) continue;
     perAnno[a] = (perAnno[a] || 0) + m.imp;
   }
   return Object.entries(perAnno)
@@ -370,3 +375,19 @@ const _contaTipi = (movs) => {
 const _prevalente = (c) => Object.entries(c || {}).sort((a, b) => b[1] - a[1])[0]?.[0] || 'spesa';
 export const tipoPrevalenteMacro = (macro, movs = state.movimenti) =>
   _prevalente(_contaTipi(movs.filter(m => m.macro === macro))[macro]);
+
+// Seconda riga di un movimento nelle liste: categoria › sottocategoria (la macro
+// la dice gia' l'icona) e il conto solo se non e' quello principale. I trasferimenti mostrano
+// da dove a dove.
+export const partiSottotitolo = (m, principale = '') => {
+  if (m.tipo === 'trasferimento') {
+    const tratta = [m.conto, m.contoDest].filter(Boolean).join(' → ');
+    return { testo: tratta || 'trasferimento', conto: '' };
+  }
+  const testo = [m.cat, m.sub].filter(Boolean).join(' › ') || m.macro || m.tipo;
+  return { testo, conto: m.conto && m.conto !== principale ? m.conto : '' };
+};
+export const sottotitoloMovimento = (m, principale = '') => {
+  const p = partiSottotitolo(m, principale);
+  return p.conto ? `${p.testo} · ${p.conto}` : p.testo;
+};

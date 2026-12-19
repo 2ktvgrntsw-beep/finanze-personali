@@ -156,7 +156,22 @@ Confronto con l'anno prima (3.71): UNA regola, `confrontoAnnoPrima(filtro, anno)
 movimentiService. L'anno in corso contro lo STESSO TRATTO dell'anno prima (fino allo stesso
 giorno); niente percentuale se uno dei due anni e' incompleto (`annoIncompleto`, il primo
 anno partito dopo gennaio). La usano Analisi (Anno, Categoria), i panieri e lo storico KPI.
-Analisi › Anno non mostra gli anni futuri (movimenti gia' datati).
+Anni futuri (movimenti gia' datati): `eAnnoFuturo` di movimentiService; Bilancio, Analisi
+(Anno, Categoria) e panieri si fermano all'anno in corso (3.74).
+Righe dei movimenti (3.75): `partiSottotitolo`/`sottotitoloMovimento` di movimentiService,
+unica regola per la seconda riga (categoria › sottocategoria, conto solo se non e' il
+`contoPrincipale()` di contiService; trasferimenti "da → a").
+Conti e Investimenti (3.76): la pagina Conti (`#/conti`) elenca solo i conti con saldo, quelli a
+zero in una riga chiusa (`dividiContiPerSaldo`); gli strumenti NON compaiono li': si creano solo
+col "+" in alto della pagina Investimenti (`apriNuovoStrumento` di dettaglioInvestimento).
+Patrimonio (3.77): niente bottoni "Sezioni" in fondo; i debiti portano a Mutuo/Finanziamenti,
+il gruppo Investimenti ha la riga "Tutti gli investimenti", Conti si apre da Altro.
+Ricorrenti (3.78): `infoRicorrenza` (prossima data, "rata n di N" dal piano del prestito o
+dalle occorrenze, data di fine) e `costoAnnuoAbbonamenti` (spese ricorrenti senza rate dei
+prestiti) di ricorrentiService; date brevi `fmtGiornoMese`/`fmtMeseAnno` di utils.
+Mutuo (3.79): `interessiPrestito` (pagati / da pagare) e `simulaEstinzione` (estinzione oggi a
+rata invariata: interessi risparmiati, mesi in meno, nuova fine) di prestitiService; la
+simulazione non salva nulla.
 Panieri (3.73): scheda "Panieri" di Analisi (Categoria · Anno · Tag · Panieri).
 `analisiPaniere(voci)` di panieriService: anni fino a oggi, primo anno incompleto senza %,
 confronto SENZA una tantum (che hanno un segmento loro), 4 voci colorate + Altro

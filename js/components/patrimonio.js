@@ -75,12 +75,12 @@ export const renderPatrimonio = async (root) => {
   const debiti = [];
   if (state.mutuo) {
     const s = statoPrestito(state.mutuo, state.eventiMutuo);
-    if (s) debiti.push({ nome: state.mutuo.nome || 'Mutuo', residuo: s.residuo * (state.mutuo.quota_utente || 100) / 100, icona: UI_SVG.casa || iconaMacro('Casa'), max: state.mutuo.importo_iniziale });
+    if (s) debiti.push({ vai: 'mutuo', nome: state.mutuo.nome || 'Mutuo', residuo: s.residuo * (state.mutuo.quota_utente || 100) / 100, icona: UI_SVG.casa || iconaMacro('Casa'), max: state.mutuo.importo_iniziale });
   }
   for (const f of state.finanziamenti) {
     if (f.attivo === false) continue;
     const s = statoPrestito(f, []);
-    if (s) debiti.push({ nome: f.nome, residuo: s.residuo * (f.quota_utente || 100) / 100, icona: UI_SVG.excel, max: f.importo_iniziale });
+    if (s) debiti.push({ vai: 'finanziamenti', nome: f.nome, residuo: s.residuo * (f.quota_utente || 100) / 100, icona: UI_SVG.excel, max: f.importo_iniziale });
   }
   const maxDeb = debiti.length ? Math.max(...debiti.map(x => x.max)) : 1;
 
@@ -130,21 +130,13 @@ export const renderPatrimonio = async (root) => {
     ${debiti.length ? `
       <div class="section-lbl"><span>Debiti</span></div>
       ${debiti.map(x => `
-        <div class="patrow">
+        <div class="patrow u-cur-pointer" data-go="${x.vai}">
           <div class="icon" style="background:rgba(255,107,94,.15)">${x.icona}</div>
-          <div class="body" data-debito="${escapeHtml(x.nome)}">
+          <div class="body">
             <div class="row1"><span class="name">${escapeHtml(x.nome)}</span><span class="amt neg num">−${fmtEUR(x.residuo)}</span></div>
             <div class="bar red"><span style="width:${Math.max(1.5, x.residuo / maxDeb * 100)}%"></span></div>
           </div>
         </div>`).join('')}` : ''}
-
-    <div class="section-lbl"><span>Sezioni</span></div>
-    <div class="btn-row" style="flex-wrap:wrap;gap:10px">
-      <button class="btn btn-secondary u-f-1-1-45pc" data-go="conti">Conti e strumenti</button>
-      <button class="btn btn-secondary u-f-1-1-45pc" data-go="mutuo">Mutuo</button>
-      <button class="btn btn-secondary u-f-1-1-45pc" data-go="finanziamenti">Finanziamenti</button>
-      <button class="btn btn-secondary u-f-1-1-45pc" data-go="investimenti">Investimenti</button>
-    </div>
   `;
 
   // snapshot
@@ -193,7 +185,7 @@ export const renderPatrimonio = async (root) => {
   // tap su tipo attività -> dettaglio conti di quel tipo
   root.querySelectorAll('[data-tipo]').forEach(el => el.addEventListener('click', () => navigate('conti', { tipo: el.dataset.tipo })));
 
-  // navigazione sezioni
+  // debiti -> Mutuo / Finanziamenti; "Tutti gli investimenti" -> Investimenti
   root.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => navigate(b.dataset.go)));
 
   // toggle grafico andamento patrimonio (icona nella net-card)
@@ -478,6 +470,7 @@ function _contiCollassabiliHTML() {
           </div>
           ${haStrum ? strumentiDi(c, espanso) : ''}`;
         }).join('')}
+        ${tipo === 'investimenti' ? `<div class="conto-riga" data-go="investimenti"><div class="conto-nome u-c-accent">Tutti gli investimenti</div><div class="conto-chev">›</div></div>` : ''}
         </div>
       </div>`;
   }

@@ -57,6 +57,29 @@ export const calcolaPiano = (p, eventi = []) => {
   return rate;
 };
 
+// Interessi del prestito: quelli gia' pagati (rate passate) e quelli ancora da pagare
+// secondo il piano attuale (estinzioni gia' fatte comprese).
+export const interessiPrestito = (p, eventi = []) => {
+  const piano = calcolaPiano(p, eventi);
+  let pagati = 0, residui = 0;
+  for (const r of piano) { if (r.pagata) pagati += r.quotaInteressi; else residui += r.quotaInteressi; }
+  return { pagati: round2(pagati), residui: round2(residui) };
+};
+
+// Simulazione di un'estinzione parziale OGGI con la rata invariata (si accorcia la
+// durata): interessi risparmiati, rate in meno e nuova data di fine. Non salva nulla.
+export const simulaEstinzione = (p, eventi = [], importo = 0, oggi = todayISO()) => {
+  if (!(importo > 0)) return null;
+  const prima = calcolaPiano(p, eventi);
+  const dopo = calcolaPiano(p, [...eventi, { tipo: 'estinzione_parziale', data: oggi, importo }]);
+  const int = (pi) => pi.reduce((t, r) => t + r.quotaInteressi, 0);
+  return {
+    risparmioInteressi: round2(int(prima) - int(dopo)),
+    mesiPrima: prima.length - dopo.length,
+    fineDopo: dopo.length ? dopo[dopo.length - 1].data : oggi,
+  };
+};
+
 // Stato attuale sintetico del prestito
 export const statoPrestito = (p, eventi = []) => {
   if (!p || !p.importo_iniziale) return null;

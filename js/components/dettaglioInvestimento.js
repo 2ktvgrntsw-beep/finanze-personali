@@ -13,7 +13,7 @@ import { eContoFondo, contributiBustePerMese } from '../services/fondoPensioneSe
 import { saldoStimato } from '../services/contiService.js';
 import {
   strumentoById, contoDiStrumento, versato, versamentiDi, storiaDi, etichettaRiga, andamentoVersato,
-  strumentiDelConto, rinominaStrumento, impostaTipologia, impostaChiuso, eliminaStrumento, eliminaEvento,
+  strumentiDelConto, creaStrumento, rinominaStrumento, impostaTipologia, impostaChiuso, eliminaStrumento, eliminaEvento,
 } from '../services/strumentiService.js';
 import { apriVersa, apriSposta, apriDisinvesti } from './operazioniInvestimento.js';
 
@@ -153,7 +153,30 @@ const _renderConto = (root, nome) => {
   agganciaSparkline(root.querySelector('.spark'), fmtEUR);
 };
 
-// Sheet di gestione di uno strumento (usato anche da Conti e strumenti)
+// Nuovo strumento: l'unico punto di creazione, il "+" della pagina Investimenti.
+// Senza conto indicato chiede in quale conto investimenti aprirlo.
+export const apriNuovoStrumento = (onFatto, contoId = null) => {
+  const conti = state.conti.filter(c => c.attivo !== false && c.tipo === 'investimenti')
+    .sort((a, b) => (a.ordine ?? 999) - (b.ordine ?? 999));
+  if (!conti.length) { toast('Crea prima un conto di tipo Investimenti'); return; }
+  const scelto = conti.find(c => c.id === contoId) || conti[0];
+  apriSheet('Nuovo strumento', `
+    <label class="meta">Conto</label>
+    <select id="ns-conto" class="sheet-input">${conti.map(c => `<option value="${c.id}" ${c.id === scelto.id ? 'selected' : ''}>${escapeHtml(c.nome)}</option>`).join('')}</select>
+    <label class="meta">Nome</label>
+    <input id="ns-nome" placeholder="Es. PAC ETF World" class="sheet-input" autocomplete="off">
+    ${sceltaTipologiaHTML(scelto.fondoPensione ? 'Fondo pensione' : '')}
+    <button class="btn btn-primary" id="ns-ok">Crea strumento</button>
+  `, (body, chiudi) => {
+    const tipNuovo = agganciaSceltaTipologia(body, scelto.fondoPensione ? 'Fondo pensione' : '');
+    body.querySelector('#ns-ok').addEventListener('click', async () => {
+      try { await creaStrumento({ nome: body.querySelector('#ns-nome').value, contoId: body.querySelector('#ns-conto').value, tipologia: tipNuovo() }); } catch (e) { toast(e.message); return; }
+      chiudi(); toast('Strumento creato'); onFatto();
+    });
+  });
+};
+
+// Sheet di gestione di uno strumento
 export const apriGestioneStrumento = (id, onFatto, onEliminato) => {
   const s = strumentoById(id); if (!s) return;
   const nMov = versamentiDi(s).length + (s.eventi || []).length;

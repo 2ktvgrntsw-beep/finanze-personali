@@ -50,7 +50,7 @@ export const renderImpostazioni = async (root) => {
 
     <div class="section-lbl"><span>Gestione</span></div>
     <div class="card menu">
-      ${riga('go-conti', UI_SVG.conto, 'Conti e strumenti', nConti)}
+      ${riga('go-conti', UI_SVG.conto, 'Conti', nConti)}
       ${riga('go-cat', UI_SVG.tag, 'Categorie', state.categorie.length)}
       ${riga('gestisci-tag', UI_SVG.hashtag, 'Tag', nTag)}
       ${riga('bulk-tag', UI_SVG.hashtag, 'Applica tag in blocco')}

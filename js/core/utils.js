@@ -59,6 +59,9 @@ const GIORNI = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Ve
 
 export const nomeMese = (m) => MESI[m] || '';
 export const fmtData = (iso) => { const [a, m, g] = iso.split('-'); return `${parseInt(g)} ${MESI[parseInt(m) - 1]} ${a}`; };
+// "28 dic" e "ago 2027" (mese abbreviato in minuscolo)
+export const fmtGiornoMese = (iso) => `${parseInt(iso.slice(8, 10), 10)} ${MESI[parseInt(iso.slice(5, 7), 10) - 1].slice(0, 3).toLowerCase()}`;
+export const fmtMeseAnno = (iso) => `${MESI[parseInt(iso.slice(5, 7), 10) - 1].slice(0, 3).toLowerCase()} ${iso.slice(0, 4)}`;
 export const fmtDataBreve = (iso) => { const [a, m, g] = iso.split('-'); return `${parseInt(g)}/${m}`; };
 export const fmtDataEstesa = (iso) => {
   const d = new Date(iso + 'T00:00:00');

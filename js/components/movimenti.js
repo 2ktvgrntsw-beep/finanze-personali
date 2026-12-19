@@ -6,7 +6,8 @@ import { state, movimentiDelMese } from '../core/store.js';
 import { fmtEUR, fmtDataEstesa, nomeMese, annomese, todayISO, escapeHtml, gruppoPer, toISO } from '../core/utils.js';
 import { iconaMacro, iconaTipo, UI_SVG } from '../core/icons.js';
 import { navigate } from '../core/router.js';
-import { deleteMovimento, movimentiDiVoce } from '../services/movimentiService.js';
+import { deleteMovimento, movimentiDiVoce, partiSottotitolo } from '../services/movimentiService.js';
+import { contoPrincipale } from '../services/contiService.js';
 import { safeWrite } from '../core/db.js';
 import { conferma } from './shared.js';
 import { toast } from '../core/utils.js';
@@ -118,6 +119,7 @@ export const renderMovimenti = async (root, params = {}) => {
       </div>`;
   }
 
+  const principale = contoPrincipale()?.nome;
   const listaHTML = giorni.length ? giorni.map(g => {
     const items = perGiorno[g];
     const totGiorno = items.reduce((s, m) => s + (m.tipo === 'spesa' ? -m.imp : m.tipo === 'entrata' ? m.imp : 0), 0);
@@ -125,8 +127,8 @@ export const renderMovimenti = async (root, params = {}) => {
       const segno = m.tipo === 'spesa' ? '−' : m.tipo === 'entrata' ? '+' : '⇄ ';
       const cls = m.tipo === 'spesa' ? 'sp' : m.tipo === 'entrata' ? 'en' : 'tr';
       const icona = m.macro ? iconaMacro(m.macro) : iconaTipo(m.tipo);
-      // classificazione COMPLETA fino alla sottocategoria (per modifiche massive a colpo d'occhio)
-      const classif = [m.macro, m.cat, m.sub].filter(Boolean).join(' › ') || m.tipo;
+      // categoria › sottocategoria (la macro e' l'icona) e il conto solo se non e' il principale
+      const { testo: classif, conto } = partiSottotitolo(m, principale);
       const selMode = _sel && _sel.attiva();
       const isSel = selMode && _sel.ha(m.id);
       return `
@@ -137,7 +139,7 @@ export const renderMovimenti = async (root, params = {}) => {
             <div class="ic">${icona}</div>
             <div class="body">
               <div class="d1">${escapeHtml(m.desc || classif)}</div>
-              <div class="d2"><span class="cls">${escapeHtml(classif)}</span>${m.conto ? ' <span class="cnt">· ' + escapeHtml(m.conto) + '</span>' : ''}</div>
+              <div class="d2"><span class="cls">${escapeHtml(classif)}</span>${conto ? ' <span class="cnt">· ' + escapeHtml(conto) + '</span>' : ''}</div>
             </div>
             <div class="amt ${cls} num">${segno}${fmtEUR(m.imp)}</div>
           </div>

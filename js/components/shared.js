@@ -8,6 +8,8 @@ import { TIPOLOGIE, MACRO_INVESTIMENTI } from '../services/strumentiService.js';
 import { importaBackup, caricaXlsx } from '../services/excelService.js';
 import { importaJSON } from '../services/backupService.js';
 import { state } from '../core/store.js';
+import { contoPrincipale } from '../services/contiService.js';
+import { sottotitoloMovimento } from '../services/movimentiService.js';
 import { toast } from '../core/utils.js';
 import { navigate } from '../core/router.js';
 
@@ -81,14 +83,13 @@ export const rigaMovimentoHTML = (m) => {
   const segno = m.tipo === 'spesa' ? '−' : m.tipo === 'entrata' ? '+' : '⇄ ';
   const cls = m.tipo === 'spesa' ? 'sp' : m.tipo === 'entrata' ? 'en' : 'tr';
   const icona = m.macro ? iconaMacro(m.macro) : iconaTipo(m.tipo);
-  const sotto = [m.macro, m.cat].filter(Boolean).join(' · ') || m.tipo;
-  const contoTxt = m.conto ? ' · ' + escapeHtml(m.conto) : '';
+  const sotto = sottotitoloMovimento(m, contoPrincipale()?.nome);
   return `
     <div class="mov" data-mov="${m.id}">
       <div class="ic">${icona}</div>
       <div class="body">
         <div class="d1">${escapeHtml(m.desc || sotto)}</div>
-        <div class="d2">${escapeHtml(sotto)}${contoTxt}</div>
+        <div class="d2">${escapeHtml(sotto)}</div>
       </div>
       <div class="amt ${cls} num">${segno}${fmtEUR(m.imp)}</div>
     </div>`;

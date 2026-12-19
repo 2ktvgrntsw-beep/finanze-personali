@@ -1552,5 +1552,116 @@ console.log('\npanieri: anni, una tantum, voci (3.73)');
   state.movimenti = prima;
 }
 
+console.log('\nanni futuri fuori da Bilancio e Analisi (3.74)');
+{
+  const MS = await import('../js/services/movimentiService.js');
+  const BS = await import('../js/services/bilancioService.js');
+  const { todayISO } = await import('../js/core/utils.js');
+  const prima = { m: state.movimenti, mu: state.mutuo };
+  const Y = Number(todayISO().slice(0, 4));
+  const mv = (id, data, tipo, imp) => ({ id, data, annomese: data.slice(0, 7), tipo, imp, tag: [], macro: 'Casa', cat: 'X', sub: '' });
+  state.mutuo = null;
+  state.movimenti = [mv('a', `${Y - 1}-03-01`, 'entrata', 1000), mv('b', `${Y - 1}-03-02`, 'spesa', 400),
+    mv('c', `${Y}-01-05`, 'spesa', 100), mv('f', `${Y + 1}-02-01`, 'spesa', 59)];
+  // Regressione: una spesa gia' datata l'anno prossimo creava un "anno" nel Bilancio
+  ok('Bilancio: nessuna riga per l\'anno prossimo', BS.bilancioAnnuale().every(r => Number(r.anno) <= Y), BS.bilancioAnnuale().map(r => r.anno).join(','));
+  ok('Bilancio: gli anni completi non contano il futuro', BS.bilancioComplessivo().al === String(Y - 1) && BS.bilancioComplessivo().anni === 1);
+  ok('spese per anno: niente anno futuro', MS.spesePerAnno().every(d => Number(d.anno) <= Y));
+  ok('anno futuro', MS.eAnnoFuturo(Y + 1) && !MS.eAnnoFuturo(Y));
+  state.movimenti = prima.m; state.mutuo = prima.mu;
+}
+
+console.log('\nrighe dei movimenti (3.75)');
+{
+  const MS = await import('../js/services/movimentiService.js');
+  const S = (m) => MS.sottotitoloMovimento(m, 'Conto A');
+  ok('riga: solo la categoria se il conto e\' il principale', S({ tipo: 'spesa', macro: 'Casa', cat: 'Luce', conto: 'Conto A' }) === 'Luce');
+  ok('riga: il conto se e\' un altro', S({ tipo: 'spesa', macro: 'Casa', cat: 'Luce', conto: 'Carta B' }) === 'Luce · Carta B');
+  ok('riga: categoria › sottocategoria', S({ tipo: 'spesa', macro: 'Casa', cat: 'Spesa', sub: 'Super', conto: 'Conto A' }) === 'Spesa › Super');
+  ok('riga: la macro se manca la categoria', S({ tipo: 'spesa', macro: 'Casa', cat: '', conto: 'Conto A' }) === 'Casa');
+  ok('riga: trasferimento da → a', S({ tipo: 'trasferimento', conto: 'Conto A', contoDest: 'Risparmio' }) === 'Conto A → Risparmio');
+}
+
+console.log('\nConti: conti a zero a parte (3.76)');
+{
+  const CS = await import('../js/services/contiService.js');
+  const prima = { c: state.conti, m: state.movimenti };
+  state.movimenti = [];
+  const conti = [
+    { id: 'z1', nome: 'Pieno', tipo: 'liquidita', saldo_iniziale: 120, data_saldo: '2025-01-01' },
+    { id: 'z2', nome: 'Vuoto', tipo: 'liquidita', saldo_iniziale: 0, data_saldo: '2025-01-01' },
+    { id: 'z3', nome: 'Quasi', tipo: 'liquidita', saldo_iniziale: 0.004, data_saldo: '2025-01-01' },
+  ];
+  state.conti = conti;
+  const { conSaldo, aZero } = CS.dividiContiPerSaldo(conti);
+  ok('Conti: il conto con saldo resta in elenco', conSaldo.map(c => c.id).join() === 'z1');
+  ok('Conti: i conti a zero vanno nella riga chiusa', aZero.map(c => c.id).join() === 'z2,z3');
+  state.conti = prima.c; state.movimenti = prima.m;
+}
+
+console.log('\nPatrimonio senza bottoni doppi (3.77)');
+{
+  const src = readFileSync(new URL('../js/components/patrimonio.js', import.meta.url), 'utf8');
+  ok('Patrimonio: niente sezione "Sezioni" in fondo', !src.includes('<span>Sezioni</span>'));
+  ok('Patrimonio: i debiti portano a Mutuo e Finanziamenti', src.includes("vai: 'mutuo'") && src.includes("vai: 'finanziamenti'"));
+  ok('Patrimonio: da Investimenti si arriva alla sua pagina', src.includes('data-go="investimenti"'));
+}
+
+console.log('\nRicorrenti: prossima data, rate e costo annuo (3.78)');
+{
+  const RS = await import('../js/services/ricorrentiService.js');
+  const U = await import('../js/core/utils.js');
+  const prima = { r: state.ricorrenti, f: state.finanziamenti, mu: state.mutuo, e: state.eventiMutuo };
+  ok('data breve "28 dic"', U.fmtGiornoMese('2026-12-28') === '28 dic');
+  ok('mese e anno "ago 2027"', U.fmtMeseAnno('2027-08-15') === 'ago 2027');
+  const abb = { id: 'r1', tipo: 'spesa', frequenza: 'mensile', imp: 10, prossima: '2027-01-05' };
+  const sett = { id: 'r2', tipo: 'spesa', frequenza: 'settimanale', imp: 2, prossima: '2027-01-05' };
+  const ann = { id: 'r3', tipo: 'spesa', frequenza: 'annuale', imp: 50, prossima: '2027-03-01' };
+  const rataFin = { id: 'r4', tipo: 'spesa', frequenza: 'mensile', imp: 100, origineMutuo: 'fin-x', prossima: '2027-01-10' };
+  const pac = { id: 'r5', tipo: 'trasferimento', frequenza: 'mensile', imp: 200 };
+  ok('costo annuo per frequenza', RS.costoAnnuo(abb) === 120 && RS.costoAnnuo(sett) === 104 && RS.costoAnnuo(ann) === 50);
+  ok('abbonamenti in un anno: senza rate dei prestiti ne\' trasferimenti', RS.costoAnnuoAbbonamenti([abb, sett, ann, rataFin, pac]) === 274);
+  ok('ricorrenza senza fine: solo la prossima data', JSON.stringify(RS.infoRicorrenza(abb)) === JSON.stringify({ prossima: '2027-01-05', rata: null, fino: null }));
+  const cont = { ...abb, fineTipo: 'conteggio', fineConteggio: 12, generati: 3 };
+  ok('ricorrenza a numero di volte: rata 4 di 12', RS.infoRicorrenza(cont).rata.n === 4 && RS.infoRicorrenza(cont).rata.di === 12);
+  ok('ricorrenza con data di fine', RS.infoRicorrenza({ ...abb, fineTipo: 'data', fineData: '2027-08-01' }).fino === '2027-08-01');
+  const anno = Number(U.todayISO().slice(0, 4));
+  state.mutuo = null; state.eventiMutuo = [];
+  state.finanziamenti = [{ id: 'fin-x', nome: 'Prova', importo_iniziale: 2000, tasso: 0, rata: 100, durata_mesi: 20, data_inizio: `${anno - 1}-01-10`, giorno_addebito: 10 }];
+  const inf = RS.infoRicorrenza(rataFin);
+  ok('rata di un finanziamento: numero dal piano e fine', inf.rata && inf.rata.di === 20 && inf.rata.n >= 1 && inf.rata.n <= 20 && !!inf.fino, JSON.stringify(inf));
+  state.ricorrenti = prima.r; state.finanziamenti = prima.f; state.mutuo = prima.mu; state.eventiMutuo = prima.e;
+}
+
+console.log('\nMutuo: interessi ed estinzione simulata (3.79)');
+{
+  const PS = await import('../js/services/prestitiService.js');
+  const U = await import('../js/core/utils.js');
+  const anno = Number(U.todayISO().slice(0, 4));
+  // prestito inventato: 12.000 al 3% in 120 rate, partito 3 anni fa
+  const p = { importo_iniziale: 12000, tasso: 3, durata_mesi: 120, rata: 115.87, data_inizio: `${anno - 3}-01-15` };
+  const piano = PS.calcolaPiano(p, []);
+  const tot = piano.reduce((t, r) => t + r.quotaInteressi, 0);
+  const i = PS.interessiPrestito(p, []);
+  ok('interessi: pagati + da pagare = totale del piano', Math.abs(i.pagati + i.residui - tot) < 0.05 && i.pagati > 0 && i.residui > 0);
+  const oggi = U.todayISO();
+  const sim = PS.simulaEstinzione(p, [], 2000, oggi);
+  ok('estinzione: risparmia interessi e accorcia', sim.risparmioInteressi > 0 && sim.mesiPrima > 0 && sim.fineDopo < piano[piano.length - 1].data, JSON.stringify(sim));
+  const dopo = PS.calcolaPiano(p, [{ tipo: 'estinzione_parziale', data: oggi, importo: 2000 }]);
+  ok('estinzione: coerente col piano ricalcolato', sim.mesiPrima === piano.length - dopo.length);
+  const tutto = PS.simulaEstinzione(p, [], 1e6, oggi);
+  ok('estinzione totale: niente interessi futuri', Math.abs(tutto.risparmioInteressi - i.residui) < 5);
+  ok('estinzione senza importo: nessun esito', PS.simulaEstinzione(p, [], 0) === null && PS.simulaEstinzione(p, [], NaN) === null);
+}
+
+console.log('\nEnergia: didascalie brevi (3.80)');
+{
+  const src = readFileSync(new URL('../js/components/energia.js', import.meta.url), 'utf8');
+  const note = [...src.matchAll(/eprice-note[^>]*>([^<]*)</g)].map(m => m[1]);
+  const testi = [...src.matchAll(/'(€\/kWh[^']*)'/g)].map(m => m[1]);
+  ok('Energia: niente didascalie lunghe sul prezzo', !src.includes('dipende dal fornitore') && !src.includes('bolletta ÷ kWh'));
+  ok('Energia: etichette del prezzo corte', testi.length >= 2 && testi.every(t => t.length <= 28) && note.filter(t => !t.startsWith('$')).every(t => t.length <= 40), JSON.stringify(testi));
+}
+
 console.log(`\n${passati} passati, ${falliti} falliti\n`);
 process.exit(falliti ? 1 : 0);
