@@ -50,7 +50,7 @@ const _esegui = async (fn, msgErr) => {
 
 export const apriVersa = (preId, onFatto) => {
   const lista = strumentiAttivi();
-  if (!lista.length) { toast('Crea prima uno strumento in Conti e strumenti'); return; }
+  if (!lista.length) { toast('Crea prima uno strumento con il + di Investimenti'); return; }
   const sel = preId && lista.some(s => s.id === preId) ? preId : lista[0].id;
   const liquidi = _contiLiquidi();
   apriSheet('Versa', `

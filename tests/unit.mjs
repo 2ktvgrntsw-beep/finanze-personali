@@ -1582,5 +1582,22 @@ console.log('\nrighe dei movimenti (3.75)');
   ok('riga: trasferimento da → a', S({ tipo: 'trasferimento', conto: 'Conto A', contoDest: 'Risparmio' }) === 'Conto A → Risparmio');
 }
 
+console.log('\nConti: conti a zero a parte (3.76)');
+{
+  const CS = await import('../js/services/contiService.js');
+  const prima = { c: state.conti, m: state.movimenti };
+  state.movimenti = [];
+  const conti = [
+    { id: 'z1', nome: 'Pieno', tipo: 'liquidita', saldo_iniziale: 120, data_saldo: '2025-01-01' },
+    { id: 'z2', nome: 'Vuoto', tipo: 'liquidita', saldo_iniziale: 0, data_saldo: '2025-01-01' },
+    { id: 'z3', nome: 'Quasi', tipo: 'liquidita', saldo_iniziale: 0.004, data_saldo: '2025-01-01' },
+  ];
+  state.conti = conti;
+  const { conSaldo, aZero } = CS.dividiContiPerSaldo(conti);
+  ok('Conti: il conto con saldo resta in elenco', conSaldo.map(c => c.id).join() === 'z1');
+  ok('Conti: i conti a zero vanno nella riga chiusa', aZero.map(c => c.id).join() === 'z2,z3');
+  state.conti = prima.c; state.movimenti = prima.m;
+}
+
 console.log(`\n${passati} passati, ${falliti} falliti\n`);
 process.exit(falliti ? 1 : 0);

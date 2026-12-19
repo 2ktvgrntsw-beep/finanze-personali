@@ -140,7 +140,7 @@ export const renderPatrimonio = async (root) => {
 
     <div class="section-lbl"><span>Sezioni</span></div>
     <div class="btn-row" style="flex-wrap:wrap;gap:10px">
-      <button class="btn btn-secondary u-f-1-1-45pc" data-go="conti">Conti e strumenti</button>
+      <button class="btn btn-secondary u-f-1-1-45pc" data-go="conti">Conti</button>
       <button class="btn btn-secondary u-f-1-1-45pc" data-go="mutuo">Mutuo</button>
       <button class="btn btn-secondary u-f-1-1-45pc" data-go="finanziamenti">Finanziamenti</button>
       <button class="btn btn-secondary u-f-1-1-45pc" data-go="investimenti">Investimenti</button>

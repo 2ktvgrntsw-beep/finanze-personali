@@ -161,6 +161,9 @@ Anni futuri (movimenti gia' datati): `eAnnoFuturo` di movimentiService; Bilancio
 Righe dei movimenti (3.75): `partiSottotitolo`/`sottotitoloMovimento` di movimentiService,
 unica regola per la seconda riga (categoria › sottocategoria, conto solo se non e' il
 `contoPrincipale()` di contiService; trasferimenti "da → a").
+Conti e Investimenti (3.76): la pagina Conti (`#/conti`) elenca solo i conti con saldo, quelli a
+zero in una riga chiusa (`dividiContiPerSaldo`); gli strumenti NON compaiono li': si creano solo
+col "+" in alto della pagina Investimenti (`apriNuovoStrumento` di dettaglioInvestimento).
 Panieri (3.73): scheda "Panieri" di Analisi (Categoria · Anno · Tag · Panieri).
 `analisiPaniere(voci)` di panieriService: anni fino a oggi, primo anno incompleto senza %,
 confronto SENZA una tantum (che hanno un segmento loro), 4 voci colorate + Altro

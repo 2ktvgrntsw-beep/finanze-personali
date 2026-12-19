@@ -106,8 +106,8 @@ export const renderInvestimenti = async (root) => {
     </div>
 
     ${chiusi.length || vuoti.length ? `
-      <details class="card archivio-inv u-p-4-14 u-mt-16">
-        <summary class="conto-riga" style="cursor:pointer;list-style:none">
+      <details class="card card-chiusa archivio-inv u-p-4-14 u-mt-16">
+        <summary class="conto-riga u-cur-pointer">
           <div class="conto-nome u-c-txtm2">Archivio<div class="meta u-fs-11_5 u-mt-2">${[chiusi.length ? `${chiusi.length} ${chiusi.length === 1 ? 'strumento chiuso' : 'strumenti chiusi'}` : '', vuoti.length ? `${vuoti.length} ${vuoti.length === 1 ? 'conto vuoto' : 'conti vuoti'}` : ''].filter(Boolean).join(' · ')}</div></div>
           <div class="conto-chev">›</div>
         </summary>
@@ -118,13 +118,13 @@ export const renderInvestimenti = async (root) => {
           </div>`).join('')}
         ${vuoti.map(c => `
           <div class="conto-riga" data-conto-vuoto="${escapeHtml(c.nome)}">
-            <div class="conto-nome u-c-txtm2">${escapeHtml(c.nome)}<div class="meta u-fs-11_5 u-mt-2">nessuno strumento aperto · si archivia da Conti e strumenti</div></div>
+            <div class="conto-nome u-c-txtm2">${escapeHtml(c.nome)}<div class="meta u-fs-11_5 u-mt-2">nessuno strumento aperto · si archivia da Conti</div></div>
             <div class="conto-saldo num u-c-txtm2">${fmtEUR(saldoStimato(c))}</div><div class="conto-chev">›</div>
           </div>`).join('')}
       </details>` : ''}
 
     <div class="btn-row u-fwr-wrap">
-      <button class="btn btn-secondary u-f-1-1-45pc" id="go-gestione">Conti e strumenti</button>
+      <button class="btn btn-secondary u-f-1-1-45pc" id="go-gestione">Conti</button>
       <button class="btn btn-secondary u-f-1-1-45pc" id="go-analisi">Investito nel tempo</button>
     </div>
   `;

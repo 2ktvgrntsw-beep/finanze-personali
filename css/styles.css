@@ -1768,3 +1768,7 @@ input.sw:checked::after{transform:translateX(20px)}
 .spunta{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--txt-3);display:grid;place-items:center;flex:none;font-size:13px;font-weight:700;color:#fff}
 .spunta.on{background:var(--accent-solid);border-color:var(--accent-solid)}
 .empty .big-ic > svg{width:40px;height:40px;color:var(--txt-3);stroke:var(--txt-3)}
+
+/* card che si apre (Conti a zero, Archivio investimenti): niente triangolino */
+.card-chiusa > summary{list-style:none}
+.card-chiusa > summary::-webkit-details-marker{display:none}

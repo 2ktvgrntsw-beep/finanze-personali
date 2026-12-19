@@ -1,58 +1,54 @@
-// conti.js — Conti e strumenti: elenco per tipologia con gestione completa.
+// conti.js — Conti: elenco per tipologia con gestione completa.
 //  - Conto: rinomina (propagata a movimenti, ricorrenze, prestiti, suggerimenti),
 //    archivia (solo a saldo zero: esce dalle liste, lo storico resta), elimina (solo
 //    se nessun movimento lo usa).
-//  - Conti investimento: i loro strumenti, con aggiunta, rinomina, chiusura, eliminazione.
+//  - I conti a zero stanno in una riga chiusa "Conti a zero" in fondo.
+//  - Gli strumenti si gestiscono solo dalla pagina Investimenti (3.76).
 
 import { state } from '../core/store.js';
 import { fmtEUR, escapeHtml, todayISO, toast } from '../core/utils.js';
 import {
   saldoStimato, saveConto, TIPI_CONTO, LABEL_TIPO, movimentiDelConto, rinominaConto,
-  puoArchiviare, impostaArchiviato, puoEliminare, eliminaContoSicuro,
+  puoArchiviare, impostaArchiviato, puoEliminare, eliminaContoSicuro, dividiContiPerSaldo,
 } from '../services/contiService.js';
-import { strumentiDelConto, versato, creaStrumento } from '../services/strumentiService.js';
-import { apriSheet, apriDataNativa, conferma, rigaContributiFondoHTML, sceltaTipologiaHTML, agganciaSceltaTipologia } from './shared.js';
+import { apriSheet, apriDataNativa, conferma } from './shared.js';
 import { navigate } from '../core/router.js';
 import { safeWrite } from '../core/db.js';
-import { apriGestioneStrumento } from './dettaglioInvestimento.js';
 import { leggiImporto } from './operazioniInvestimento.js';
 import { impostaFondoPensione } from '../services/fondoPensioneService.js';
 
 const TIPI_VISIBILI = TIPI_CONTO.filter(t => t !== 'debiti');   // i debiti vivono in Mutuo/Finanziamenti
 
 export const renderConti = async (root, params = {}) => {
-  document.getElementById('view-title').textContent = params.tipo ? LABEL_TIPO[params.tipo] || 'Conti e strumenti' : 'Conti e strumenti';
+  document.getElementById('view-title').textContent = params.tipo ? LABEL_TIPO[params.tipo] || 'Conti' : 'Conti';
   const rerender = () => renderConti(root, params);
   const tipi = params.tipo ? [params.tipo] : TIPI_VISIBILI;
 
-  let html = '';
-  for (const tipo of tipi) {
-    const conti = state.conti.filter(c => c.attivo !== false && c.tipo === tipo)
-      .sort((a, b) => (a.ordine ?? 999) - (b.ordine ?? 999));
-    if (!conti.length) continue;
-    html += `<div class="section-lbl"><span>${LABEL_TIPO[tipo]}</span></div><div class="card u-p-4-14">`;
-    for (const c of conti) {
-      html += `
+  const rigaConto = (c) => `
         <div class="conto-riga" data-conto="${c.id}">
           <div class="conto-nome">${escapeHtml(c.nome)}</div>
           <div class="conto-saldo num">${fmtEUR(saldoStimato(c))}</div>
           <div class="conto-chev">›</div>
         </div>`;
-      if (tipo === 'investimenti') {
-        html += rigaContributiFondoHTML(c);
-        // solo gli aperti: i chiusi stanno nell'Archivio della pagina Investimenti
-        for (const s of strumentiDelConto(c, { anche_chiusi: false })) {
-          html += `
-            <div class="conto-riga strumento-riga" data-strumento="${s.id}" style="padding-left:16px">
-              <div class="conto-nome u-c-txtm2">${escapeHtml(s.nome)}${s.tipologia ? `<div class="meta u-fs-11_5 u-mt-2">${escapeHtml(s.tipologia)}</div>` : ''}</div>
-              <div class="conto-saldo num u-c-txtm2">${fmtEUR(versato(s))}</div>
-              <div class="conto-chev">›</div>
-            </div>`;
-        }
-        html += `<div class="conto-riga" data-nuovo-strumento="${c.id}" style="padding-left:16px"><div class="conto-nome u-c-accent">+ Aggiungi strumento</div></div>`;
-      }
-    }
-    html += '</div>';
+  let html = '';
+  const zero = [];
+  for (const tipo of tipi) {
+    const tutti = state.conti.filter(c => c.attivo !== false && c.tipo === tipo)
+      .sort((a, b) => (a.ordine ?? 999) - (b.ordine ?? 999));
+    const { conSaldo, aZero } = dividiContiPerSaldo(tutti);
+    zero.push(...aZero);
+    if (!conSaldo.length) continue;
+    html += `<div class="section-lbl"><span>${LABEL_TIPO[tipo]}</span></div><div class="card u-p-4-14">${conSaldo.map(rigaConto).join('')}</div>`;
+  }
+  if (zero.length) {
+    html += `
+      <details class="card card-chiusa u-p-4-14 u-mt-16">
+        <summary class="conto-riga u-cur-pointer">
+          <div class="conto-nome u-c-txtm2">Conti a zero<div class="meta u-fs-11_5 u-mt-2">${zero.length} ${zero.length === 1 ? 'conto' : 'conti'}</div></div>
+          <div class="conto-chev">›</div>
+        </summary>
+        ${zero.map(rigaConto).join('')}
+      </details>`;
   }
   const archiviati = state.conti.filter(c => c.attivo === false && (!params.tipo || c.tipo === params.tipo));
   if (archiviati.length) {
@@ -66,10 +62,7 @@ export const renderConti = async (root, params = {}) => {
   root.innerHTML = html + `<div class="u-mt-20"><button class="btn btn-primary" id="nuovo-conto">Nuovo conto</button></div>`;
 
   root.querySelectorAll('[data-conto]').forEach(el => el.addEventListener('click', () => _gestisciConto(el.dataset.conto, rerender)));
-  root.querySelectorAll('[data-strumento]').forEach(el => el.addEventListener('click', () => apriGestioneStrumento(el.dataset.strumento, rerender)));
-  root.querySelectorAll('[data-nuovo-strumento]').forEach(el => el.addEventListener('click', () => _nuovoStrumento(el.dataset.nuovoStrumento, rerender)));
   root.querySelector('#nuovo-conto').addEventListener('click', () => _nuovoConto(rerender, params.tipo));
-  root.querySelectorAll('[data-fondo-buste]').forEach(el => el.addEventListener('click', () => navigate('stipendi-fondo')));
 };
 
 const _gestisciConto = (id, onFatto) => {
@@ -119,23 +112,6 @@ const _gestisciConto = (id, onFatto) => {
       if (!(await conferma(`Eliminare il conto "${c.nome}"?`, { danger: true, ok: 'Elimina' }))) return;
       try { await eliminaContoSicuro(id); } catch (e) { toast(e.message); return; }
       chiudi(); toast('Conto eliminato'); onFatto();
-    });
-  });
-};
-
-const _nuovoStrumento = (contoId, onFatto) => {
-  const c = state.conti.find(x => x.id === contoId);
-  apriSheet(`Nuovo strumento · ${c ? c.nome : ''}`, `
-    <label class="meta">Nome</label>
-    <input id="ns-nome" placeholder="Es. PAC ETF World" class="sheet-input" autocomplete="off">
-    ${sceltaTipologiaHTML(c && c.fondoPensione ? 'Fondo pensione' : '')}
-    <p class="meta u-fs-12 u-mb-12">Il versato parte da zero: lo alimenti con Versa o con uno spostamento.</p>
-    <button class="btn btn-primary" id="ns-ok">Crea strumento</button>
-  `, (body, chiudi) => {
-    const tipNuovo = agganciaSceltaTipologia(body, c && c.fondoPensione ? 'Fondo pensione' : '');
-    body.querySelector('#ns-ok').addEventListener('click', async () => {
-      try { await creaStrumento({ nome: body.querySelector('#ns-nome').value, contoId, tipologia: tipNuovo() }); } catch (e) { toast(e.message); return; }
-      chiudi(); toast('Strumento creato'); onFatto();
     });
   });
 };
