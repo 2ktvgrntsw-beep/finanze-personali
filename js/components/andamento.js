@@ -1,7 +1,7 @@
 // andamento.js — La card "Andamento" di Analisi e la pagina di dettaglio di ogni voce.
 // Solo disegno: i numeri vengono tutti da kpiService.
 
-import { escapeHtml, fmtEUR0, nomeMese, toast, todayISO } from '../core/utils.js';
+import { escapeHtml, fmtEUR0, nomeMese, fmtGiornoMese, toast, todayISO } from '../core/utils.js';
 import { navigate } from '../core/router.js';
 import { andamentoAnno, storicoKpi, kpiAnno, vocePer, unaTantumAnno, mattoniKpi, quotaObiettivo, obiettivoDi, obiettivoPredefinito, impostaObiettivo } from '../services/kpiService.js';
 import { apriSheet } from './shared.js';
@@ -17,7 +17,7 @@ export const fmtKpi = (v, unita, dettaglio = false) => {
 const _colStato = { ok: 'var(--up)', quasi: 'var(--warn)', no: 'var(--down)' };
 const _colTend = { meglio: 'var(--up)', peggio: 'var(--down)', uguale: 'var(--txt-2)' };
 const _freccia = (k) => (k.tendenza === 'uguale' ? '=' : k.valore > k.prec ? '▲' : '▼');
-const _giornoMese = (iso) => `${parseInt(iso.slice(8, 10), 10)} ${nomeMese(parseInt(iso.slice(5, 7), 10) - 1).slice(0, 3).toLowerCase()}`;
+const _giornoMese = fmtGiornoMese;
 
 const _num = (v) => String(v).replace('.', ',');
 // riga sotto l'etichetta: l'obiettivo, in una riga

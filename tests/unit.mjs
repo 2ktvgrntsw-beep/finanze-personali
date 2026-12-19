@@ -1607,5 +1607,31 @@ console.log('\nPatrimonio senza bottoni doppi (3.77)');
   ok('Patrimonio: da Investimenti si arriva alla sua pagina', src.includes('data-go="investimenti"'));
 }
 
+console.log('\nRicorrenti: prossima data, rate e costo annuo (3.78)');
+{
+  const RS = await import('../js/services/ricorrentiService.js');
+  const U = await import('../js/core/utils.js');
+  const prima = { r: state.ricorrenti, f: state.finanziamenti, mu: state.mutuo, e: state.eventiMutuo };
+  ok('data breve "28 dic"', U.fmtGiornoMese('2026-12-28') === '28 dic');
+  ok('mese e anno "ago 2027"', U.fmtMeseAnno('2027-08-15') === 'ago 2027');
+  const abb = { id: 'r1', tipo: 'spesa', frequenza: 'mensile', imp: 10, prossima: '2027-01-05' };
+  const sett = { id: 'r2', tipo: 'spesa', frequenza: 'settimanale', imp: 2, prossima: '2027-01-05' };
+  const ann = { id: 'r3', tipo: 'spesa', frequenza: 'annuale', imp: 50, prossima: '2027-03-01' };
+  const rataFin = { id: 'r4', tipo: 'spesa', frequenza: 'mensile', imp: 100, origineMutuo: 'fin-x', prossima: '2027-01-10' };
+  const pac = { id: 'r5', tipo: 'trasferimento', frequenza: 'mensile', imp: 200 };
+  ok('costo annuo per frequenza', RS.costoAnnuo(abb) === 120 && RS.costoAnnuo(sett) === 104 && RS.costoAnnuo(ann) === 50);
+  ok('abbonamenti in un anno: senza rate dei prestiti ne\' trasferimenti', RS.costoAnnuoAbbonamenti([abb, sett, ann, rataFin, pac]) === 274);
+  ok('ricorrenza senza fine: solo la prossima data', JSON.stringify(RS.infoRicorrenza(abb)) === JSON.stringify({ prossima: '2027-01-05', rata: null, fino: null }));
+  const cont = { ...abb, fineTipo: 'conteggio', fineConteggio: 12, generati: 3 };
+  ok('ricorrenza a numero di volte: rata 4 di 12', RS.infoRicorrenza(cont).rata.n === 4 && RS.infoRicorrenza(cont).rata.di === 12);
+  ok('ricorrenza con data di fine', RS.infoRicorrenza({ ...abb, fineTipo: 'data', fineData: '2027-08-01' }).fino === '2027-08-01');
+  const anno = Number(U.todayISO().slice(0, 4));
+  state.mutuo = null; state.eventiMutuo = [];
+  state.finanziamenti = [{ id: 'fin-x', nome: 'Prova', importo_iniziale: 2000, tasso: 0, rata: 100, durata_mesi: 20, data_inizio: `${anno - 1}-01-10`, giorno_addebito: 10 }];
+  const inf = RS.infoRicorrenza(rataFin);
+  ok('rata di un finanziamento: numero dal piano e fine', inf.rata && inf.rata.di === 20 && inf.rata.n >= 1 && inf.rata.n <= 20 && !!inf.fino, JSON.stringify(inf));
+  state.ricorrenti = prima.r; state.finanziamenti = prima.f; state.mutuo = prima.mu; state.eventiMutuo = prima.e;
+}
+
 console.log(`\n${passati} passati, ${falliti} falliti\n`);
 process.exit(falliti ? 1 : 0);

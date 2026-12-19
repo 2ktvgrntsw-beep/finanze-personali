@@ -166,6 +166,9 @@ zero in una riga chiusa (`dividiContiPerSaldo`); gli strumenti NON compaiono li'
 col "+" in alto della pagina Investimenti (`apriNuovoStrumento` di dettaglioInvestimento).
 Patrimonio (3.77): niente bottoni "Sezioni" in fondo; i debiti portano a Mutuo/Finanziamenti,
 il gruppo Investimenti ha la riga "Tutti gli investimenti", Conti si apre da Altro.
+Ricorrenti (3.78): `infoRicorrenza` (prossima data, "rata n di N" dal piano del prestito o
+dalle occorrenze, data di fine) e `costoAnnuoAbbonamenti` (spese ricorrenti senza rate dei
+prestiti) di ricorrentiService; date brevi `fmtGiornoMese`/`fmtMeseAnno` di utils.
 Panieri (3.73): scheda "Panieri" di Analisi (Categoria · Anno · Tag · Panieri).
 `analisiPaniere(voci)` di panieriService: anni fino a oggi, primo anno incompleto senza %,
 confronto SENZA una tantum (che hanno un segmento loro), 4 voci colorate + Altro

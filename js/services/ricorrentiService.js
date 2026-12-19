@@ -8,6 +8,7 @@ import { state, refreshAll } from '../core/store.js';
 import { uid, round2, todayISO } from '../core/utils.js';
 import { saveMovimento } from './movimentiService.js';
 import { saldoStimato } from './contiService.js';
+import { statoPrestito } from './prestitiService.js';
 
 export const FREQUENZE = ['giornaliera', 'settimanale', 'mensile', 'annuale'];
 
@@ -166,3 +167,30 @@ export const aggiornaMovimentiDaRicorrenza = async (ricorrenza, patch) => {
   return daAggiornare.length;
 };
 
+
+// ─── riepilogo per la pagina Ricorrenti (3.78) ───────────────────────────────
+const VOLTE_ANNO = { giornaliera: 365, settimanale: 52, mensile: 12, annuale: 1 };
+// Quanto costa una ricorrenza in un anno intero
+export const costoAnnuo = (r) => round2(r.imp * (VOLTE_ANNO[r.frequenza] || 12));
+// Abbonamenti e bollette: le spese ricorrenti che NON sono rate di un prestito
+export const eRataPrestito = (r) => !!r.origineMutuo;
+export const costoAnnuoAbbonamenti = (ric = ricorrentiAttive()) =>
+  round2(ric.filter(r => r.tipo === 'spesa' && !eRataPrestito(r)).reduce((s, r) => s + costoAnnuo(r), 0));
+
+// Prossima data, numero della prossima rata (se la ricorrenza ha una fine) e data di fine.
+// Le rate di mutuo e finanziamenti si contano sul piano del prestito, le altre sul
+// numero di occorrenze gia' generate.
+export const infoRicorrenza = (r) => {
+  let rata = null, fino = null;
+  if (eRataPrestito(r)) {
+    const mutuo = r.origineMutuo === 'mutuo-principale';
+    const p = mutuo ? state.mutuo : (state.finanziamenti || []).find(f => f.id === r.origineMutuo);
+    const st = p ? statoPrestito(p, mutuo ? (state.eventiMutuo || []) : []) : null;
+    if (st) { rata = { n: Math.min(st.ratePagate + 1, st.rateTotali), di: st.rateTotali }; fino = st.dataFine; }
+  } else if (r.fineTipo === 'conteggio' && r.fineConteggio) {
+    rata = { n: Math.min((r.generati || 0) + 1, r.fineConteggio), di: r.fineConteggio };
+  } else if (r.fineTipo === 'data' && r.fineData) {
+    fino = r.fineData;
+  }
+  return { prossima: r.prossima || r.dataInizio || null, rata, fino };
+};

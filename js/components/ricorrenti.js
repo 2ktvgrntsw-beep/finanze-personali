@@ -3,9 +3,9 @@
 // "solo questa / future / anche passate").
 
 import { state } from '../core/store.js';
-import { fmtEUR, escapeHtml, round2, todayISO } from '../core/utils.js';
+import { fmtEUR, escapeHtml, round2, todayISO, fmtGiornoMese, fmtMeseAnno, fmtEURint } from '../core/utils.js';
 import { iconaMacro, iconaTipo, UI_SVG } from '../core/icons.js';
-import { ricorrentiAttive, saveRicorrente, deleteRicorrente, FREQUENZE } from '../services/ricorrentiService.js';
+import { ricorrentiAttive, saveRicorrente, deleteRicorrente, FREQUENZE, infoRicorrenza, costoAnnuoAbbonamenti } from '../services/ricorrentiService.js';
 import { applicaModificaAmbito } from '../services/movimentiService.js';
 import { apriSheet, apriSelettoreCategoria, apriDataNativa } from './shared.js';
 import { navigate } from '../core/router.js';
@@ -50,6 +50,7 @@ export const renderRicorrenti = async (root) => {
 
   const totSpese = round2(spese.reduce((s, r) => s + _mensile(r), 0));
   const totTrasf = round2(trasf.reduce((s, r) => s + _mensile(r), 0));
+  const annuoAbb = costoAnnuoAbbonamenti(ric);
 
   const rigaRic = (r) => {
     const cls = r.tipo === 'trasferimento' ? 'tr' : r.tipo === 'entrata' ? 'en' : 'sp';
@@ -59,10 +60,17 @@ export const renderRicorrenti = async (root) => {
     const extra = r.modalita === 'soglia' ? ` · a soglia ${fmtEUR(r.soglia)}` : '';
     const segno = r.tipo === 'trasferimento' ? '⇄ ' : r.tipo === 'entrata' ? '+' : '−';
     const dest = r.contoDest ? ' → ' + escapeHtml(r.contoDest) : '';
+    // "28 dic · rata 9 di 20 · fino ad ago 2027" oppure "28 dic · Ogni mese"
+    const info = infoRicorrenza(r);
+    const quando = info.prossima ? fmtGiornoMese(info.prossima) + ' · ' : '';
+    const fineTxt = info.fino ? `fino ${/^[aeiou]/.test(fmtMeseAnno(info.fino)) ? 'ad' : 'a'} ${fmtMeseAnno(info.fino)}` : '';
+    const sotto = info.rata
+      ? [`rata ${info.rata.n} di ${info.rata.di}`, fineTxt].filter(Boolean).join(' · ')
+      : [freq, fineTxt].filter(Boolean).join(' · ');
     return `
       <div class="recrow tipo-${r.tipo}" data-ric="${r.id}">
         <div class="ic">${icona}</div>
-        <div class="body"><div class="d1">${escapeHtml(r.nome)}</div><div class="d2">${freq}${extra}${dest}</div></div>
+        <div class="body"><div class="d1">${escapeHtml(r.nome)}</div><div class="d2">${quando}${sotto}${extra}${dest}</div></div>
         <div class="amt ${cls} num">${segno}${fmtEUR(r.imp)}</div>
       </div>`;
   };
@@ -73,6 +81,7 @@ export const renderRicorrenti = async (root) => {
         <div class="lbl" style="color:var(--txt-2);font-size:11px;text-transform:uppercase;letter-spacing:.04em;min-height:26px;display:flex;align-items:flex-end">Spese questo mese</div>
         <div class="num" style="font-size:24px;font-weight:850;margin-top:4px;color:var(--down)">${fmtEUR(totSpese)}</div>
         <div class="sub u-fs-11_5 u-c-txtm2 u-mt-2">${spese.length} ricorrenze</div>
+        ${annuoAbb > 0 ? `<div class="sub u-fs-11_5 u-c-txtm2 u-mt-2">Abbonamenti <span class="num">${fmtEURint(annuoAbb)}</span>/anno</div>` : ''}
       </div>
       <div style="flex:1;padding:20px 16px">
         <div class="lbl" style="color:var(--txt-2);font-size:11px;text-transform:uppercase;letter-spacing:.04em;min-height:26px;display:flex;align-items:flex-end">Accantonato questo mese</div>
