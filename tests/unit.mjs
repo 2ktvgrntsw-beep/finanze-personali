@@ -1496,5 +1496,34 @@ console.log('\nconfronto con l\'anno prima a parita\' di calendario (3.71)');
   state.movimenti = prima;
 }
 
+console.log('\ntag: elenco con lo speso e viaggi a confronto (3.72)');
+{
+  const TS = await import('../js/services/tagService.js');
+  const prima = { m: state.movimenti, r: state.ricorrenti, t: state.tag };
+  const sp = (id, data, imp, macro, cat, tag) => ({ id, data, annomese: data.slice(0, 7), tipo: 'spesa', imp, macro, cat, sub: '', tag });
+  state.ricorrenti = []; state.tag = [];
+  state.movimenti = [
+    sp('a1', '2025-06-01', 400, 'Viaggi', 'Voli', ['Isola']), sp('a2', '2025-06-03', 600, 'Viaggi', 'Hotel', ['Isola']),
+    sp('a3', '2025-06-04', 100, 'Tempo Libero', 'Ristoranti', ['Isola']),
+    sp('b1', '2026-08-01', 300, 'Viaggi', 'Voli', ['Lago']), sp('b2', '2026-08-02', 50, 'Svago', 'Bar', ['Lago']),
+    sp('c1', '2026-01-10', 90, 'Salute', 'Sport', ['Corso']), sp('c2', '2026-02-10', 90, 'Salute', 'Sport', ['Corso']),
+    { ...sp('d1', '2026-03-01', 999, 'Viaggi', 'Voli', ['una tantum']) },
+  ];
+  const el = TS.elencoTag();
+  const isola = el.find(t => t.nome === 'Isola');
+  ok('elenco: speso, primo e ultimo del tag', isola.speso === 1100 && isola.primo === '2025-06-01' && isola.ultimo === '2025-06-04', JSON.stringify(isola));
+  const vg = TS.viaggiAConfronto();
+  ok('viaggi: solo i tag con almeno meta\' delle spese in Viaggi, mai "una tantum"', vg.viaggi.map(v => v.nome).join(',') === 'Lago,Isola', vg.viaggi.map(v => v.nome).join(','));
+  const cr = vg.viaggi.find(v => v.nome === 'Isola');
+  ok('viaggi: voce = categoria dentro Viaggi, macro fuori', cr.segmenti.some(x => x.voce === 'Hotel' && x.val === 600) && cr.segmenti.some(x => x.voce === 'Tempo Libero'));
+  ok('viaggi: al massimo 4 voci colorate + Altro', vg.voci.length <= 5 && vg.voci.slice(0, -1).every(v => v !== 'Altro'));
+  const tanti = TS.viaggiAConfronto(1);
+  ok('viaggi: limite sul numero, dai piu\' recenti', tanti.viaggi.length === 1 && tanti.viaggi[0].nome === 'Lago');
+  state.movimenti = prima.m; state.ricorrenti = prima.r; state.tag = prima.t;
+  const nav = await import('../js/core/navigazione.js');
+  const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+  ok('una sola pagina dei tag: niente rotta #/tag', !/registerRoute\('tag'/.test(app) && nav.genitoreDi('tag')?.name !== 'impostazioni');
+}
+
 console.log(`\n${passati} passati, ${falliti} falliti\n`);
 process.exit(falliti ? 1 : 0);

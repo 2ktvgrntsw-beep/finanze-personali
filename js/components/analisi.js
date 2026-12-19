@@ -14,6 +14,8 @@ import { spesePerAnno, aggregaPerLivello, soloSpese, tipoPrevalenteMacro, confro
 import { panieriSezioneHTML, bindPanieri } from './panieri.js';
 import { listaMacro, categoriaHaSub } from '../services/categorieService.js';
 import { andamentoCardHTML, bindAndamento } from './andamento.js';
+import { elencoTag, viaggiAConfronto } from '../services/tagService.js';
+import { apriGestioneTag } from './tag.js';
 
 let _tab = 'categoria';   // 'categoria' | 'anno' | 'tag'
 let _annoSel = String(new Date().getFullYear());
@@ -25,9 +27,9 @@ let _tagAnno = '';        // anno selezionato nel grafico a barre dell'analisi t
 const _norm = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 // Apre l'analisi per tag con un tag già selezionato (dalla gestione dei tag).
-export const apriAnalisiTag = (nome) => {
+export const apriAnalisiTag = (nome = null) => {
   _tab = 'tag';
-  _tagSel = new Set([nome]);
+  _tagSel = new Set(nome ? [nome] : []);
   _tagQuery = '';
   _tagAnno = '';
   navigate('analisi');
@@ -312,16 +314,35 @@ const _renderAnno = (body, root) => {
 };
 
 // ---- VISTA: tag ----
+// "ago 2026", "giu–ago 2026", "2024–2026"
+const _mese3 = (d) => nomeMese(Number(d.slice(5, 7)) - 1).slice(0, 3).toLowerCase();
+const _periodo = (da, a) => (da.slice(0, 4) !== a.slice(0, 4) ? `${da.slice(0, 4)}–${a.slice(0, 4)}`
+  : da.slice(0, 7) === a.slice(0, 7) ? `${_mese3(da)} ${da.slice(0, 4)}` : `${_mese3(da)}–${_mese3(a)} ${da.slice(0, 4)}`);
+
+// colori delle voci dei viaggi: 4 tinte validate sul fondo scuro + grigio per "Altro"
+const COLORI_VIAGGI = ['#338ced', '#e76624', '#00a888', '#d28e05'];
+const _coloreVoce = (voci, v) => (v === 'Altro' ? 'var(--txt-3)' : COLORI_VIAGGI[voci.indexOf(v)] || 'var(--txt-3)');
+const _viaggiHTML = (vg) => {
+  const max = Math.max(...vg.viaggi.map(v => v.tot));
+  return `
+    <div class="section-lbl"><span>Viaggi a confronto</span></div>
+    <div class="card">
+      <div class="vg-legenda">${vg.voci.map(v => `<span><i style="background:${_coloreVoce(vg.voci, v)}"></i>${escapeHtml(v)}</span>`).join('')}</div>
+      ${vg.viaggi.map(v => `
+        <div class="vg-riga u-cur-pointer" data-tsceglie="${escapeHtml(v.nome)}" role="button">
+          <div class="vg-testa"><span class="vg-nome">${escapeHtml(v.nome)}</span><b class="num">${fmtEUR0(v.tot)}</b></div>
+          <div class="vg-barra" style="width:${Math.max(4, v.tot / max * 100)}%">${v.segmenti.map(x => `<span title="${escapeHtml(x.voce)}: ${fmtEUR0(x.val)}" style="flex:${x.val} 1 0;background:${_coloreVoce(vg.voci, x.voce)}"></span>`).join('')}</div>
+        </div>`).join('')}
+    </div>`;
+};
+
 const _renderTag = (body, root) => {
   // ANALISI PER TAG POTENZIATA: selezioni uno o PIÙ tag (incrocio in AND) e vedi
   // totale, andamento per anno, spaccato per categoria e i movimenti del set.
   // I tag attraversano le categorie: aggregano quello che le categorie separano.
-  const perTag = {};
-  for (const m of state.movimenti) {
-    for (const t of (m.tag || [])) { perTag[t] = perTag[t] || { tag: t, count: 0 }; perTag[t].count++; }
-  }
-  const tuttiTag = Object.values(perTag).sort((a, b) => b.count - a.count);
-  if (!tuttiTag.length) { body.innerHTML = `<div class="empty"><div class="big-ic">${UI_SVG.hashtag}</div>Non hai ancora usato i tag.<br><br>Aggiungi un tag quando inserisci una spesa (anche più di uno, separati da virgola), o applica tag in blocco dalla Ricerca. Poi qui potrai incrociarli: viaggi, progetti, persone…</div>`; return; }
+  const tuttiTag = elencoTag();
+  const perTag = Object.fromEntries(tuttiTag.map(t => [t.nome, t]));
+  if (!tuttiTag.length) { body.innerHTML = `<div class="empty"><div class="big-ic">${UI_SVG.hashtag}</div>Nessun tag</div>`; return; }
 
   // rimuovi dalla selezione eventuali tag scomparsi
   for (const t of [..._tagSel]) if (!perTag[t]) _tagSel.delete(t);
@@ -358,7 +379,7 @@ const _renderTag = (body, root) => {
 
     dettaglio = `
       <div class="triple">
-        <div class="cell"><div class="lbl">Spese ${sel.length > 1 ? 'incrociate' : ''}${annoAttivo ? ' ' + annoAttivo : ''}</div><div class="val sp num">${fmtEUR(annoAttivo ? totVista : totSpese)}</div></div>
+        <div class="cell"><div class="lbl">Spese ${sel.length > 1 ? 'incrociate' : ''}${annoAttivo ? ' ' + annoAttivo : ''}</div><div class="val sa num">${fmtEUR(annoAttivo ? totVista : totSpese)}</div></div>
         <div class="cell"><div class="lbl">Movimenti</div><div class="val sa num">${annoAttivo ? movVista.length : movSet.length}</div></div>
         <div class="cell"><div class="lbl">${annoAttivo ? 'Totale ' + anni.length + ' anni' : 'Anni'}</div><div class="val sa num">${annoAttivo ? fmtEUR0(totSpese) : anni.length}</div></div>
       </div>
@@ -384,34 +405,77 @@ const _renderTag = (body, root) => {
       ${movVista.length > 40 ? `<p class="meta u-ta-center">…e altri ${movVista.length - 40}</p>` : ''}`;
   }
 
+  // senza selezione: viaggi a confronto + tutti i tag (filtrati dalla ricerca)
+  let elenco = '';
+  if (!sel.length) {
+    const q = _norm(_tagQuery.trim());
+    const visibili = q ? tuttiTag.filter(t => _norm(t.nome).includes(q)) : tuttiTag;
+    const vg = q ? null : viaggiAConfronto();
+    elenco = `
+      ${vg && vg.viaggi.length >= 2 ? _viaggiHTML(vg) : ''}
+      <div class="section-lbl"><span>Tutti i tag</span></div>
+      ${visibili.length ? `<div class="card u-p-0">${visibili.map((t, i) => `
+        ${i ? '<div class="divider"></div>' : ''}
+        <div class="patrow u-cur-pointer" data-tsceglie="${escapeHtml(t.nome)}" role="button">
+          <div class="icon u-bg-surfacem2">${UI_SVG.hashtag}</div>
+          <div class="body">
+            <div class="row1"><span class="name">${escapeHtml(t.nome)}</span><span class="amt num">${t.speso ? fmtEUR0(t.speso) : ''}</span></div>
+            <div class="meta u-fs-12">${t.movimenti ? `${t.movimenti} mov · ${_periodo(t.primo, t.ultimo)}` : `${t.ricorrenze} ricorrenze`}</div>
+          </div>
+          <div class="chev">›</div>
+        </div>`).join('')}</div>` : '<div class="empty">Nessun tag trovato</div>'}`;
+  }
+
   body.innerHTML = `
     <div class="searchbar u-mt-10">
       <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-      <input id="tag-q" placeholder="Cerca un tag da incrociare..." value="${escapeHtml(_tagQuery)}" autocomplete="off">
+      <input id="tag-q" placeholder="${sel.length ? 'Incrocia con un altro tag' : 'Cerca un tag'}" value="${escapeHtml(_tagQuery)}" autocomplete="off">
     </div>
     <div id="tag-sugg" class="tag-sugg"></div>
     ${sel.length ? `
       <div class="tag-sel-row">
         ${sel.map(t => `<div class="chip on" data-tsel="${escapeHtml(t)}">#${escapeHtml(t)} ✕</div>`).join('')}
-        <span class="meta" id="tag-reset" style="color:var(--down);cursor:pointer;margin-left:auto;white-space:nowrap">azzera</span>
-      </div>` : '<p class="meta u-m-10-4">Scegli uno o più tag.</p>'}
+        <span class="meta tag-azzera" id="tag-reset">tutti i tag</span>
+      </div>
+      ${sel.length === 1 ? `<div class="btn-row u-mb-12">
+        <button class="btn btn-secondary" id="tag-gestisci">Rinomina o elimina</button>
+      </div>` : ''}` : ''}
     ${dettaglio}
+    ${elenco}
   `;
+
+  body.querySelectorAll('[data-tsceglie]').forEach(el => el.addEventListener('click', () => {
+    const t = perTag[el.dataset.tsceglie];
+    if (!t) return;
+    // un tag usato solo dalle ricorrenze non ha movimenti da analizzare: si gestisce
+    if (!t.movimenti) { apriGestioneTag(t, () => renderAnalisi(root)); return; }
+    _tagSel = new Set([t.nome]); _tagQuery = ''; _tagAnno = ''; renderAnalisi(root);
+    window.scrollTo(0, 0);
+  }));
+  const gest = body.querySelector('#tag-gestisci');
+  if (gest) gest.addEventListener('click', () => apriGestioneTag(perTag[sel[0]], () => { _tagSel.clear(); renderAnalisi(root); }));
 
   const inp = body.querySelector('#tag-q');
   const suggBox = body.querySelector('#tag-sugg');
   const mostraSugg = () => {
     const q = _norm(inp.value.trim());
-    if (!q) { suggBox.innerHTML = ''; return; }
-    const cand = tuttiTag.filter(t => !_tagSel.has(t.tag) && _norm(t.tag).includes(q)).slice(0, 8);
+    if (!q || !_tagSel.size) { suggBox.innerHTML = ''; return; }
+    const cand = tuttiTag.filter(t => t.movimenti && !_tagSel.has(t.nome) && _norm(t.nome).includes(q)).slice(0, 8);
     suggBox.innerHTML = cand.length
-      ? cand.map(t => `<div class="tag-sugg-item" data-add="${escapeHtml(t.tag)}"><span>#${escapeHtml(t.tag)}</span><span class="meta">${t.count} mov</span></div>`).join('')
+      ? cand.map(t => `<div class="tag-sugg-item" data-add="${escapeHtml(t.nome)}"><span>#${escapeHtml(t.nome)}</span><span class="meta">${t.movimenti} mov</span></div>`).join('')
       : '<div class="tag-sugg-item meta u-cur-default">Nessun tag trovato</div>';
     suggBox.querySelectorAll('[data-add]').forEach(el => el.addEventListener('click', () => {
       _tagSel.add(el.dataset.add); _tagQuery = ''; renderAnalisi(root);
     }));
   };
-  inp.addEventListener('input', () => { _tagQuery = inp.value; mostraSugg(); });
+  inp.addEventListener('input', () => {
+    _tagQuery = inp.value;
+    if (_tagSel.size) { mostraSugg(); return; }
+    // senza selezione la ricerca filtra l'elenco: si ridisegna tenendo il cursore
+    renderAnalisi(root);
+    const i = root.querySelector('#tag-q');
+    if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+  });
   mostraSugg();
 
   body.querySelectorAll('[data-tsel]').forEach(el => el.addEventListener('click', () => {

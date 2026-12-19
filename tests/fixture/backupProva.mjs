@@ -177,10 +177,10 @@ export const backupProva = (fino = null) => {
       if (a * 100 + m > aOggi * 100 + mOggi) break;
       for (const g of [3, 10, 17, 24]) mov({ data: iso(a, m, g), tipo: 'spesa', macro: 'Cibo', cat: 'Spesa Alimentare', imp: tra(55, 120), desc: 'Supermercato' });
       for (const g of [6, 21]) mov({ data: iso(a, m, g), tipo: 'spesa', macro: 'Trasporti', cat: 'Carburante', imp: tra(45, 70), desc: 'Benzina', conto: CONTI_PROVA.carta });
-      for (const g of [12, 26]) mov({ data: iso(a, m, g), tipo: 'spesa', macro: 'Tempo Libero', cat: 'Ristoranti', imp: tra(30, 80), desc: 'Pizzeria' });
+      for (const g of [12, 26]) mov({ data: iso(a, m, g), tipo: 'spesa', macro: 'Tempo Libero', cat: 'Ristoranti', imp: tra(30, 80), desc: 'Pizzeria', tag: m === 8 ? [`Mare${a}`] : [] });
       mov({ data: iso(a, m, 15), tipo: 'spesa', macro: 'Abbonamenti', cat: 'Abbonamenti TV', imp: 12.99, desc: 'Streaming' });
       if (m % 3 === 0) mov({ data: iso(a, m, 9), tipo: 'spesa', macro: 'Salute', cat: 'Farmaci', imp: tra(10, 40), desc: 'Farmacia' });
-      if (m === 8) mov({ data: iso(a, m, 5), tipo: 'spesa', macro: 'Viaggi', cat: 'Hotel', imp: tra(600, 1100), desc: 'Albergo al mare' });
+      if (m === 8) mov({ data: iso(a, m, 5), tipo: 'spesa', macro: 'Viaggi', cat: 'Hotel', imp: tra(600, 1100), desc: 'Albergo al mare', tag: [`Mare${a}`] });
       if (m % 2 === 0) mov({ data: iso(a, m, 18), tipo: 'spesa', macro: 'Casa', cat: 'Utenze', sub: 'Luce', imp: tra(70, 110), desc: 'Bolletta luce' });
       // trasferimenti: salvadanaio e PAC
       mov({ data: iso(a, m, 28), tipo: 'trasferimento', macro: 'Trasferimenti', cat: 'Giroconto', imp: 300, desc: 'Giroconto salvadanaio', contoDest: CONTI_PROVA.salvadanaio });

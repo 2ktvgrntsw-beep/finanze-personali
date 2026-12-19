@@ -13,6 +13,7 @@ import { elencoTag } from '../services/tagService.js';
 import { STORE_NAMES } from '../core/db.js';
 import { dbClear } from '../core/db.js';
 import { apriSheet, conferma, ripristinaDaFile } from './shared.js';
+import { apriAnalisiTag } from './analisi.js';
 import { toast } from '../core/utils.js';
 
 export const renderImpostazioni = async (root) => {
@@ -93,7 +94,7 @@ export const renderImpostazioni = async (root) => {
   });
 
   // bulk tag
-  root.querySelector('#gestisci-tag').addEventListener('click', () => navigate('tag'));
+  root.querySelector('#gestisci-tag').addEventListener('click', () => apriAnalisiTag());
   root.querySelector('#bulk-tag').addEventListener('click', () => _bulkTag(root));
 
   // navigazione

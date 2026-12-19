@@ -700,6 +700,18 @@ button,.hbtn,.numpad button,.seg button,.mov,.catrow,.chip,.frow .fval,.type-swi
 
 .tag-sugg-item:active{background:var(--surface-2)}
 
+.tag-azzera{color:var(--blue-2);cursor:pointer;margin-left:auto;white-space:nowrap}
+.vg-legenda{display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:12px;font-size:12px;color:var(--txt-2)}
+.vg-legenda span{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.vg-legenda i{width:9px;height:9px;border-radius:3px;flex:none}
+.vg-riga{padding:7px 0}
+.vg-testa{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px;font-size:13.5px}
+.vg-nome{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vg-barra{display:flex;gap:2px;height:10px;min-width:8px}
+.vg-barra span{display:block;height:100%;min-width:2px}
+.vg-barra span:first-child{border-radius:4px 0 0 4px}
+.vg-barra span:last-child{border-radius:0 4px 4px 0}
+.vg-barra span:only-child{border-radius:4px}
 .tag-sel-row{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:6px 0 12px}
 
 

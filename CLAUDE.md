@@ -114,7 +114,11 @@ pagina Spese), `eUnaTantum` in `movimentiService.js` (unica regola per le spese/
 straordinarie col tag 'una tantum': restano nei totali, escono dal "solito").
 `tagService.js` (tag: salvati per NOME su ogni movimento e ricorrenza, lo store 'tag'
 è solo anagrafica; rinomina/unione/eliminazione passano da qui e riscrivono tutti i
-record che li portano; 'una tantum' non si rinomina).
+record che li portano; 'una tantum' non si rinomina). Dalla 3.72 i tag hanno UNA pagina,
+Analisi › Tag (Altro › Tag ci porta con `apriAnalisiTag()`): elenco con speso e periodo
+(`elencoTag`), "Viaggi a confronto" (`viaggiAConfronto`: tag con almeno meta' delle spese in
+Viaggi, 4 voci colorate + Altro) e nel dettaglio la scheda "Rinomina o elimina"
+(`apriGestioneTag` di components/tag.js). Non esiste piu' la rotta `#/tag`.
 `kpiService.js` (dalla 3.58: la card "Andamento" di Analisi e la sua pagina `#/andamento?voce=`.
 Sempre sull'ANNO SOLARE: l'anno in corso da gennaio a oggi contro lo STESSO TRATTO dell'anno
 prima, mai i 12 mesi mobili. Quattro voci: risparmio libero = (entrate − spese − capitale del

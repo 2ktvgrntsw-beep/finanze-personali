@@ -29,7 +29,7 @@ const GENITORE = {
   nuovo: 'movimenti', modifica: 'movimenti',
   conti: 'patrimonio', mutuo: 'patrimonio', finanziamenti: 'patrimonio', investimenti: 'patrimonio',
   'dettaglio-investimento': 'investimenti',
-  categorie: 'impostazioni', tag: 'impostazioni', energia: 'impostazioni',
+  categorie: 'impostazioni', energia: 'impostazioni',
   stipendi: 'impostazioni', fisco: 'impostazioni',
   'energia-anno': 'energia', 'bolletta-dettaglio': 'energia', 'bolletta-nuova': 'energia', 'bollette-storico': 'energia',
   'stipendi-anno': 'stipendi', 'stipendio-dettaglio': 'stipendi', 'stipendi-storico': 'stipendi',
@@ -43,7 +43,7 @@ const GENITORE = {
 const TITOLO = {
   ricerca: 'Cerca', conti: 'Conti', mutuo: 'Mutuo', finanziamenti: 'Finanziamenti',
   investimenti: 'Investimenti', 'dettaglio-investimento': 'Investimento', categorie: 'Categorie',
-  tag: 'Tag', energia: 'Energia', stipendi: 'Stipendi', fisco: 'Fisco',
+  energia: 'Energia', stipendi: 'Stipendi', fisco: 'Fisco',
   'energia-anno': 'Riepilogo', 'bolletta-dettaglio': 'Bolletta', 'bollette-storico': 'Storico',
   'stipendi-anno': 'Stipendi', 'stipendio-dettaglio': 'Busta', 'stipendi-storico': 'Storico buste',
   'stipendi-fondo': 'Fondo pensione', deduzione: 'Deduzione', 'fisco-dichiarazioni': 'Dichiarazioni',
