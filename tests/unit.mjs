@@ -1654,5 +1654,14 @@ console.log('\nMutuo: interessi ed estinzione simulata (3.79)');
   ok('estinzione senza importo: nessun esito', PS.simulaEstinzione(p, [], 0) === null && PS.simulaEstinzione(p, [], NaN) === null);
 }
 
+console.log('\nEnergia: didascalie brevi (3.80)');
+{
+  const src = readFileSync(new URL('../js/components/energia.js', import.meta.url), 'utf8');
+  const note = [...src.matchAll(/eprice-note[^>]*>([^<]*)</g)].map(m => m[1]);
+  const testi = [...src.matchAll(/'(€\/kWh[^']*)'/g)].map(m => m[1]);
+  ok('Energia: niente didascalie lunghe sul prezzo', !src.includes('dipende dal fornitore') && !src.includes('bolletta ÷ kWh'));
+  ok('Energia: etichette del prezzo corte', testi.length >= 2 && testi.every(t => t.length <= 28) && note.filter(t => !t.startsWith('$')).every(t => t.length <= 40), JSON.stringify(testi));
+}
+
 console.log(`\n${passati} passati, ${falliti} falliti\n`);
 process.exit(falliti ? 1 : 0);

@@ -106,8 +106,8 @@ export const renderEnergia = async (root) => {
     <div class="card">
       <div id="eprice-chart"></div>
       <div class="eprice-note">${_tipoPrezzo === 'materia'
-        ? 'Materia energia (€/kWh): la parte che dipende dal fornitore.'
-        : 'Prezzo totale (€/kWh), tutto compreso.'}</div>
+        ? '€/kWh · solo materia'
+        : '€/kWh · tutto compreso'}</div>
     </div>
 
     <!-- SCOMPOSIZIONE COSTI anno per anno -->
@@ -368,5 +368,5 @@ const _renderFornitori = (cont, fornAttuale) => {
       <div class="fr-bar"><div class="fr-fill" style="width:${w}%;background:${migliore ? 'linear-gradient(90deg,#22E39A,#5FC3FF)' : 'linear-gradient(90deg,#1C7BE0,#2E9BFF)'}"></div></div>
       <div class="fr-sub">'${f.dal.slice(2, 4)}–'${f.al.slice(2, 4)} · ${f.n} bollette · ${fmtNum(f.kwh)} kWh · ${fmtEUR(f.spesa)}</div>
     </div>`;
-  }).join('') + `<div class="eprice-note u-mt-6">Prezzo medio tutto compreso (bolletta ÷ kWh).</div>`;
+  }).join('') + `<div class="eprice-note u-mt-6">€/kWh medio · tutto compreso</div>`;
 };
