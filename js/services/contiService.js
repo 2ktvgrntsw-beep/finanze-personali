@@ -90,6 +90,10 @@ export const contiPerTipo = () => {
 
 export const contiLiquidiEnominali = () => state.conti.filter(c => c.attivo !== false && (c.tipo === 'liquidita' || c.tipo === 'risparmio'));
 
+// Conto principale: il primo conto di liquidita' (quello proposto nei nuovi movimenti).
+// Nelle righe dei movimenti non si scrive: si scrive solo quando il conto e' un altro.
+export const contoPrincipale = () => state.conti.find(c => c.tipo === 'liquidita') || null;
+
 // Assicura almeno un conto se il DB fosse vuoto (fallback di sicurezza)
 export const ensureContoDefault = async () => {
   if (state.conti.length === 0) {

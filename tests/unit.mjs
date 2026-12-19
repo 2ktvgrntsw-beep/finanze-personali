@@ -1571,5 +1571,16 @@ console.log('\nanni futuri fuori da Bilancio e Analisi (3.74)');
   state.movimenti = prima.m; state.mutuo = prima.mu;
 }
 
+console.log('\nrighe dei movimenti (3.75)');
+{
+  const MS = await import('../js/services/movimentiService.js');
+  const S = (m) => MS.sottotitoloMovimento(m, 'Conto A');
+  ok('riga: solo la categoria se il conto e\' il principale', S({ tipo: 'spesa', macro: 'Casa', cat: 'Luce', conto: 'Conto A' }) === 'Luce');
+  ok('riga: il conto se e\' un altro', S({ tipo: 'spesa', macro: 'Casa', cat: 'Luce', conto: 'Carta B' }) === 'Luce · Carta B');
+  ok('riga: categoria › sottocategoria', S({ tipo: 'spesa', macro: 'Casa', cat: 'Spesa', sub: 'Super', conto: 'Conto A' }) === 'Spesa › Super');
+  ok('riga: la macro se manca la categoria', S({ tipo: 'spesa', macro: 'Casa', cat: '', conto: 'Conto A' }) === 'Casa');
+  ok('riga: trasferimento da → a', S({ tipo: 'trasferimento', conto: 'Conto A', contoDest: 'Risparmio' }) === 'Conto A → Risparmio');
+}
+
 console.log(`\n${passati} passati, ${falliti} falliti\n`);
 process.exit(falliti ? 1 : 0);
