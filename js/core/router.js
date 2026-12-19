@@ -146,9 +146,10 @@ const _updateChrome = (name, params = {}) => {
   if (titolo) {
     // Patrimonio mostra il titolo nell'header (col filtro a sinistra); le altre
     // principali no. Le sottopagine sì.
-    const mostraTitolo = !(ROTTE_PRINCIPALI.includes(name) && name !== 'patrimonio') && name !== 'nuovo';
+    const mostraTitolo = !(ROTTE_PRINCIPALI.includes(name) && name !== 'patrimonio' && name !== 'analisi') && name !== 'nuovo';
     titolo.style.display = mostraTitolo ? 'block' : 'none';
     if (name === 'patrimonio') titolo.textContent = 'Patrimonio';
+    if (name === 'analisi') titolo.textContent = 'Analisi';
     // titolo centrato nelle pagine con Annulla a sinistra (modifica, modifica ricorrenza)
     titolo.classList.toggle('center', isInserimento && name !== 'nuovo');
   }
@@ -156,7 +157,7 @@ const _updateChrome = (name, params = {}) => {
   // occupa il suo spazio (il selettore centrale rimane perfettamente centrato).
   const lente = document.getElementById('btn-search');
   if (lente) {
-    if (name === 'patrimonio' || conIndietro) {
+    if (name === 'patrimonio' || name === 'analisi' || conIndietro) {
       lente.style.display = 'none';   // in Patrimonio al suo posto c'è il filtro
     } else if (ROTTE_PRINCIPALI.includes(name)) {
       lente.style.display = 'flex';
@@ -182,12 +183,12 @@ const _updateChrome = (name, params = {}) => {
   if (filtroPat) filtroPat.style.display = (name === 'patrimonio') ? 'flex' : 'none';
   const seg = document.getElementById('head-seg');
   if (seg) {
-    const usaSeg = name === 'spese' || name === 'movimenti' || name === 'analisi';
+    const usaSeg = name === 'spese' || name === 'movimenti';
     seg.style.display = usaSeg ? 'flex' : 'none';
     if (!usaSeg) seg.innerHTML = '';
   }
   const spacer = document.getElementById('head-spacer');
-  if (spacer) spacer.style.display = (ROTTE_PRINCIPALI.includes(name) && !['spese', 'movimenti', 'analisi'].includes(name)) ? 'block' : 'none';
+  if (spacer) spacer.style.display = (ROTTE_PRINCIPALI.includes(name) && !['spese', 'movimenti'].includes(name)) ? 'block' : 'none';
   const headerEl = document.getElementById('app-header');
   if (headerEl) headerEl.classList.toggle('sub', !ROTTE_PRINCIPALI.includes(name));
 };

@@ -12,12 +12,13 @@ import { navigate, buildHash } from '../core/router.js';
 import { abilitaSwipeIndietro } from './shared.js';
 import { spesePerAnno, aggregaPerLivello, soloSpese, tipoPrevalenteMacro, confrontoAnnoPrima, eUnaTantum, eAnnoFuturo } from '../services/movimentiService.js';
 import { panieriSezioneHTML, bindPanieri } from './panieri.js';
+import { confrontoSezioneHTML, bindConfronto } from './confronto.js';
 import { listaMacro, categoriaHaSub } from '../services/categorieService.js';
 import { andamentoCardHTML, bindAndamento } from './andamento.js';
 import { elencoTag, viaggiAConfronto } from '../services/tagService.js';
 import { apriGestioneTag } from './tag.js';
 
-let _tab = 'categoria';   // 'categoria' | 'anno' | 'tag' | 'panieri'
+let _tab = 'categoria';   // 'categoria' | 'anno' | 'tag' | 'panieri' | 'confronta'
 let _annoSel = String(new Date().getFullYear());
 // stato drill per la vista "categoria nel tempo"
 let _cMacro = '', _cCat = '', _cSub = '', _cAnno = '', _cTipo = 'spesa';
@@ -43,35 +44,30 @@ export const renderAnalisi = async (root, params = {}) => {
   _cSub = params.sub || '';
   // un drill di categoria (anche da altre pagine) vive nella vista Categoria
   if (_cMacro) _tab = 'categoria';
-  // senza drill attivo, l'header torna pulito (titolo e back nascosti)
-  if (!_cMacro) {
-    const vt0 = document.getElementById('view-title');
-    const bb0 = document.getElementById('btn-back');
-    if (vt0) vt0.style.display = 'none';
-    if (bb0) bb0.style.display = 'none';
-  }
-  // tab Categoria/Anno/Tag NELL'HEADER (come Settimana/Mese/Anno nelle altre pagine)
-  const headSeg = document.getElementById('head-seg');
-  if (headSeg) {
-    headSeg.innerHTML = `<div class="seg">
-      <button data-t="categoria" class="${_tab === 'categoria' ? 'on' : ''}">Categoria</button>
-      <button data-t="anno" class="${_tab === 'anno' ? 'on' : ''}">Anno</button>
-      <button data-t="tag" class="${_tab === 'tag' ? 'on' : ''}">Tag</button>
-      <button data-t="panieri" class="${_tab === 'panieri' ? 'on' : ''}">Panieri</button>
-    </div>`;
-    headSeg.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
-      _tab = b.dataset.t;
-      // il cambio tab esce dall'eventuale drill (hash pulito)
-      if (_cMacro) { location.hash = buildHash('analisi', {}); return; }
-      renderAnalisi(root);
-    }));
-  }
-  root.innerHTML = `<div id="analisi-body"></div>`;
+  // titolo "Analisi" nell'header; le schede stanno in una barra sotto (3.81: nell'header
+  // non ci stavano piu')
+  const vt0 = document.getElementById('view-title');
+  if (vt0) { vt0.textContent = 'Analisi'; vt0.style.display = 'block'; vt0.onclick = null; }
+  const bb0 = document.getElementById('btn-back');
+  if (bb0) bb0.style.display = 'none';
+  const SCHEDE = [['categoria', 'Categorie'], ['anno', 'Anni'], ['tag', 'Tag'], ['panieri', 'Panieri'], ['confronta', 'Confronta']];
+  root.innerHTML = `
+    <div class="tab-analisi" role="tablist">${SCHEDE.map(([t, n]) =>
+      `<button data-t="${t}" role="tab" aria-selected="${_tab === t}" class="${_tab === t ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <div id="analisi-body"></div>`;
+  root.querySelectorAll('.tab-analisi button').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.t === _tab && !_cMacro) return;
+    _tab = b.dataset.t;
+    // il cambio scheda esce dall'eventuale drill (hash pulito)
+    if (_cMacro) { location.hash = buildHash('analisi', {}); return; }
+    renderAnalisi(root);
+  }));
   const body = root.querySelector('#analisi-body');
   if (_tab === 'categoria') _renderCategoriaTempo(body, root);
   else if (_tab === 'anno') _renderAnno(body, root);
   else if (_tab === 'tag') _renderTag(body, root);
-  else { body.innerHTML = panieriSezioneHTML(); bindPanieri(body); }
+  else if (_tab === 'panieri') { body.innerHTML = panieriSezioneHTML(); bindPanieri(body); }
+  else { body.innerHTML = confrontoSezioneHTML(); bindConfronto(body, () => renderAnalisi(root)); }
 };
 
 // ---- VISTA PROTAGONISTA: una categoria nel tempo ----
@@ -165,11 +161,9 @@ const _renderCategoriaTempo = (body, root) => {
   }
   const maxSotto = sottoVoci.length ? sottoVoci[0].tot : 1;
 
-  // header PULITO (solo i tab centrati): il nome della categoria vive DENTRO
-  // la card delle statistiche, col percorso cliccabile per risalire di livello.
-  const vt = document.getElementById('view-title');
+  // il nome della categoria vive DENTRO la card delle statistiche, col percorso
+  // cliccabile per risalire di livello.
   const bb = document.getElementById('btn-back');
-  if (vt) { vt.style.display = 'none'; vt.onclick = null; }
   if (bb) bb.style.display = 'none';
   const suDiLivello = () => {
     if (_cSub) location.hash = buildHash('analisi', { macro: _cMacro, cat: _cCat });
