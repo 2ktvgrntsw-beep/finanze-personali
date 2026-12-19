@@ -21,7 +21,7 @@ import { state, contoByNome } from '../core/store.js';
 import { round2, todayISO } from '../core/utils.js';
 import { calcolaPiano } from './prestitiService.js';
 import { naturaDi, vociTra } from './naturaService.js';
-import { TAG_UNA_TANTUM, eUnaTantum } from './movimentiService.js';
+import { TAG_UNA_TANTUM, eUnaTantum, eAnnoFuturo } from './movimentiService.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // LA RATA DEL MUTUO NON E' UNA SPESA SOLA: sono due cose incollate.
@@ -232,7 +232,9 @@ export const bilancioAnnuale = () => {
   for (const r of Object.values(per)) for (const [am, v] of Object.entries(r.stipMese)) stipMese[am] = v;
   const riscontro = _riscontroStipendi(stipMese, nettoBusteMese);
 
-  return Object.values(per).map(r => {
+  // un anno futuro (spese gia' datate) non e' un anno: niente riga, e il totale "anni
+  // completi" non lo conta (3.74: compariva "2016-2027" e la scheda si apriva sul 2027)
+  return Object.values(per).filter(r => !eAnnoFuturo(r.chiave)).map(r => {
     const anno = r.chiave;
     const c = _chiudi(r);
     const buste = round2(nettoBuste[anno] || 0);

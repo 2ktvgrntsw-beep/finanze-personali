@@ -156,7 +156,8 @@ Confronto con l'anno prima (3.71): UNA regola, `confrontoAnnoPrima(filtro, anno)
 movimentiService. L'anno in corso contro lo STESSO TRATTO dell'anno prima (fino allo stesso
 giorno); niente percentuale se uno dei due anni e' incompleto (`annoIncompleto`, il primo
 anno partito dopo gennaio). La usano Analisi (Anno, Categoria), i panieri e lo storico KPI.
-Analisi › Anno non mostra gli anni futuri (movimenti gia' datati).
+Anni futuri (movimenti gia' datati): `eAnnoFuturo` di movimentiService; Bilancio, Analisi
+(Anno, Categoria) e panieri si fermano all'anno in corso (3.74).
 Panieri (3.73): scheda "Panieri" di Analisi (Categoria · Anno · Tag · Panieri).
 `analisiPaniere(voci)` di panieriService: anni fino a oggi, primo anno incompleto senza %,
 confronto SENZA una tantum (che hanno un segmento loro), 4 voci colorate + Altro

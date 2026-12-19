@@ -10,7 +10,7 @@ import { fmtEUR, fmtEUR0, escapeHtml, nomeMese, annoDi, todayISO } from '../core
 import { iconaMacro, UI_SVG } from '../core/icons.js';
 import { navigate, buildHash } from '../core/router.js';
 import { abilitaSwipeIndietro } from './shared.js';
-import { spesePerAnno, aggregaPerLivello, soloSpese, tipoPrevalenteMacro, confrontoAnnoPrima, eUnaTantum } from '../services/movimentiService.js';
+import { spesePerAnno, aggregaPerLivello, soloSpese, tipoPrevalenteMacro, confrontoAnnoPrima, eUnaTantum, eAnnoFuturo } from '../services/movimentiService.js';
 import { panieriSezioneHTML, bindPanieri } from './panieri.js';
 import { listaMacro, categoriaHaSub } from '../services/categorieService.js';
 import { andamentoCardHTML, bindAndamento } from './andamento.js';
@@ -108,6 +108,7 @@ const _renderCategoriaTempo = (body, root) => {
     if (_cCat && m.cat !== _cCat) continue;
     if (_cSub && m.sub !== _cSub) continue;
     const a = annoDi(m.data);
+    if (eAnnoFuturo(a)) continue;
     perAnno[a] = (perAnno[a] || 0) + m.imp;
   }
   const anni = Object.keys(perAnno).sort();
@@ -258,9 +259,8 @@ const _giornoOggi = () => { const o = todayISO(); return `${Number(o.slice(8))} 
 
 // ---- VISTA: un anno, tutte le categorie ----
 const _renderAnno = (body, root) => {
-  // gli anni futuri (movimenti gia' datati, es. prenotazioni) non sono anni da analizzare
   const annoOggi = String(new Date().getFullYear());
-  const dati = spesePerAnno().filter(d => d.anno <= annoOggi);
+  const dati = spesePerAnno();
   if (!dati.length) { body.innerHTML = '<div class="empty">Nessun dato</div>'; return; }
   const anniDisp = dati.map(d => d.anno);
   if (!anniDisp.includes(_annoSel)) _annoSel = anniDisp[anniDisp.length - 1];

@@ -1552,5 +1552,24 @@ console.log('\npanieri: anni, una tantum, voci (3.73)');
   state.movimenti = prima;
 }
 
+console.log('\nanni futuri fuori da Bilancio e Analisi (3.74)');
+{
+  const MS = await import('../js/services/movimentiService.js');
+  const BS = await import('../js/services/bilancioService.js');
+  const { todayISO } = await import('../js/core/utils.js');
+  const prima = { m: state.movimenti, mu: state.mutuo };
+  const Y = Number(todayISO().slice(0, 4));
+  const mv = (id, data, tipo, imp) => ({ id, data, annomese: data.slice(0, 7), tipo, imp, tag: [], macro: 'Casa', cat: 'X', sub: '' });
+  state.mutuo = null;
+  state.movimenti = [mv('a', `${Y - 1}-03-01`, 'entrata', 1000), mv('b', `${Y - 1}-03-02`, 'spesa', 400),
+    mv('c', `${Y}-01-05`, 'spesa', 100), mv('f', `${Y + 1}-02-01`, 'spesa', 59)];
+  // Regressione: una spesa gia' datata l'anno prossimo creava un "anno" nel Bilancio
+  ok('Bilancio: nessuna riga per l\'anno prossimo', BS.bilancioAnnuale().every(r => Number(r.anno) <= Y), BS.bilancioAnnuale().map(r => r.anno).join(','));
+  ok('Bilancio: gli anni completi non contano il futuro', BS.bilancioComplessivo().al === String(Y - 1) && BS.bilancioComplessivo().anni === 1);
+  ok('spese per anno: niente anno futuro', MS.spesePerAnno().every(d => Number(d.anno) <= Y));
+  ok('anno futuro', MS.eAnnoFuturo(Y + 1) && !MS.eAnnoFuturo(Y));
+  state.movimenti = prima.m; state.mutuo = prima.mu;
+}
+
 console.log(`\n${passati} passati, ${falliti} falliti\n`);
 process.exit(falliti ? 1 : 0);
