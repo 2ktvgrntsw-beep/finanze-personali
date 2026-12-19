@@ -1,8 +1,9 @@
 // mutuo.js — Scheda mutuo: stato, piano di ammortamento, eventi.
 
 import { state } from '../core/store.js';
-import { fmtEUR, escapeHtml, fmtData, todayISO } from '../core/utils.js';
-import { statoPrestito, saveMutuo, saveEventoMutuo, eventiMutuo, deleteEventoMutuo } from '../services/prestitiService.js';
+import { fmtEUR, escapeHtml, fmtData, todayISO, fmtMeseAnno } from '../core/utils.js';
+import { leggiImporto } from './operazioniInvestimento.js';
+import { statoPrestito, interessiPrestito, simulaEstinzione, saveMutuo, saveEventoMutuo, eventiMutuo, deleteEventoMutuo } from '../services/prestitiService.js';
 import { apriSheet, apriDataNativa, montaTastierino, apriSelettoreCategoria, conferma } from './shared.js';
 import { toast } from '../core/utils.js';
 import { UI_SVG } from '../core/icons.js';
@@ -14,6 +15,8 @@ export const renderMutuo = async (root) => {
 
   const s = statoPrestito(m, state.eventiMutuo);
   const eventi = eventiMutuo();
+  const q = (m.quota_utente || 100) / 100;
+  const int = interessiPrestito(m, state.eventiMutuo);
 
   root.innerHTML = `
     <div class="net-card">
@@ -30,12 +33,25 @@ export const renderMutuo = async (root) => {
 
     <div class="section-lbl"><span>Dettagli</span><span class="u-c-accent u-fs-11 u-cur-pointer" id="edit">Modifica</span></div>
     <div class="card">
-      <div style="display:flex;justify-content:space-between;padding:6px 0"><span class="meta">Importo iniziale</span><span class="num">${fmtEUR(m.importo_iniziale)}</span></div>
-      <div style="display:flex;justify-content:space-between;padding:6px 0"><span class="meta">Tasso annuo</span><span class="num">${m.tasso}%</span></div>
-      <div style="display:flex;justify-content:space-between;padding:6px 0"><span class="meta">Durata</span><span class="num">${m.durata_mesi} mesi</span></div>
-      <div style="display:flex;justify-content:space-between;padding:6px 0"><span class="meta">Prossima rata</span><span class="num">${s.prossimaData ? fmtData(s.prossimaData) : '—'}</span></div>
-      ${m.banca ? `<div style="display:flex;justify-content:space-between;padding:6px 0"><span class="meta">Banca</span><span>${escapeHtml(m.banca)}</span></div>` : ''}
+      <div class="mutuo-kv"><span class="meta">Importo iniziale</span><span class="num">${fmtEUR(m.importo_iniziale)}</span></div>
+      <div class="mutuo-kv"><span class="meta">Tasso annuo</span><span class="num">${m.tasso}%</span></div>
+      <div class="mutuo-kv"><span class="meta">Durata</span><span class="num">${m.durata_mesi} mesi</span></div>
+      <div class="mutuo-kv"><span class="meta">Prossima rata</span><span class="num">${s.prossimaData ? fmtData(s.prossimaData) : '—'}</span></div>
+      ${m.banca ? `<div class="mutuo-kv"><span class="meta">Banca</span><span>${escapeHtml(m.banca)}</span></div>` : ''}
     </div>
+
+    <div class="section-lbl"><span>Interessi</span></div>
+    <div class="card">
+      <div class="mutuo-kv"><span class="meta">Pagati finora</span><span class="num">${fmtEUR(int.pagati * q)}</span></div>
+      <div class="mutuo-kv"><span class="meta">Ancora da pagare</span><span class="num">${fmtEUR(int.residui * q)}</span></div>
+    </div>
+
+    ${s.prossimaData ? `
+    <div class="section-lbl"><span>Se estingui oggi</span></div>
+    <div class="card">
+      <input type="text" inputmode="decimal" id="sim-imp" placeholder="Importo, es. 5000" class="sheet-input u-mb-8" autocomplete="off">
+      <div id="sim-esito" class="meta"></div>
+    </div>` : ''}
 
     <div class="section-lbl"><span>Eventi</span><span class="u-c-accent u-fs-11 u-cur-pointer" id="add-ev">+ Estinzione parziale</span></div>
     ${eventi.length ? eventi.map(e => `<div class="recrow" data-ev="${e.id}"><div class="ic">${UI_SVG.importo}</div><div class="body"><div class="d1">${e.tipo === 'estinzione_parziale' ? 'Estinzione parziale' : e.tipo}</div><div class="d2">${fmtData(e.data)}</div></div><div class="amt num">−${fmtEUR(e.importo)}</div></div>`).join('') : '<div class="meta" style="padding:4px">Nessun evento straordinario</div>'}
@@ -45,6 +61,16 @@ export const renderMutuo = async (root) => {
   `;
 
   root.querySelector('#edit').addEventListener('click', () => _edit(root));
+  // simulazione: rata invariata, si accorcia la durata (come un'estinzione vera)
+  const simImp = root.querySelector('#sim-imp');
+  if (simImp) simImp.addEventListener('input', () => {
+    const esito = root.querySelector('#sim-esito');
+    const imp = leggiImporto(simImp.value);
+    const r = simulaEstinzione(m, state.eventiMutuo, imp);
+    esito.textContent = !r ? '' : r.risparmioInteressi <= 0
+      ? 'Nessun interesse risparmiato'
+      : `Risparmi ${fmtEUR(r.risparmioInteressi * q)} di interessi e finisci ${r.mesiPrima} ${r.mesiPrima === 1 ? 'mese' : 'mesi'} prima (${fmtMeseAnno(r.fineDopo)})`;
+  });
   root.querySelector('#add-ev').addEventListener('click', () => _addEvento(root));
   root.querySelectorAll('[data-ev]').forEach(el => el.addEventListener('click', async () => { if (await conferma('Eliminare questo evento?', { danger: true, ok: 'Elimina' })) { await deleteEventoMutuo(el.dataset.ev); toast('Eliminato'); renderMutuo(root); } }));
 

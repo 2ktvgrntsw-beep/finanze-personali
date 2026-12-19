@@ -1772,3 +1772,6 @@ input.sw:checked::after{transform:translateX(20px)}
 /* card che si apre (Conti a zero, Archivio investimenti): niente triangolino */
 .card-chiusa > summary{list-style:none}
 .card-chiusa > summary::-webkit-details-marker{display:none}
+
+/* Mutuo: righe etichetta / valore */
+.mutuo-kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0}

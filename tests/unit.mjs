@@ -1633,5 +1633,26 @@ console.log('\nRicorrenti: prossima data, rate e costo annuo (3.78)');
   state.ricorrenti = prima.r; state.finanziamenti = prima.f; state.mutuo = prima.mu; state.eventiMutuo = prima.e;
 }
 
+console.log('\nMutuo: interessi ed estinzione simulata (3.79)');
+{
+  const PS = await import('../js/services/prestitiService.js');
+  const U = await import('../js/core/utils.js');
+  const anno = Number(U.todayISO().slice(0, 4));
+  // prestito inventato: 12.000 al 3% in 120 rate, partito 3 anni fa
+  const p = { importo_iniziale: 12000, tasso: 3, durata_mesi: 120, rata: 115.87, data_inizio: `${anno - 3}-01-15` };
+  const piano = PS.calcolaPiano(p, []);
+  const tot = piano.reduce((t, r) => t + r.quotaInteressi, 0);
+  const i = PS.interessiPrestito(p, []);
+  ok('interessi: pagati + da pagare = totale del piano', Math.abs(i.pagati + i.residui - tot) < 0.05 && i.pagati > 0 && i.residui > 0);
+  const oggi = U.todayISO();
+  const sim = PS.simulaEstinzione(p, [], 2000, oggi);
+  ok('estinzione: risparmia interessi e accorcia', sim.risparmioInteressi > 0 && sim.mesiPrima > 0 && sim.fineDopo < piano[piano.length - 1].data, JSON.stringify(sim));
+  const dopo = PS.calcolaPiano(p, [{ tipo: 'estinzione_parziale', data: oggi, importo: 2000 }]);
+  ok('estinzione: coerente col piano ricalcolato', sim.mesiPrima === piano.length - dopo.length);
+  const tutto = PS.simulaEstinzione(p, [], 1e6, oggi);
+  ok('estinzione totale: niente interessi futuri', Math.abs(tutto.risparmioInteressi - i.residui) < 5);
+  ok('estinzione senza importo: nessun esito', PS.simulaEstinzione(p, [], 0) === null && PS.simulaEstinzione(p, [], NaN) === null);
+}
+
 console.log(`\n${passati} passati, ${falliti} falliti\n`);
 process.exit(falliti ? 1 : 0);
