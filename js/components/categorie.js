@@ -49,7 +49,7 @@ export const renderCategorie = async (root) => {
             <div class="cat-acc-chev">${aperta ? '⌄' : '›'}</div>
           </div>
           ${aperta ? `<div class="cat-acc-body">
-            ${inv ? `<div class="meta" style="padding:10px 16px">Le categorie degli investimenti le scrive l'app, dalla tipologia e dal nome di ogni strumento. Si gestiscono dalla pagina <button type="button" class="link-inv" data-vai-investimenti style="background:none;border:0;padding:0;color:var(--accent-2);font:inherit;cursor:pointer;text-decoration:underline">Investimenti</button>.</div>` : ''}
+            ${inv ? `<div class="meta" style="padding:10px 16px">Si gestiscono da <button type="button" class="link-inv" data-vai-investimenti style="background:none;border:0;padding:0;color:var(--accent-2);font:inherit;cursor:pointer;text-decoration:underline">Investimenti</button></div>` : ''}
             ${cats.length ? cats.map(cat => {
               const subs = sottocategorieDi(macro, cat);
               const kCat = macro + '|' + cat;
@@ -134,7 +134,7 @@ const _gestisciNodo = (root, livello, macro, cat, sub) => {
       <p class="meta" style="font-size:12px;margin:4px 0 10px;color:var(--down)">Questa ${lblLiv} è usata da ${conta(nMov, 'movimento', 'movimenti')}. Scegli cosa farne:</p>
       <button class="btn btn-secondary u-mb-8" id="g-del-riassegna">Elimina e riassegna i movimenti a un'altra categoria…</button>
       <button class="btn btn-danger" id="g-del-lascia">Elimina, lasciando i movimenti come sono</button>
-      <p class="meta" style="font-size:11px;margin-top:6px;opacity:.8">Lasciandoli, i movimenti conservano l'etichetta attuale e restano visibili ovunque: sparisce solo dal selettore per i nuovi inserimenti.</p>
+      <p class="meta" style="font-size:11px;margin-top:6px;opacity:.8">I movimenti tengono l'etichetta attuale</p>
     ` : `
       <button class="btn btn-danger" id="g-del-lascia">Elimina (nessun movimento la usa)</button>
     `}

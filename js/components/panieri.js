@@ -5,7 +5,7 @@
 // possibilità di scendere in categorie e sottocategorie.
 
 import { state, refreshAll } from '../core/store.js';
-import { fmtEUR, fmtEUR0, escapeHtml, toast, uid, nomeMese, conta } from '../core/utils.js';
+import { fmtEUR, fmtEUR0, fmtVar, escapeHtml, toast, uid, nomeMese, conta } from '../core/utils.js';
 import { navigate, currentRoute } from '../core/router.js';
 import { apriSheet, conferma } from './shared.js';
 import { safeWrite, dbAdd, dbDelete } from '../core/db.js';
@@ -14,7 +14,7 @@ import { MACRO_INVESTIMENTI } from '../services/strumentiService.js';
 import { analisiPaniere, vociPaniereAnno, etichettaVoce, nomeBreve } from '../services/panieriService.js';
 import { _barreImpilate } from './energia.js';
 
-const _pct = (pct) => (pct == null ? '' : `<span class="delta ${pct > 0 ? 'ko' : pct < 0 ? 'ok' : 'u-c-txtm3'} num">${pct > 0 ? '+' : ''}${pct}%</span>`);
+const _pct = (pct) => (pct == null ? '' : `<span class="delta ${pct > 0 ? 'ko' : pct < 0 ? 'ok' : 'u-c-txtm3'} num">${fmtVar(pct)}</span>`);
 const _daMese = (am) => `da ${nomeMese(Number(am.slice(5, 7)) - 1).slice(0, 3).toLowerCase()}`;
 
 // ── scheda "Panieri" di Analisi (3.73: prima stava in fondo alla vista Categoria) ──

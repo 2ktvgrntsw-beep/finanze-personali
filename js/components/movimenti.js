@@ -3,7 +3,7 @@
 // dal drill-down o dall'icona di una categoria. Senza filtri mostra il mese corrente.
 
 import { state, movimentiDelMese } from '../core/store.js';
-import { fmtEUR, fmtDataEstesa, nomeMese, annomese, todayISO, escapeHtml, gruppoPer, toISO, fmtNum } from '../core/utils.js';
+import { fmtEUR, fmtDataEstesa, nomeMese, annomese, todayISO, escapeHtml, gruppoPer, toISO, fmtNum, fmtVar } from '../core/utils.js';
 import { iconaMacro, iconaTipo, UI_SVG } from '../core/icons.js';
 import { navigate } from '../core/router.js';
 import { deleteMovimento, movimentiDiVoce, partiSottotitolo } from '../services/movimentiService.js';
@@ -110,7 +110,7 @@ export const renderMovimenti = async (root, params = {}) => {
       const pct = Math.round((totaleFiltro - rif) / rif * 100);
       const diff = totaleFiltro - rif;
       const buono = inverti ? pct >= 0 : pct <= 0;
-      return `<div class="cell"><div class="lbl">${lbl}</div><div class="val num ${buono ? 'en' : 'sp'}">${pct > 0 ? '+' : ''}${pct}%</div><div class="delta num u-c-txtm2">${diff > 0 ? '+' : '−'}${fmtEUR(Math.abs(diff))}</div></div>`;
+      return `<div class="cell"><div class="lbl">${lbl}</div><div class="val num ${buono ? 'en' : 'sp'}">${fmtVar(pct)}</div><div class="delta num u-c-txtm2">${diff > 0 ? '+' : '−'}${fmtEUR(Math.abs(diff))}</div></div>`;
     };
     cardsHTML = `
       <div class="triple u-m-8-0-4">

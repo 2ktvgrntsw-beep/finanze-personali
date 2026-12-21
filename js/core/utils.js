@@ -13,7 +13,7 @@ export const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 10
 export const fmtNum = (n, decimali = 0) => {
   const v = Number(n) || 0;
   const [int, dec] = Math.abs(v).toFixed(decimali).split('.');
-  const segno = v < 0 && Number(Math.abs(v).toFixed(decimali)) !== 0 ? '-' : '';
+  const segno = v < 0 && Number(Math.abs(v).toFixed(decimali)) !== 0 ? '−' : '';
   return segno + int.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (dec ? ',' + dec : '');
 };
 
@@ -22,8 +22,8 @@ export const fmtEUR = (n) => fmtNum(n, 2) + '\u00a0€';
 // Importi gia' interi (i 730 sono all'euro): niente ",00" che non dice nulla.
 export const fmtEURint = (n) => (Number.isInteger(round2(Number(n) || 0)) ? fmtNum(n, 0) + '\u00a0€' : fmtEUR(n));
 
-// Versione compatta senza decimali per numeri grandi (es. card patrimonio): 1.247€
-export const fmtEUR0 = (n) => fmtNum(Math.round(Number(n) || 0), 0) + '€';
+// Versione compatta senza decimali per numeri grandi (es. card patrimonio): 1.247 €
+export const fmtEUR0 = (n) => fmtNum(Math.round(Number(n) || 0), 0) + '\u00a0€';
 
 // Importo corto per i grafici, dove quello intero non ci sta: 940, "2,4k", "34k", "1,2M"
 export const fmtCorto = (n) => {
@@ -36,7 +36,10 @@ export const fmtCorto = (n) => {
 // "1 bolletta", "5 bollette", "1.234 movimenti": mai "1 bollette"
 export const conta = (n, uno, molti) => `${fmtNum(n)} ${Number(n) === 1 ? uno : molti}`;
 
-export const fmtPct = (n) => (Math.round((Number(n) || 0) * 10) / 10).toString().replace('.', ',') + '%';
+export const fmtPct = (n) => (Math.round((Number(n) || 0) * 10) / 10).toString().replace('.', ',').replace('-', '−') + '%';
+
+// Variazione col segno, sempre cosi': "+12%", "−8%", "0%" (il meno vero, non il trattino)
+export const fmtVar = (n) => (Math.round(n) > 0 ? '+' : '') + fmtNum(Math.round(n)) + '%';
 
 // --- Date ---
 // Parser SEMPRE europeo (gg/mm/aaaa): nessuna ambiguità con il formato USA.

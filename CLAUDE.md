@@ -196,6 +196,9 @@ Movimenti per anno: raggruppati per mese, righe disegnate solo nei mesi aperti; 
 100 righe per volta.
 Icone (3.85): `core/icons.js`, tutte a linea; un'icona = un significato (test: nessun disegno
 ripetuto). `iconaMacro(nome)` riconosce anche i nomi simili (`SINONIMI`), altrimenti tre puntini.
+Scritte (3.86): negativi col meno vero "−" e variazioni SEMPRE da `fmtVar` di utils (test);
+`fmtEUR0` ha lo spazio prima di €. Testi fissi sotto gli 80 caratteri (test). Il tetto dei desideri si
+cambia da una scheda sola, `apriObiettivo` di andamento.js. Dettaglio busta: ogni voce una volta sola.
 Panieri (3.73): scheda "Panieri" di Analisi (Categoria · Anno · Tag · Panieri).
 `analisiPaniere(voci)` di panieriService: anni fino a oggi, primo anno incompleto senza %,
 confronto SENZA una tantum (che hanno un segmento loro), 4 voci colorate + Altro

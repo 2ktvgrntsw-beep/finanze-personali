@@ -98,7 +98,6 @@ const _renderStrumento = (root, id) => {
     </div>
     ${storia.length > 15 && !_mostraTutto ? `<button class="btn btn-secondary" id="tutto">Mostra tutte le righe (${storia.length})</button>` : ''}
 
-    <p class="meta" style="text-align:center;margin:14px 4px;line-height:1.5">Capitale <b>versato</b>. Il valore di mercato lo trovi nell'app della piattaforma.</p>
     <button class="btn btn-secondary" id="gestisci">Rinomina, chiudi o elimina</button>
   `;
 
@@ -186,12 +185,11 @@ export const apriGestioneStrumento = (id, onFatto, onEliminato) => {
     <input id="gs-nome" value="${escapeHtml(s.nome)}" class="sheet-input">
     <button class="btn btn-primary u-mb-14" id="gs-rin">Salva nome</button>
     ${sceltaTipologiaHTML(s.tipologia || '')}
-    <p class="meta" style="font-size:12px;margin:-6px 0 14px">La categoria dei versamenti segue lo strumento: Investimenti › ${escapeHtml(s.tipologia || 'tipologia')} › ${escapeHtml(s.nome)}.</p>
     <div class="btn-row">
       <button class="btn btn-secondary" id="gs-chiudi">${s.chiuso ? 'Riapri' : 'Chiudi'}</button>
       <button class="btn btn-danger" id="gs-del" ${nMov ? 'style="opacity:.45"' : ''}>Elimina</button>
     </div>
-    <p class="meta u-fs-12 u-mt-8">${nMov ? 'Ha dei movimenti: puoi solo chiuderlo. Resta in "Chiusi" con la sua storia.' : 'Nessun movimento: puoi eliminarlo.'}</p>
+    <p class="meta u-fs-12 u-mt-8">${nMov ? 'Ha movimenti: si può solo chiudere' : 'Nessun movimento'}</p>
   `, (body, chiudi) => {
     agganciaSceltaTipologia(body, s.tipologia || '');
     body.querySelectorAll('[data-tipologia]').forEach(el => el.addEventListener('click', async () => {

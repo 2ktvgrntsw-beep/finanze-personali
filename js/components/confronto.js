@@ -2,7 +2,7 @@
 // di spesa fra due periodi. I calcoli stanno in confrontoService.
 
 import { state } from '../core/store.js';
-import { fmtEUR0, escapeHtml, todayISO, fmtGiornoMese, fmtMeseAnno } from '../core/utils.js';
+import { fmtEUR0, fmtVar, escapeHtml, todayISO, fmtGiornoMese, fmtMeseAnno } from '../core/utils.js';
 import { apriSheet, rigaMovimentoHTML } from './shared.js';
 import { eUnaTantum } from '../services/movimentiService.js';
 import {
@@ -66,7 +66,7 @@ export const confrontoSezioneHTML = () => {
       <div><span class="lbl2">${escapeHtml(nA)}</span><b class="num">${fmtEUR0(r.totA)}</b></div>
       <div class="cf-freccia">→</div>
       <div><span class="lbl2">${escapeHtml(nB)}</span><b class="num">${fmtEUR0(r.totB)}</b></div>
-      ${r.pct != null && !incompleto ? `<span class="delta ${r.pct > 0 ? 'ko' : r.pct < 0 ? 'ok' : 'u-c-txtm3'} num">${r.pct > 0 ? '+' : ''}${r.pct}%</span>` : ''}
+      ${r.pct != null && !incompleto ? `<span class="delta ${r.pct > 0 ? 'ko' : r.pct < 0 ? 'ok' : 'u-c-txtm3'} num">${fmtVar(r.pct)}</span>` : ''}
     </div>
 
     <div class="section-lbl"><span>Cosa è cambiato</span></div>

@@ -1115,11 +1115,11 @@ console.log('\nfisco e dichiarazioni (3.67)');
   const U = await import('../js/core/utils.js');
   // regressione: Intl 'it-IT' non mette il punto sotto i 10.000 ("1234,56 €")
   ok('euro: punto anche sotto i 10.000', U.fmtEUR(1234.56) === '1.234,56\u00a0€', U.fmtEUR(1234.56));
-  ok('euro: milioni e negativi', U.fmtEUR(1234567.891) === '1.234.567,89\u00a0€' && U.fmtEUR(-1234.5) === '-1.234,50\u00a0€');
+  ok('euro: milioni e negativi', U.fmtEUR(1234567.891) === '1.234.567,89\u00a0€' && U.fmtEUR(-1234.5) === '−1.234,50\u00a0€');
   ok('euro: niente "-0,00"', U.fmtEUR(-0.001) === '0,00\u00a0€');
   ok('euro: arrotondamento come prima', U.fmtEUR(999.995) === '1.000,00\u00a0€' && U.fmtEUR(0.1 + 0.2) === '0,30\u00a0€');
   ok('euro interi senza ",00"', U.fmtEURint(12345) === '12.345\u00a0€' && U.fmtEURint(12345.5) === '12.345,50\u00a0€');
-  ok('euro compatti col punto', U.fmtEUR0(1234.56) === '1.235€');
+  ok('euro compatti col punto', U.fmtEUR0(1234.56) === '1.235\u00a0€');
   ok('numeri col punto', U.fmtNum(2500) === '2.500' && U.fmtNum(812) === '812');
   const sorgenti = ['js/components/stipendi.js', 'js/components/energia.js', 'js/components/energiaBollette.js', 'js/components/fisco.js']
     .filter(f => /toLocaleString\('it-IT'\)|NumberFormat/.test(readFileSync(new URL('../' + f, import.meta.url), 'utf8')));
@@ -1799,7 +1799,7 @@ console.log('\nUso col dito (3.84)');
   ok('si puo\' ingrandire con due dita', !/user-scalable=no|maximum-scale/.test(html));
   const css = readFileSync(new URL('../css/styles.css', import.meta.url), 'utf8');
   const campi = [...css.matchAll(/^([^\n{]*(?:sheet-input|\.bp-in|\.fld|searchbar input)[^\n{]*)\{([^}]*)\}/gm)]
-    .map(m => [m[1], (m[2].match(/font-size:([\d.]+)px/) || [])[1]]).filter(([, f]) => f && Number(f) < 16);
+    .map(m => [m[1], (m[2].match(/font-size:([\d.]+)px/) || [])[1]]).filter(([sel, f]) => f && Number(f) < 16 && !/label$/.test(sel.trim()));
   ok('campi a 16px: iOS non ingrandisce la pagina scrivendo', !campi.length, JSON.stringify(campi));
 }
 
@@ -1816,6 +1816,23 @@ console.log('\nIcone (3.85)');
   ok('nessuna voce diversa condivide lo stesso disegno', !doppie.length, doppie.join());
   ok('una macro dal nome simile trova la sua icona, le altre i tre puntini', iconaMacro('Cibo e bevande') === ICONA_MACRO['Cibo']
     && iconaMacro('Palestra') === ICONA_MACRO['Sport'] && iconaMacro('Qualcosa') === ICONA_MACRO['Altro'] && iconaMacro('') === ICONA_MACRO['Altro']);
+}
+
+console.log('\nScritte e coerenza (3.86)');
+{
+  const U = await import('../js/core/utils.js');
+  const { leggiImporto } = await import('../js/components/operazioniInvestimento.js');
+  ok('meno vero ovunque, mai il trattino', U.fmtEUR(-5) === '−5,00\u00a0€' && U.fmtPct(-3.2) === '−3,2%' && U.fmtVar(-8) === '−8%' && U.fmtVar(12) === '+12%' && U.fmtVar(-0.2) === '0%');
+  ok('un importo col meno vero si rilegge', leggiImporto('−1.234,50 €') === -1234.5);
+  const dir = new URL('../js/components/', import.meta.url);
+  const src = readdirSync(dir).map(f => [f, readFileSync(new URL(f, dir), 'utf8')]);
+  ok('variazioni sempre da fmtVar', !src.some(([, s]) => /\? '\+' : ''\}\$\{[\w.]+\}%/.test(s)));
+  // etichette brevi: nessun testo fisso oltre gli 80 caratteri (le conferme sono dialoghi, a parte)
+  const lunghi = src.flatMap(([f, s]) => [...s.matchAll(/<(?:p|div)[^<>`]*class="(?:meta|fr-sub|eprice-note)[^<>`]*>([^<>`$]{81,})</g)].map(m => `${f}: ${m[1].slice(0, 40)}`));
+  ok('niente spiegazioni lunghe a video', !lunghi.length, lunghi.join(' | '));
+  const { fmtKpi } = await import('../js/components/andamento.js');
+  ok('KPI: arrotondamento e meno', fmtKpi(1.45, 'anni') === '1,5' && fmtKpi(-1.04, '%', true) === '−1,0%' && fmtKpi(-0.2, '%') === '0%');
+  ok('tetto dei desideri: una scheda sola', src.filter(([, s]) => s.includes('impostaTettoDesideri')).length === 0);
 }
 
 console.log(`\n${passati} passati, ${falliti} falliti\n`);

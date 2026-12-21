@@ -308,10 +308,9 @@ const _modificaConto = (root, contoId) => {
   const isAsset = c.tipo === 'asset';
   const attuale = saldoStimato(c);
   apriSheet(c.nome, `
-    <p class="meta u-mb-14">${isAsset ? 'Valore attuale del bene (aggiornalo a mano quando cambia).' : 'Scrivi quanto c\u2019è <b>oggi</b> sul conto. Da qui in avanti l\u2019app lo aggiorna da sola con i movimenti che assegni a questo conto.'}</p>
     <label class="meta" for="c-saldo">${isAsset ? 'Valore' : 'Valore di oggi'} (€)</label>
     <input type="text" inputmode="decimal" id="c-saldo" value="${_fmtIn(isAsset ? (c.saldo_iniziale || 0) : attuale)}" autocomplete="off" style="width:100%;padding:14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);color:var(--txt);font-size:18px;font-weight:700;margin:8px 0 4px">
-    ${isAsset ? `<label class="meta">Posseduto dal</label><input type="date" id="c-possesso" value="${c.possessoData || c.data_saldo || ''}" class="sheet-input"><p class="meta u-fs-11 u-mb-8">Da questa data il bene compare nel grafico dell'andamento patrimonio.</p>` : ''}
+    ${isAsset ? `<label class="meta">Posseduto dal</label><input type="date" id="c-possesso" value="${c.possessoData || c.data_saldo || ''}" class="sheet-input">` : ''}
     <button class="btn btn-primary u-mt-16" id="c-ok">Salva</button>
   `, (body, chiudi) => {
     const inp = body.querySelector('#c-saldo');
@@ -338,8 +337,7 @@ const _impostaObiettivo = (root, annoScelto = null) => {
   const esistente = state.obiettivi.find(o => o.anno === anno);
   const valoreCorrente = esistente ? String(esistente.target).replace('.', ',') : '';
   apriSheet(`Obiettivo liquido ${anno}`, `
-    <p class="meta u-mb-10 u-lh-1_5">Quanto vuoi avere in liquidità, risparmio e investimenti entro fine ${anno}? (esclusi i beni come la casa)</p>
-    <label class="meta">Obiettivo (€)</label>
+    <label class="meta" for="ob-val">Entro fine ${anno}, senza i beni (€)</label>
     <input type="text" inputmode="decimal" id="ob-val" value="${valoreCorrente}" placeholder="Es. 50000" class="sheet-input">
     <div class="btn-row">
       ${esistente ? '<button class="btn btn-danger" id="ob-del">Rimuovi</button>' : ''}
@@ -387,7 +385,7 @@ function _storicoObiettiviHTML(annoCorrente) {
   return `
     <div class="section-lbl"><span>Storico obiettivi</span><span class="act" id="ob-passato">+ anno passato</span></div>
     <div class="card" style="padding:${passati.length ? '4px 14px' : '14px'}">
-      ${passati.length ? righe : '<div class="empty u-p-6-0">Nessun obiettivo archiviato. Aggiungi quelli degli anni passati per costruire lo storico.</div>'}
+      ${passati.length ? righe : '<div class="empty u-p-6-0">Nessun obiettivo passato</div>'}
     </div>`;
 }
 
@@ -399,7 +397,6 @@ function _obiettivoLiquidoHTML(liquidoAttuale, anno) {
         <div class="obiettivo-tit">Obiettivo liquido ${anno}</div>
         <button class="obiettivo-set" id="set-obiettivo">Imposta</button>
       </div>
-      <div class="obiettivo-vuoto">Imposta un traguardo di patrimonio liquido per quest'anno e segui i progressi.</div>
       <div class="obiettivo-attuale">Liquido attuale: <b class="num">${fmtEUR(liquidoAttuale)}</b></div>
     </div>`;
   }

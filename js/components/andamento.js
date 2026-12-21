@@ -1,17 +1,17 @@
 // andamento.js — La card "Andamento" di Analisi e la pagina di dettaglio di ogni voce.
 // Solo disegno: i numeri vengono tutti da kpiService.
 
-import { escapeHtml, fmtEUR0, nomeMese, fmtGiornoMese, toast, todayISO } from '../core/utils.js';
+import { escapeHtml, fmtEUR0, fmtNum, nomeMese, fmtGiornoMese, toast, todayISO } from '../core/utils.js';
 import { navigate } from '../core/router.js';
 import { andamentoAnno, storicoKpi, kpiAnno, vocePer, unaTantumAnno, mattoniKpi, quotaObiettivo, obiettivoDi, obiettivoPredefinito, impostaObiettivo } from '../services/kpiService.js';
 import { apriSheet } from './shared.js';
 import { UI_SVG } from '../core/icons.js';
 
 // ─── formati ────────────────────────────────────────────────────────────────
-const _uno = (n) => (Math.round(n * 10) / 10).toFixed(1).replace('.', ',');
+const _uno = (n) => fmtNum(Math.round(n * 10) / 10, 1);
 export const fmtKpi = (v, unita, dettaglio = false) => {
   if (v == null) return '—';
-  if (unita === '%') return (dettaglio ? _uno(v) : Math.round(v)) + '%';
+  if (unita === '%') return (dettaglio ? _uno(v) : fmtNum(Math.round(v))) + '%';
   return _uno(v);
 };
 const _colStato = { ok: 'var(--up)', quasi: 'var(--warn)', no: 'var(--down)' };
@@ -143,7 +143,7 @@ const _grafico = (righe, def) => {
 
 // Sheet per cambiare l'obiettivo della voce (per i desideri: il tetto, lo stesso di Bisogni)
 const UNITA_OBIETTIVO = { risparmio: '% delle entrate', desideri: '% delle entrate', emergenza: 'mesi', investito: 'anni di spesa' };
-const _apriObiettivo = (def, dopo) => {
+export const apriObiettivo = (def, dopo) => {
   const attuale = obiettivoDi(def.voce), pred = obiettivoPredefinito(def.voce);
   const nome = def.voce === 'desideri' ? 'Tetto' : 'Obiettivo';
   const togli = pred != null ? (attuale !== pred ? `Ripristina ${_num(pred)}` : '') : (attuale != null ? 'Rimuovi' : '');
@@ -201,6 +201,6 @@ export const renderAndamento = (root, params = {}) => {
     <button class="btn btn-ghost u-w-100pc" id="kpi-link">${testoLink} ›</button>`;
 
   root.querySelector('#kpi-link').addEventListener('click', () => navigate(rotta));
-  root.querySelector('#kpi-obiettivo').addEventListener('click', () => _apriObiettivo(def, () => renderAndamento(root, params)));
+  root.querySelector('#kpi-obiettivo').addEventListener('click', () => apriObiettivo(def, () => renderAndamento(root, params)));
   bindAndamento(root);
 };

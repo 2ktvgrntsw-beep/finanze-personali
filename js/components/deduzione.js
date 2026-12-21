@@ -69,7 +69,7 @@ export const renderDeduzione = async (root, params = {}) => {
           <span>tetto ${fmtEUR0(r.tetto)}</span>
           <span>con recupero ${fmtEUR0(scala)}</span>
         </div>
-        <div class="fr-sub u-mt-10">Il pieno arriva al <b>tetto ordinario</b> dell'anno. La parte tratteggiata è il <b>recupero da prima occupazione</b>: esiste per legge, ma solo se lo chiedi nel 730.</div>
+        <div class="fr-sub u-mt-10">Recupero prima occupazione: va chiesto nel 730</div>
       </div>
 
       <div class="section-lbl"><span>Quanto puoi ancora dedurre</span></div>
@@ -79,14 +79,14 @@ export const renderDeduzione = async (root, params = {}) => {
             <span class="fr-nome">Margine sul tetto ordinario</span>
             <span class="fr-val num">${fmtEUR(margineOrd)}</span>
           </div>
-          <div class="fr-sub">Tetto ${r.anno}: ${fmtEUR(r.tetto)}${r.anno >= 2026 ? ' — alzato da 5.164,57 € dalla legge di bilancio 2026' : ''}</div>
+          <div class="fr-sub">Tetto ${r.anno}: ${fmtEUR(r.tetto)}</div>
         </div>
         <div class="fr-row">
           <div class="fr-head">
             <span class="fr-nome">Margine con il recupero</span>
             <span class="fr-val num u-c-up">${fmtEUR(margineTot)}</span>
           </div>
-          <div class="fr-sub">Tetto massimo ${fmtEUR(scala)} = ${fmtEUR(r.tetto)} ordinario + ${fmtEUR(pf.incrementoAnnuo)} di recupero</div>
+          <div class="fr-sub">${fmtEUR(r.tetto)} + ${fmtEUR(pf.incrementoAnnuo)} di recupero</div>
         </div>
         ${f && f.spazio > 0 && f.risparmio != null ? `
         <div class="fr-row">
@@ -104,11 +104,11 @@ export const renderDeduzione = async (root, params = {}) => {
           <span class="fr-val num" style="font-size:19px;font-weight:750;color:var(--up)">${fmtEUR(pf.residuo)}</span>
         </div>
         <div class="fr-sub u-mt-8">
-          Dedotti ${fmtEUR(pf.dedottoNeiPrimiCinque)} su ${fmtEUR(5164.57 * 5)} nei primi 5 anni
-          (${pf.primiCinqueAnni[0]}-${pf.primiCinqueAnni[4]}) · recuperabile fino al <b>${pf.scadenza}</b>, max ${fmtEUR(pf.incrementoAnnuo)} l'anno
+          ${pf.primiCinqueAnni[0]}-${pf.primiCinqueAnni[4]}: dedotti ${fmtEUR0(pf.dedottoNeiPrimiCinque)} su ${fmtEUR0(5164.57 * 5)}<br>
+          Fino al <b>${pf.scadenza}</b>, max ${fmtEUR0(pf.incrementoAnnuo)} l'anno
         </div>
         <div class="fr-sub u-mt-6 u-c-warn">
-          Mai chiesto: rigo E28 vuoto dal ${pf.primiCinqueAnni[4] + 1}${pf.usatoNellaFinestra ? ` (usati ${fmtEUR(pf.usatoNellaFinestra)})` : ''}
+          Mai chiesto (rigo E28) dal ${pf.primiCinqueAnni[4] + 1}${pf.usatoNellaFinestra ? ` (usati ${fmtEUR(pf.usatoNellaFinestra)})` : ''}
         </div>
       </div>
 

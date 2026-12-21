@@ -242,15 +242,10 @@ body{
 
 /* ------------------------------------------------------------ Ricorrenti */
 
-.rec-hero{background:linear-gradient(150deg,#1A1730,#0E0C18);border-radius:var(--r);padding:22px;position:relative;overflow:hidden;margin-bottom:4px}
 
-.rec-hero::after{content:'';position:absolute;right:-40px;top:-40px;width:160px;height:160px;background:radial-gradient(circle,var(--accent-glow),transparent 70%);pointer-events:none}
 
-.rec-hero .lbl{font-size:12px;color:var(--txt-2);text-transform:uppercase;letter-spacing:.05em}
 
-.rec-hero .big{font-size:32px;font-weight:850;margin:6px 0 2px}
 
-.rec-hero .sub{font-size:13px;color:var(--txt-2)}
 
 .recrow{display:flex;align-items:center;gap:14px;padding:13px 4px}
 
@@ -1133,7 +1128,6 @@ input[type=date].sheet-input{-webkit-appearance:none;appearance:none}
 
 .obiettivo-set:active{transform:scale(.96)}
 
-.obiettivo-vuoto{color:var(--txt-2);font-size:13px;line-height:1.5;margin-bottom:10px}
 
 .obiettivo-attuale{color:var(--txt-2);font-size:13px}
 
@@ -1179,11 +1173,11 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 /* ═══════════════ SEZIONE ENERGIA ═══════════════ */
 .energia-hero{background:radial-gradient(120% 120% at 100% 0%,rgba(46,155,255,.10),transparent 55%),var(--surface-2)}
 .energia-hero .net-row{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px}
-.ehero-forn{font-size:12.5px;color:var(--txt-2);line-height:1.5}
+.ehero-forn{text-align:left;font-size:12.5px;color:var(--txt-2);line-height:1.5}
 .ehero-forn b{color:var(--txt);font-weight:600}
 .ebadge{background:rgba(34,227,154,.12);color:var(--up);font-size:11px;font-weight:600;padding:4px 9px;border-radius:8px;white-space:nowrap}
 .ehero-imp{font-size:40px;font-weight:700;line-height:1}
-.ehero-meta{display:flex;gap:14px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.ehero-meta{display:grid;grid-template-columns:auto auto auto;justify-content:space-between;text-align:left;gap:14px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .ehero-meta .k{font-size:11px;color:var(--txt-3);text-transform:uppercase;letter-spacing:.04em}
 .ehero-meta .v{font-size:16px;font-weight:600;margin-top:2px}
 .ehero-meta > div{min-width:0}
@@ -1693,7 +1687,6 @@ input.sw:checked::after{transform:translateX(20px)}
 .u-fw-700{font-weight:700!important}
 .u-fw-750{font-weight:750!important}
 .u-fwr-wrap{flex-wrap:wrap!important}
-.u-lh-1_5{line-height:1.5!important}
 .u-m-10-4{margin:10px 4px!important}
 .u-m-4-0-12{margin:4px 0 12px!important}
 .u-m-6-0-0{margin:6px 0 0!important}
@@ -1844,5 +1837,19 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
   .month-nav.withsel{gap:8px;padding-right:40px}
   .month-nav.withsel .m{min-width:110px}
   .tab-analisi{padding-left:8px;padding-right:8px}
+  .bil-tr{grid-template-columns:44px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 34px;gap:3px;padding-left:0;padding-right:0;font-size:12px;letter-spacing:-.03em}
+  .kpi-tab{font-size:12px;letter-spacing:-.03em}
+  .kpi-tab th,.kpi-tab td{padding-left:2px;padding-right:2px}
   .tab-analisi button{font-size:12px;letter-spacing:-.02em;padding-left:0;padding-right:0}
 }
+
+/* ═══ Due valori affiancati (Ricorrenti) e campi a coppie (bolletta) ═══ */
+.due-valori{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);text-align:left}
+.due-valori > div + div{border-left:1px solid var(--line);padding-left:16px}
+.due-valori .v{font-family:var(--font-inst);font-size:24px;font-weight:700;margin:6px 0 4px}
+.due-valori .v.tr{color:var(--transfer)}
+.due-campi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.fld{min-width:0}
+.fld > label{display:block;font-size:13px;color:var(--txt-2)}
+.fld .seg-tab{margin:6px 0 14px}
+.fld .fasce-in{margin-top:8px}

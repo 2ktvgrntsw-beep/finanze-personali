@@ -77,13 +77,13 @@ const _gestisciConto = (id, onFatto) => {
     <label class="meta">Nome</label>
     <input id="gc-nome" value="${escapeHtml(c.nome)}" class="sheet-input">
     <button class="btn btn-primary" id="gc-rin" style="margin-bottom:6px">Salva nome</button>
-    <p class="meta u-fs-12 u-mb-14">Rinominando, i movimenti restano collegati al conto.</p>
+    <p class="meta u-fs-12 u-mb-14">I movimenti restano collegati</p>
     ${c.tipo === 'investimenti' ? `
     <label class="net-filtro-riga" style="padding:10px 0;margin-bottom:4px">
       <span>È il mio fondo pensione</span>
       <input type="checkbox" id="gc-fondo" ${c.fondoPensione ? 'checked' : ''}>
     </label>
-    <p class="meta u-fs-12 u-mb-14">Vale contributi delle buste + versamenti volontari. Fuori dalla liquidità.</p>` : ''}
+    <p class="meta u-fs-12 u-mb-14">Buste paga + versamenti volontari</p>` : ''}
     <div class="btn-row">
       <button class="btn btn-secondary" id="gc-arc" ${archOk ? '' : 'style="opacity:.45"'}>${archiviato ? 'Ripristina' : 'Archivia'}</button>
       <button class="btn btn-danger" id="gc-del" ${delOk ? '' : 'style="opacity:.45"'}>Elimina</button>
@@ -132,7 +132,7 @@ const _nuovoConto = (onFatto, tipoPre) => {
       <label class="meta">Data del saldo</label>
       <button type="button" id="c-data-btn" class="sheet-input u-ta-left u-cur-pointer">${_fmtD(tmp.data_saldo)}</button>
     </div>
-    <p class="meta" id="c-inv-nota" style="font-size:12px;display:none">Il versato di un conto investimento nasce dai suoi strumenti: dopo averlo creato aggiungi uno strumento e usa Versa.</p>
+    <p class="meta" id="c-inv-nota" style="font-size:12px;display:none">Il versato arriva dai suoi strumenti</p>
     <div id="c-possesso-wrap" style="display:none">
       <label class="meta">Posseduto dal (per il grafico patrimonio)</label>
       <button type="button" id="c-possesso-btn" class="sheet-input u-ta-left u-cur-pointer">Non impostato</button>

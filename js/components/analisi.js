@@ -6,7 +6,7 @@
 //  3. Tag: confronto tra tag (pronto per quando ci saranno).
 
 import { state } from '../core/store.js';
-import { fmtEUR, fmtEUR0, escapeHtml, nomeMese, annoDi, todayISO, conta, fmtCorto } from '../core/utils.js';
+import { fmtEUR, fmtEUR0, escapeHtml, nomeMese, annoDi, todayISO, conta, fmtCorto, fmtVar } from '../core/utils.js';
 import { iconaMacro, UI_SVG } from '../core/icons.js';
 import { navigate, buildHash, indietro } from '../core/router.js';
 import { abilitaSwipeIndietro } from './shared.js';
@@ -148,7 +148,7 @@ const _renderCategoriaTempo = (body, root) => {
     const c = confrontoAnnoPrima(filtro, _cAnno);
     if (c.pct != null) {
       const buono = tipoMacro === 'spesa' ? c.pct <= 0 : c.pct >= 0;
-      deltaAnno = `<div class="delta ${c.pct === 0 ? 'u-c-txtm3' : buono ? 'better' : 'worse'} num u-mt-4">${c.pct > 0 ? '+' : ''}${c.pct}% vs ${c.prima}</div>`;
+      deltaAnno = `<div class="delta ${c.pct === 0 ? 'u-c-txtm3' : buono ? 'better' : 'worse'} num u-mt-4">${fmtVar(c.pct)} vs ${c.prima}</div>`;
     }
   }
 
@@ -260,7 +260,7 @@ const _renderAnno = (body, root) => {
   const mesiTrascorsi = isCorrente ? (new Date().getMonth() + 1) : 12;
 
   // spesa che sale = peggio; anni senza un confronto onesto (il primo, a meta') = niente %
-  const delta = (c, cls = '') => (c.pct == null ? '' : `<div class="delta ${c.pct > 0 ? 'worse' : c.pct < 0 ? 'better' : 'u-c-txtm3'} num ${cls}">${c.pct > 0 ? '+' : ''}${c.pct}%${cls ? '' : ` vs ${c.prima}`}</div>`);
+  const delta = (c, cls = '') => (c.pct == null ? '' : `<div class="delta ${c.pct > 0 ? 'worse' : c.pct < 0 ? 'better' : 'u-c-txtm3'} num ${cls}">${fmtVar(c.pct)}${cls ? '' : ` vs ${c.prima}`}</div>`);
   const confTot = confrontoAnnoPrima(m => m.tipo === 'spesa', _annoSel);
 
   body.innerHTML = `

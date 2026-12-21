@@ -1,6 +1,6 @@
 // shared.js — Componenti UI riutilizzabili (bottom sheet, righe, selettori).
 
-import { escapeHtml, fmtEUR, fmtDataEstesa, todayISO, conta } from '../core/utils.js';
+import { escapeHtml, fmtEUR, fmtVar, fmtDataEstesa, todayISO, conta } from '../core/utils.js';
 import { iconaMacro, iconaTipo } from '../core/icons.js';
 import { listaMacro, categorieDi, sottocategorieDi } from '../services/categorieService.js';
 import { eContoFondo, contributiBusteFino } from '../services/fondoPensioneService.js';
@@ -45,7 +45,7 @@ export const deltaKpiHTML = (v, contro, salireBene = false) => {
   if (v == null) return '';
   const n = Math.round(v);
   const cls = n === 0 ? '' : (n > 0) === salireBene ? 'bene' : 'male';
-  return `<div class="d ${cls}">${n > 0 ? '+' : ''}${n}% vs ${contro}</div>`;
+  return `<div class="d ${cls}">${fmtVar(n)} vs ${contro}</div>`;
 };
 
 // --- Bottom sheet generico ---
@@ -175,7 +175,7 @@ export const calcolaDelta = (valore, riferimento, invertiColore = false) => {
   // per le spese, "su" è peggio (rosso); invertiColore per casi dove su è meglio
   const peggio = invertiColore ? !su : su;
   return {
-    testo: `${su ? '+' : ''}${pct}% vs mese tipico`,
+    testo: `${fmtVar(pct)} vs mese tipico`,
     classe: peggio ? 'worse' : 'better',
   };
 };

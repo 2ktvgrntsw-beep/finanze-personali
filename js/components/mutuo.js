@@ -112,8 +112,8 @@ const _edit = (root) => {
     <label class="meta">Classificazione delle rate generate</label>
     <button type="button" id="m-cat-btn" class="sheet-input u-ta-left u-cur-pointer">${[tmp.macro, tmp.cat, tmp.sub].filter(Boolean).join(' › ') || 'Scegli'}</button>
     <label class="meta">Descrizione delle rate generate</label>
-    <input id="m-descmov" value="${escapeHtml(m.descMovimento || '')}" placeholder="Vuota = come le rate storiche (solo classificazione)" class="sheet-input">
-    <p class="meta" style="font-size:11px;margin:4px 0 12px;opacity:.8">Le rate future compariranno tra le spese con questa classificazione e descrizione, dalla prossima scadenza in avanti (le rate passate restano quelle già nello storico). Per cambiare anche le passate usa la modifica massiva dal Cerca.</p>
+    <input id="m-descmov" value="${escapeHtml(m.descMovimento || '')}" placeholder="Facoltativa" class="sheet-input">
+    <p class="meta" style="font-size:11px;margin:4px 0 12px;opacity:.8">Vale dalla prossima rata</p>
     <button class="btn btn-primary u-mt-8" id="m-ok">Salva</button>
   `, (body, chiudi) => {
     body.querySelector('#m-data-btn').addEventListener('click', () => apriDataNativa(tmp.data_inizio, (nd) => { tmp.data_inizio = nd; body.querySelector('#m-data-btn').textContent = _fmtDMutuo(nd); }));

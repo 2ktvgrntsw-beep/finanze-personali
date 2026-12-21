@@ -4,7 +4,7 @@
 // e card [Totale] [vs media] [vs precedente], come nella home.
 
 import { state, movimentiDelMese } from '../core/store.js';
-import { fmtEUR, fmtPct, nomeMese, escapeHtml, toISO, toAnnomese } from '../core/utils.js';
+import { fmtEUR, fmtPct, fmtVar, nomeMese, escapeHtml, toISO, toAnnomese } from '../core/utils.js';
 import { iconaMacro } from '../core/icons.js';
 import { navigate, buildHash, indietro } from '../core/router.js';
 import { aggregaPerLivello, soloSpese } from '../services/movimentiService.js';
@@ -56,7 +56,7 @@ export const renderDrill = async (root, params) => {
     if (periodo === 'settimana' || rif <= 0) return `<div class="cell"><div class="lbl">${lbl}</div><div class="val sa num">—</div></div>`;
     const pct = Math.round((totRamo - rif) / rif * 100);
     const diff = totRamo - rif;
-    return `<div class="cell"><div class="lbl">${lbl}</div><div class="val num ${pct <= 0 ? 'en' : 'sp'}">${pct > 0 ? '+' : ''}${pct}%</div><div class="delta num u-c-txtm2">${diff > 0 ? '+' : '−'}${fmtEUR(Math.abs(diff))}</div></div>`;
+    return `<div class="cell"><div class="lbl">${lbl}</div><div class="val num ${pct <= 0 ? 'en' : 'sp'}">${fmtVar(pct)}</div><div class="delta num u-c-txtm2">${diff > 0 ? '+' : '−'}${fmtEUR(Math.abs(diff))}</div></div>`;
   };
 
   document.getElementById('view-title').textContent = cat || macro;

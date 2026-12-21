@@ -21,7 +21,7 @@ export const apriGestioneTag = (t, dopo = () => {}) => {
   apriSheet(`#${t.nome}`, `
     <p class="meta u-mb-14">${_uso(t)}</p>
     ${speciale ? `
-      <p class="meta u-mb-14">Questo tag ha un significato per l'app: Bilancio, grafico del ritmo e mese tipico lo riconoscono per nome per separare le spese e le entrate straordinarie. Per questo non si può rinominare.</p>
+      <p class="meta u-mb-14">Usato dall'app: non si rinomina</p>
     ` : `
       <label class="meta" for="t-nome">Rinomina o unisci</label>
       <input id="t-nome" value="${escapeHtml(t.nome)}" class="sheet-input" autocomplete="off" list="t-esistenti">
@@ -30,7 +30,7 @@ export const apriGestioneTag = (t, dopo = () => {}) => {
     `}
     <div class="divider" style="margin:6px 0 14px"></div>
     <button class="btn btn-danger" id="t-elimina">Elimina il tag</button>
-    <p class="meta" style="font-size:11px;margin-top:6px;opacity:.8">Il tag viene tolto da tutti i movimenti e le ricorrenze. I movimenti restano.</p>
+    <p class="meta" style="font-size:11px;margin-top:6px;opacity:.8">I movimenti restano</p>
   `, (body, chiudi) => {
     const btnRin = body.querySelector('#t-rinomina');
     if (btnRin) btnRin.addEventListener('click', async () => {

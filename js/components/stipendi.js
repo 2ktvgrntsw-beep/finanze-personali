@@ -10,6 +10,7 @@
 
 import { state } from '../core/store.js';
 import { fmtEUR, escapeHtml, fmtNum, conta, fmtCorto } from '../core/utils.js';
+import { UI_SVG } from '../core/icons.js';
 import { navigate } from '../core/router.js';
 import { deltaKpiHTML } from './shared.js';
 import { _barreImpilate, _mappaMesi } from './energia.js';
@@ -30,7 +31,6 @@ import {
 const _badge13 = (b) => eTredicesima(b) ? '<span class="ebadge">13ª</span>'
   : b.tredicesima_inclusa ? `<span class="ebadge">${b.quota_tredicesima != null && b.quota_tredicesima < 1 ? '13ª (ratei)' : '13ª inclusa'}</span>` : '';
 
-const BUSTA = '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 9h16M8 13h5"/></svg>';
 
 // segmenti per le barre impilate
 const segDatori = () => datori().map(d => ({ k: d.nome, nome: d.nome, colore: d.colore }));
@@ -65,7 +65,7 @@ export const renderStipendi = async (root) => {
     <!-- HERO ultima busta -->
     <div class="net-card energia-hero" style="border-top:3px solid ${colU}">
       <div class="net-row">
-        <div class="ehero-forn"><span class="stip-dot" style="background:${colU}"></span> Ultima busta · <b>${escapeHtml(u.datore)}</b><br><span class="meta">${escapeHtml(etichettaBusta(u))}</span></div>
+        <div class="ehero-forn">Ultima busta · ${escapeHtml(etichettaBusta(u))}<br><span class="stip-dot" style="background:${colU}"></span> <b>${escapeHtml(u.datore)}</b></div>
         ${_badge13(u)}
       </div>
       <div class="ehero-imp num">${fmtEUR(nettoGuadagnato(u))}</div>
@@ -194,11 +194,6 @@ export const renderStipendi = async (root) => {
 };
 
 // riga riepilogo totale versato al fondo (sotto le barre)
-const _fondoTotHTML = () => {
-  const t = versamentoFondoTotale();
-  return `Totale versato al fondo: <b class="num">${fmtEUR(t.tot)}</b> — TFR ${fmtEUR(t.tfr)} · mio ${fmtEUR(t.dip)} · datore ${fmtEUR(t.az)}. Sono versamenti reali: inclusi tutti i mesi.`;
-};
-
 // ═══════════════════════════════════════════════════════════════════════════
 // PAGINA FONDO PENSIONE (Cometa + TFR): solo quanto è stato VERSATO (i soldi).
 //
@@ -246,7 +241,7 @@ export const renderStipendiFondo = async (root) => {
           <div class="fr-bar"><div class="fr-fill" style="width:${quota(val)}%;background:${col}"></div></div>
           <div class="fr-sub">${quota(val)}% del totale · ${nota}</div>
         </div>`).join('')}
-      ${fondo ? '' : `<div class="fr-sub u-mt-10">Versamenti volontari: segna il conto come fondo pensione in Conti.</div>`}
+      ${fondo ? '' : `<div class="fr-sub u-mt-10">Volontari: segna il conto fondo in Conti</div>`}
     </div>
 
     <div class="section-lbl"><span>Chi ha versato</span></div>
@@ -400,23 +395,12 @@ export const renderStipendioDettaglio = async (root, params) => {
   ].filter(v => v.val > 0);
   const somma = comp.reduce((s, v) => s + v.val, 0) || 1;
 
-  // righe di dettaglio (mostro solo quelle valorizzate)
-  const righe = [
-    ['Lordo (competenze)', b.lordo],
-    ['Trattenute totali', b.trattenute],
-    ['— di cui fisco e contributi', fisco],
-    ['— di cui Cometa dipendente', cometa],
-    ['Netto guadagnato', nettoGuadagnato(b)],
-    ['— di cui addebiti in busta (auto, mensa)', b.addebiti_netti],
+  // solo cio' che non sta gia' fra le trattenute, gli imponibili o la composizione
+  const altre = [
     ['TFR a fondo pensione', b.tfr_a_fondo_pensione],
+    ['Cometa — quota datore', b.cometa_azienda],
     ['Premi detassati', b.premi_detassati],
     ['Rimborso 730 (escluso dal netto)', b.rimborso_fiscale_escluso],
-    // dettaglio fiscale extra (solo alcune buste)
-    ['Contributi INPS', b.contributi_inps],
-    ['IRPEF netta', b.irpef_netta],
-    ['Addizionale regionale', b.addizionale_regionale],
-    ['Addizionale comunale', b.addizionale_comunale],
-    ['Cometa azienda', b.cometa_azienda],
   ].filter(([, v]) => v != null && v !== 0);
 
   root.innerHTML = `
@@ -430,11 +414,11 @@ export const renderStipendioDettaglio = async (root, params) => {
     </div>
 
     ${(b.partite_di_giro > 0 || b.cessazione) ? `<div class="card" style="border-left:3px solid var(--warn)">
-      <div class="meta">${b.cessazione ? 'Busta di <b>fine rapporto</b>: comprende liquidazione ferie/permessi e conguagli. È contata nei totali come tutte le altre.<br>' : ''}${b.partite_di_giro > 0
-        ? `In questa busta ci sono <b>${fmtEUR(b.partite_di_giro)}</b> di partite di giro (recupero anticipo / assenze retribuite): comparivano sia fra le competenze sia fra le trattenute e si annullavano. Le ho tolte da entrambi i lati, così il lordo è quello vero. Il netto non è stato toccato.` : ''}</div>
+      <div class="meta">${b.cessazione ? 'Busta di <b>fine rapporto</b>, con ferie, permessi e conguagli<br>' : ''}${b.partite_di_giro > 0
+        ? `Partite di giro tolte dal lordo: <b>${fmtEUR(b.partite_di_giro)}</b>` : ''}</div>
     </div>` : ''}
 
-    <div class="section-lbl"><span>Le tue trattenute, voce per voce</span></div>
+    <div class="section-lbl"><span>Trattenute</span></div>
     <div class="card u-p-4-14">
       ${(() => {
         const t = dettaglioTrattenute(b);
@@ -463,31 +447,30 @@ export const renderStipendioDettaglio = async (root, params) => {
       ${b.imponibile_irpef ? `<div class="paniere-anno-riga bp-riga"><span class="fr-nome">Imponibile IRPEF</span><b class="num">${fmtEUR(b.imponibile_irpef)}</b></div>` : ''}
       ${b.irpef_lorda ? `<div class="paniere-anno-riga bp-riga"><span class="fr-nome">IRPEF lorda</span><b class="num">${fmtEUR(b.irpef_lorda)}</b></div>` : ''}
       ${b.detrazioni ? `<div class="paniere-anno-riga bp-riga"><span class="fr-nome">Detrazioni</span><b class="num u-c-up">−${fmtEUR(b.detrazioni)}</b></div>` : ''}
-      ${b.irpef_netta ? `<div class="paniere-anno-riga bp-riga"><span class="fr-nome">IRPEF trattenuta</span><b class="num">${fmtEUR(b.irpef_netta)}</b></div>` : ''}
     </div>` : ''}
 
     ${b.quadratura_annuale ? `<div class="card" style="border-left:3px solid var(--violet)">
-      <div class="meta">Su questa busta è riportata la <b>quadratura annuale</b>: la differenza fra le buste che ho potuto leggere e il totale certificato dal datore nel conguaglio di dicembre. I PDF non contengono le buste "AGG." della tredicesima, e quella differenza appartiene proprio a dicembre — così l'anno chiude al centesimo sul dato ufficiale.</div>
+      <div class="meta">Comprende la <b>quadratura annuale</b> col conguaglio</div>
     </div>` : ''}
 
     ${b.rimborso_730 ? `<div class="card" style="border-left:3px solid var(--up)">
-      <div class="meta">In questa busta hai ricevuto un <b>rimborso 730 di ${fmtEUR(b.rimborso_730)}</b>${b.rimborso_730_anno ? ` (conguaglio dell'anno d'imposta ${b.rimborso_730_anno})` : ''}. È un credito accreditato, non una trattenuta: per questo non compare qui sopra.</div>
+      <div class="meta"><b>Rimborso 730</b>${b.rimborso_730_anno ? ` (redditi ${b.rimborso_730_anno})` : ''}: ${fmtEUR(b.rimborso_730)}</div>
     </div>` : ''}
 
     <div class="btn-row u-m-4-0-12">
       <button class="btn btn-secondary" id="stip-modifica">Modifica busta</button>
     </div>
 
-    <div class="section-lbl"><span>Composizione del lordo</span></div>
+    <div class="section-lbl"><span>Lordo</span><span class="num">${fmtEUR(b.lordo)}</span></div>
     <div class="card">
       <div class="stip-compbar">${comp.map(v => `<div style="width:${(v.val / somma * 100).toFixed(1)}%;background:${v.colore}"></div>`).join('')}</div>
       <div class="elegend u-mt-10">${comp.map(v => `<span><i style="background:${v.colore}"></i>${escapeHtml(v.nome)} <b class="num">${fmtEUR(v.val)}</b></span>`).join('')}</div>
     </div>
 
-    <div class="section-lbl"><span>Dettaglio importi</span></div>
+    ${altre.length ? `<div class="section-lbl"><span>Altri importi</span></div>
     <div class="card" style="padding:4px 0">
-      ${righe.map(([k, v]) => `<div class="stip-drow"><span>${escapeHtml(k)}</span><span class="num">${fmtEUR(v)}</span></div>`).join('')}
-    </div>
+      ${altre.map(([k, v]) => `<div class="stip-drow"><span>${escapeHtml(k)}</span><span class="num">${fmtEUR(v)}</span></div>`).join('')}
+    </div>` : ''}
 
     ${(b.voci_notevoli && b.voci_notevoli.length) ? `
       <div class="section-lbl"><span>Note</span></div>
@@ -507,7 +490,7 @@ const stipendiRecenti = (n) => state.stipendi.slice().sort((a, b) => (b.id || ''
 const _rigaStipendioHTML = (b) => {
   const col = coloreDatore(b.datore);
   return `<div class="eboll" data-stip="${escapeHtml(b.id)}">
-    <div class="eboll-ic" style="color:${col}">${BUSTA}</div>
+    <div class="eboll-ic" style="color:${col}">${UI_SVG.busta}</div>
     <div class="eboll-body">
       <div class="eboll-r1"><span class="eboll-nm">${escapeHtml(etichettaBusta(b))}</span><span class="eboll-imp num">${fmtEUR(nettoGuadagnato(b))}</span></div>
       <div class="eboll-r2"><span class="eboll-sub"><span class="stip-dot" style="background:${col}"></span> ${escapeHtml(b.datore)}${eTredicesima(b) ? ' · 13ª' : b.tredicesima_inclusa ? ' · 13ª inclusa' : ''}</span><span class="eboll-kwh num">lordo ${fmtEUR(b.lordo)}</span></div>
@@ -557,7 +540,7 @@ const _renderDatori = (cont, datoreAttuale) => {
         <span class="fr-val num">${fmtEUR(f.perMensilita)}/mensilità</span>
       </div>
       <div class="fr-bar"><div class="fr-fill" style="width:${w}%;background:${f.colore}"></div></div>
-      <div class="fr-sub">${mese3(+m1)} '${y1.slice(2)} – ${mese3(+m2)} '${y2.slice(2)} · ${fmtNum(f.mensilita, Number.isInteger(f.mensilita) ? 0 : 1)} mensilità · netto guadagnato ${fmtEUR(f.guadagnato)}${f.addebiti ? ` (di cui ${fmtEUR(f.addebiti)} di addebiti: auto, mensa)` : ''}</div>
+      <div class="fr-sub">${mese3(+m1)} '${y1.slice(2)} – ${mese3(+m2)} '${y2.slice(2)} · ${fmtNum(f.mensilita, Number.isInteger(f.mensilita) ? 0 : 1)} mensilità · netto guadagnato ${fmtEUR(f.guadagnato)}${f.addebiti ? ` (addebiti ${fmtEUR(f.addebiti)})` : ''}</div>
     </div>`;
-  }).join('') + `<div class="eprice-note u-mt-6">Netto per mensilità (13 l'anno), prima degli addebiti in busta.</div>`;
+  }).join('') + `<div class="eprice-note u-mt-6">13 mensilità l'anno, addebiti compresi</div>`;
 };

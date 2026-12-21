@@ -45,7 +45,7 @@ export const renderBollettaForm = async (root) => {
       <div class="fld"><label for="f-off">Offerta <span class="opt">(facoltativo)</span></label>
         <input id="f-off" value="${escapeHtml(b.offerta || '')}" placeholder="Nome dell'offerta" class="sheet-input">
       </div>
-      <div class="frow">
+      <div class="due-campi">
         <div class="fld"><label for="f-dal">Periodo dal</label><input type="date" id="f-dal" value="${b.dal || ''}" class="sheet-input"></div>
         <div class="fld"><label for="f-al">al</label><input type="date" id="f-al" value="${b.al || ''}" class="sheet-input"></div>
       </div>
@@ -74,19 +74,19 @@ export const renderBollettaForm = async (root) => {
 
     <div class="section-lbl"><span>Dettaglio costi <span class="opt">· facoltativo</span></span></div>
     <div class="card">
-      <div class="frow">
+      <div class="due-campi">
         <div class="fld"><label for="f-materia">Materia energia (€)</label><input type="text" inputmode="decimal" id="f-materia" value="${val(b.materia)}" class="sheet-input" style="color:var(--blue-2)"></div>
         <div class="fld"><label for="f-trasp">Trasporto (€)</label><input type="text" inputmode="decimal" id="f-trasp" value="${val(b.trasporto)}" class="sheet-input"></div>
       </div>
-      <div class="frow">
+      <div class="due-campi">
         <div class="fld"><label for="f-oneri">Oneri (€)</label><input type="text" inputmode="decimal" id="f-oneri" value="${val(b.oneri)}" class="sheet-input"></div>
         <div class="fld"><label for="f-accise">Accise (€)</label><input type="text" inputmode="decimal" id="f-accise" value="${val(b.accise)}" class="sheet-input"></div>
       </div>
-      <div class="frow">
+      <div class="due-campi">
         <div class="fld"><label for="f-iva">IVA (€)</label><input type="text" inputmode="decimal" id="f-iva" value="${val(b.iva)}" class="sheet-input"></div>
         <div class="fld"><label for="f-canone">Canone TV (€)</label><input type="text" inputmode="decimal" id="f-canone" value="${val(b.canone)}" class="sheet-input"></div>
       </div>
-      <div class="fld"><label for="f-altri">Altri importi (€, anche negativi per sconti)</label><input type="text" inputmode="decimal" id="f-altri" value="${val(b.altri)}" class="sheet-input"></div>
+      <div class="fld"><label for="f-altri">Altri importi (€, sconti col meno)</label><input type="text" inputmode="decimal" id="f-altri" value="${val(b.altri)}" class="sheet-input"></div>
     </div>
 
     <div class="u-mt-18"><button class="btn btn-primary" id="f-salva">${esistente ? 'Salva modifiche' : 'Salva bolletta'}</button></div>
@@ -163,7 +163,7 @@ export const renderBollettaForm = async (root) => {
   }
 
   root.querySelector('#f-salva').addEventListener('click', async () => {
-    const numF = (id) => { const v = root.querySelector(id).value.trim().replace(',', '.'); return v === '' ? null : parseFloat(v); };
+    const numF = (id) => { const v = root.querySelector(id).value.trim().replace('−', '-').replace(',', '.'); return v === '' ? null : parseFloat(v); };
     const intF = (id) => { const v = root.querySelector(id).value.trim(); return v === '' ? 0 : parseInt(v) || 0; };
     const forn = root.querySelector('#f-forn').value.trim();
     const dal = root.querySelector('#f-dal').value, al = root.querySelector('#f-al').value;
