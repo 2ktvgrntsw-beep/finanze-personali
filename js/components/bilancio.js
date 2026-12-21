@@ -34,22 +34,22 @@ export const renderBilancio = async (root) => {
   const asc = righe.slice().reverse();
   const maxT = Math.max(10, ...asc.map(x => Math.abs(x.tasso || 0)));
   const negativi = asc.some(x => (x.tasso || 0) < 0);
-  const hPos = negativi ? 82 : 100;   // spazio per le barre sotto lo zero
+  const PX = 84, NEG = negativi ? Math.max(10, Math.max(...asc.map(x => -(x.tasso || 0))) / maxT * PX) : 0;   // altezze sopra e sotto lo zero
   const grafico = `
     <div class="card">
       <div class="meta">Tasso di risparmio</div>
-      <div class="bil-ch" style="height:${negativi ? 120 : 104}px">
+      <div class="bil-ch">
         ${asc.map(x => {
           const t = x.tasso || 0;
-          const h = Math.abs(t) / maxT * hPos;
+          const h = Math.abs(t) / maxT * PX;
           return `<div class="bil-col ${x.anno === _annoBil ? 'on' : ''}" data-anno="${x.anno}">
             <span class="num bil-col-v" style="color:${t < 0 ? 'var(--down)' : 'var(--txt-2)'}">${_pct(x.tasso)}</span>
-            <div class="bil-col-area" style="height:${hPos}%"><div class="bil-col-bar" style="height:${t > 0 ? h / hPos * 100 : 0}%;opacity:${x.parziale ? .5 : 1}"></div></div>
-            ${negativi ? `<div class="bil-col-neg" style="height:${100 - hPos}%"><div style="height:${t < 0 ? Math.min(100, h / (100 - hPos) * 100) : 0}%;background:var(--down);border-radius:0 0 3px 3px"></div></div>` : ''}
+            <div class="bil-col-area" style="height:${PX}px"><div class="bil-col-bar" style="height:${t > 0 ? h : 0}px;opacity:${x.parziale ? .5 : 1}"></div></div>
+            ${negativi ? `<div class="bil-col-neg" style="height:${NEG}px"><div style="height:${t < 0 ? h : 0}px;background:var(--down);border-radius:0 0 3px 3px"></div></div>` : ''}
+            <span class="bil-ch-lbl">'${x.anno.slice(2)}</span>
           </div>`;
         }).join('')}
       </div>
-      <div class="bil-ch-lbl">${asc.map(x => `<span class="meta">${x.anno.slice(2)}</span>`).join('')}</div>
     </div>`;
 
   const tabella = `

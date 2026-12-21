@@ -5,7 +5,7 @@
 // RIEPILOGO ANNO: stesse card + fasce e scomposizione costi MESE per MESE.
 
 import { state } from '../core/store.js';
-import { fmtEUR, escapeHtml, fmtNum, conta } from '../core/utils.js';
+import { fmtEUR, escapeHtml, fmtNum, conta, fmtCorto, nomeMese } from '../core/utils.js';
 import { navigate } from '../core/router.js';
 import { deltaKpiHTML } from './shared.js';
 import { costruisciSparkline, agganciaSparkline } from '../core/sparkline.js';
@@ -141,9 +141,9 @@ export const renderEnergia = async (root) => {
   `;
 
   _renderKpi(root);
-  _barreImpilate(root.querySelector('#g-fasce'), serieFasceAnnuale().map(d => ({ label: `'${d.anno.slice(2)}`, valori: d, tot: d.tot })), FASCE, v => `${Math.round(v)} kWh`, v => fmtNum(v));
+  _barreImpilate(root.querySelector('#g-fasce'), serieFasceAnnuale().map(d => ({ label: `'${d.anno.slice(2)}`, valori: d, tot: d.tot })), FASCE, v => `${fmtNum(v)} kWh`);
   _renderSpike(root);
-  _barreImpilate(root.querySelector('#g-costi'), scomposizioneCostiAnnuale().map(d => ({ label: `'${d.anno.slice(2)}`, valori: d, tot: d.tot })), VOCI_COSTO, v => fmtEUR(v), v => Math.round(v));
+  _barreImpilate(root.querySelector('#g-costi'), scomposizioneCostiAnnuale().map(d => ({ label: `'${d.anno.slice(2)}`, valori: d, tot: d.tot })), VOCI_COSTO, v => fmtEUR(v));
   _renderHeatmap(root.querySelector('#g-heatmap'));
   _renderFornitori(root.querySelector('#g-fornitori'), u.fornitore);
 
@@ -211,8 +211,8 @@ export const renderEnergiaAnno = async (root) => {
     document.getElementById('view-title').textContent = `Riepilogo ${_annoRiep}`;
     root.querySelector('#er-lbl').textContent = _annoRiep;
     _renderKpiIn(root.querySelector('#er-kpis'), _annoRiep);
-    _barreImpilate(root.querySelector('#er-fasce'), serieFasceMensile(_annoRiep).map(d => ({ label: d.label, valori: d, tot: d.tot })), FASCE, v => `${Math.round(v)} kWh`, v => fmtNum(v));
-    _barreImpilate(root.querySelector('#er-costi'), scomposizioneCostiMensile(_annoRiep).map(d => ({ label: d.label, valori: d, tot: d.tot })), VOCI_COSTO, v => fmtEUR(v), v => Math.round(v));
+    _barreImpilate(root.querySelector('#er-fasce'), serieFasceMensile(_annoRiep).map(d => ({ label: d.label, valori: d, tot: d.tot })), FASCE, v => `${fmtNum(v)} kWh`);
+    _barreImpilate(root.querySelector('#er-costi'), scomposizioneCostiMensile(_annoRiep).map(d => ({ label: d.label, valori: d, tot: d.tot })), VOCI_COSTO, v => fmtEUR(v));
   };
   disegna();
 
@@ -252,16 +252,20 @@ const _legendaHTML = (segmenti) => `<div class="elegend">${segmenti.map(s =>
 // barra (tap) evidenzia la colonna e mostra il dettaglio in un PANNELLO FISSO
 // sotto il grafico: niente popup che copre le barre.
 // dati: [{ label, valori: {k: v}, tot }] · segmenti: [{ k, nome, colore }]
-export const _barreImpilate = (cont, dati, segmenti, fmtTip, fmtTot) => {
+export const _barreImpilate = (cont, dati, segmenti, fmtTip) => {
   if (!dati.length) { cont.innerHTML = '<div class="empty" style="padding:30px 0">Nessun dato</div>'; return; }
   const maxT = Math.max(...dati.map(d => d.tot), 1);
+  // totale sopra la barra: per esteso se ci sta nella colonna, altrimenti corto ("2,4k")
+  const largCol = 318 / dati.length - 2;
+  const interi = dati.map(d => fmtNum(d.tot));
+  const totali = Math.max(...interi.map(t => t.length)) * 6.4 <= largCol ? interi : dati.map(d => fmtCorto(d.tot));
   const AREA = 118;   // px disponibili per la barra più alta
   cont.innerHTML = `<div class="ebars-area">` + dati.map((d, i) => {
     const hPx = Math.max(4, Math.round(d.tot / maxT * AREA));
     const positivi = segmenti.map(s => Math.max(0, d.valori[s.k] || 0));
     const sommaPos = positivi.reduce((a, b) => a + b, 0) || 1;
     return `<div class="escol" data-bar-idx="${i}">
-      <div class="estot num">${fmtTot(d.tot)}</div>
+      <div class="estot num">${totali[i]}</div>
       <div class="ebar-wrap" style="height:${hPx}px">
         ${segmenti.map((s, j) => `<div class="ebar-seg" style="height:${(positivi[j] / sommaPos * 100).toFixed(1)}%;background:${s.colore}"></div>`).join('')}
       </div>
@@ -293,6 +297,7 @@ export const _barreImpilate = (cont, dati, segmenti, fmtTip, fmtTot) => {
   };
   area.querySelectorAll('[data-bar-idx]').forEach(col =>
     col.addEventListener('click', () => seleziona(parseInt(col.dataset.barIdx))));
+  seleziona(dati.length - 1);   // si apre sul periodo piu' recente
 };
 
 // Card KPI di un anno dentro un contenitore.
@@ -316,7 +321,7 @@ const _renderSpike = (root) => {
   if (serie.length < 2) { cont.innerHTML = '<div class="empty u-p-20-0">Storico insufficiente</div>'; return; }
   const punti = serie.map(s => ({ label: s.label, valore: s.valore }));
   const { svg, dataAttr } = costruisciSparkline(punti, {
-    vw: 320, vh: 130, padX: 10, padTop: 14, padBot: 26,
+    vw: 320, vh: 130, padX: 10, padTop: 14, padBot: 26, fmtScala: (v) => fmtNum(v, 2),
     idLinea: 'enprice', idArea: 'enpricea',
     coloreLinea0: '#2E9BFF', coloreLinea1: '#22E39A',
     larghezzaLinea: 2.2, mostraEtichette: true, mostraUltimoPunto: true,
@@ -325,29 +330,41 @@ const _renderSpike = (root) => {
   agganciaSparkline(cont.querySelector('.spark'), (v) => fmtNum(v, 3) + ' €/kWh');
 };
 
-// Heatmap consumi mese x anno: scala TERMICA ambra -> rosso (più caldo = più
-// consumo, come una mappa di calore vera). Fuori palette Cockpit di proposito:
-// qui il colore È l'informazione.
+// MAPPA mese × anno, usata da Energia e Stipendi: anni dal piu' vecchio, un solo colore per
+// cella (piu' pieno = valore piu' alto), tocco = valore esatto nel pannello sotto.
+// La scala va dal minimo al 90° percentile: un solo mese fuori misura (tredicesima)
+// non appiattisce tutti gli altri. L'opacita' si ferma dove il testo chiaro resta leggibile.
+// `cella(anno, mese)` → { v, colore: [r,g,b], testo, dettaglio } oppure null.
+export const _mappaMesi = (cont, anni, cella) => {
+  const celle = anni.map(a => Array.from({ length: 12 }, (_, m) => cella(a, m + 1)));
+  const vals = celle.flat().filter(Boolean).map(c => c.v).sort((x, y) => x - y);
+  if (!vals.length) { cont.innerHTML = '<div class="empty">Nessun dato</div>'; return; }
+  const min = vals[0], alto = vals[Math.floor((vals.length - 1) * 0.9)];
+  const alfa = (v) => (0.14 + Math.min(1, (v - min) / (alto - min || 1)) * 0.46).toFixed(2);
+  cont.innerHTML = `<div class="hm-grid" style="grid-template-columns:30px repeat(${anni.length},minmax(0,1fr))">
+    <div class="hm-lbl"></div>${anni.map(a => `<div class="hm-head num">'${String(a).slice(2)}</div>`).join('')}
+    ${Array.from({ length: 12 }, (_, m) => `<div class="hm-lbl">${mese3(m + 1)}</div>` + anni.map((a, i) => {
+      const c = celle[i][m];
+      return c ? `<div class="hm-cell num" data-cella="${i}-${m}" style="background:rgba(${c.colore.join()},${alfa(c.v)})">${c.testo}</div>` : '<div class="hm-cell vuota"></div>';
+    }).join('')).join('')}
+  </div><div class="ebar-detail"></div>`;
+  const det = cont.querySelector('.ebar-detail');
+  cont.querySelectorAll('[data-cella]').forEach(el => el.addEventListener('click', () => {
+    const era = el.classList.contains('sel');
+    cont.querySelectorAll('.hm-cell.sel').forEach(x => x.classList.remove('sel'));
+    if (era) { det.innerHTML = ''; return; }
+    el.classList.add('sel');
+    const [i, m] = el.dataset.cella.split('-').map(Number);
+    det.innerHTML = `<div class="ed-title">${nomeMese(m)} ${anni[i]} · <b class="num">${celle[i][m].dettaglio}</b></div>`;
+  }));
+};
+
 const _renderHeatmap = (cont) => {
-  const { anni, celle, max } = heatmapConsumi();
-  const C1 = [255, 176, 32], C2 = [255, 59, 92];   // ambra -> rosso neon
-  const colore = (t) => {
-    const c = C1.map((a, i) => Math.round(a + (C2[i] - a) * t));
-    const alpha = 0.14 + t * 0.8;
-    return `rgba(${c[0]},${c[1]},${c[2]},${alpha.toFixed(2)})`;
-  };
-  const testata = `<div class="hm-lbl"></div>` + anni.map(a => `<div class="hm-head num">'${a.slice(2)}</div>`).join('');
-  const righe = Array.from({ length: 12 }, (_, m) => {
-    const mese = m + 1;
-    return `<div class="hm-lbl">${mese3(mese)}</div>` + anni.map(a => {
-      const v = celle[`${a}-${mese}`];
-      if (v == null) return `<div class="hm-cell vuota"></div>`;
-      const t = Math.min(1, v / max);
-      return `<div class="hm-cell num" style="background:${colore(t)};color:${t > 0.45 ? '#fff' : 'var(--txt-2)'}">${v}</div>`;
-    }).join('');
-  }).join('');
-  cont.innerHTML = `<div class="hm-grid" style="grid-template-columns:34px repeat(${anni.length},minmax(0,1fr))">${testata}${righe}</div>
-`;
+  const { anni, celle } = heatmapConsumi();
+  _mappaMesi(cont, anni, (a, m) => {
+    const v = celle[`${a}-${m}`];
+    return v == null ? null : { v, colore: [46, 155, 255], testo: fmtNum(v), dettaglio: `${fmtNum(v)} kWh` };
+  });
 };
 
 // Confronto fornitori: €/kWh medio tutto compreso, dal più economico.

@@ -1,6 +1,6 @@
 // sparkline.js — FONTE UNICA per i grafici sparkline dell'app.
 //
-// PERCHÉ ESISTE: la logica di costruzione (smoothing catmull-rom->bezier, path area,
+// PERCHÉ ESISTE: la logica di costruzione (curva monotona, path area,
 // punti, etichette) e di interattività (linea verticale + tooltip che seguono il dito)
 // era copincollata in spese.js, patrimonio.js e dettaglioInvestimento.js — ~70 righe
 // × 3, con varianti divergenti. Un bug corretto in un file non si propagava agli altri
@@ -13,9 +13,12 @@
 //
 // `punti`: array di { label, valore }.
 // `opzioni`: { vw, vh, padX, padTop, padBot, gradiente, mostraEtichette, mostraDots,
-//              coloreLinea, coloreArea, colorePunto }.
+//              coloreLinea, coloreArea, colorePunto, fmtScala }.
+// `fmtScala(v)`: se c'e', il massimo e il minimo del periodo sono scritti a sinistra.
 
 import { escapeHtml } from './utils.js';
+
+const MARGINE_SCALA = 40;   // spazio a sinistra per i valori della scala
 
 const DEFAULT = {
   vw: 320, vh: 150, padX: 12, padTop: 16, padBot: 30,
@@ -29,17 +32,29 @@ const DEFAULT = {
   mostraUltimoPunto: true, // pallino sull'ultimo punto
 };
 
-// Costruisce il path della linea (smoothing catmull-rom -> bezier) e dell'area sotto.
+// Costruisce il path della linea e dell'area sotto. Curva cubica MONOTONA (Fritsch-Carlson):
+// fra due punti non sale mai sopra il piu' alto ne' scende sotto il piu' basso. La
+// catmull-rom di prima disegnava avvallamenti e gobbe che nei dati non c'erano (3.83).
 const _paths = (pts, vh, padBot) => {
-  if (pts.length < 2) return { line: '', area: '' };
-  let line = 'M' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[i > 0 ? i - 1 : 0], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
-    const c1x = p1[0] + (p2[0] - p0[0]) / 6, c1y = p1[1] + (p2[1] - p0[1]) / 6;
-    const c2x = p2[0] - (p3[0] - p1[0]) / 6, c2y = p2[1] - (p3[1] - p1[1]) / 6;
-    line += ` C${c1x.toFixed(1)} ${c1y.toFixed(1)} ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+  const n = pts.length;
+  if (n < 2) return { line: '', area: '' };
+  const dx = [], pend = [], m = [];
+  for (let i = 0; i < n - 1; i++) { dx.push(pts[i + 1][0] - pts[i][0]); pend.push((pts[i + 1][1] - pts[i][1]) / (dx[i] || 1)); }
+  m.push(pend[0]);
+  for (let i = 1; i < n - 1; i++) m.push(pend[i - 1] * pend[i] <= 0 ? 0 : (pend[i - 1] + pend[i]) / 2);
+  m.push(pend[n - 2]);
+  for (let i = 0; i < n - 1; i++) {
+    if (pend[i] === 0) { m[i] = m[i + 1] = 0; continue; }
+    const a = m[i] / pend[i], b = m[i + 1] / pend[i], h = Math.hypot(a, b);
+    if (h > 3) { m[i] = 3 * a / h * pend[i]; m[i + 1] = 3 * b / h * pend[i]; }
   }
-  const area = line + ` L${pts[pts.length - 1][0].toFixed(1)} ${vh - padBot} L${pts[0][0].toFixed(1)} ${vh - padBot} Z`;
+  const f = (v) => v.toFixed(1);
+  let line = `M${f(pts[0][0])} ${f(pts[0][1])}`;
+  for (let i = 0; i < n - 1; i++) {
+    const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], t = dx[i] / 3;
+    line += ` C${f(x0 + t)} ${f(y0 + m[i] * t)} ${f(x1 - t)} ${f(y1 - m[i + 1] * t)} ${f(x1)} ${f(y1)}`;
+  }
+  const area = line + ` L${f(pts[n - 1][0])} ${vh - padBot} L${f(pts[0][0])} ${vh - padBot} Z`;
   return { line, area };
 };
 
@@ -51,7 +66,8 @@ export const costruisciSparkline = (punti, opzioni = {}) => {
 
   const vals = punti.map(p => p.valore);
   const min = Math.min(...vals), max = Math.max(...vals), range = max - min || 1;
-  const nx = i => o.padX + (i / (punti.length - 1)) * (o.vw - o.padX * 2);
+  const sx = o.fmtScala ? MARGINE_SCALA : o.padX;
+  const nx = i => sx + (i / (punti.length - 1)) * (o.vw - sx - o.padX);
   const ny = v => o.vh - o.padBot - ((v - min) / range) * (o.vh - o.padTop - o.padBot);
   const pts = punti.map((p, i) => [nx(i), ny(p.valore)]);
 
@@ -73,14 +89,22 @@ export const costruisciSparkline = (punti, opzioni = {}) => {
       ? punti.map((_, i) => i)
       : [0, Math.floor(punti.length / 2), punti.length - 1];
     const ancora = (i) => i === 0 ? 'start' : i === punti.length - 1 ? 'end' : 'middle';
-    labels = idxs.map(i => `<text x="${nx(i).toFixed(1)}" y="${o.vh - 8}" text-anchor="${ancora(i)}" font-family="Rajdhani" font-size="11" font-weight="600" fill="${i === punti.length - 1 ? '#5FC3FF' : '#535E72'}">${escapeHtml(punti[i].label)}</text>`).join('');
+    labels = idxs.map(i => `<text x="${nx(i).toFixed(1)}" y="${o.vh - 8}" text-anchor="${ancora(i)}" class="spark-ax${i === punti.length - 1 ? ' fine' : ''}">${escapeHtml(punti[i].label)}</text>`).join('');
   }
+
+  // scala: massimo e minimo del periodo, con la loro riga sottile
+  const scala = !o.fmtScala ? '' : [...new Set([max, min])].map(v => {
+    const y = ny(v).toFixed(1);
+    return `<line x1="${sx}" x2="${o.vw - o.padX}" y1="${y}" y2="${y}" class="spark-riga"/>`
+      + `<text x="${sx - 6}" y="${(ny(v) + 4).toFixed(1)}" text-anchor="end" class="spark-ax">${escapeHtml(o.fmtScala(v))}</text>`;
+  }).join('');
 
   const svg = `<svg viewBox="0 0 ${o.vw} ${o.vh}" preserveAspectRatio="xMidYMid meet">
     <defs>
-      <linearGradient id="${o.idLinea}" gradientUnits="userSpaceOnUse" x1="${o.padX}" y1="0" x2="${o.vw - o.padX}" y2="0"><stop offset="0" stop-color="${o.coloreLinea0}"/><stop offset="1" stop-color="${o.coloreLinea1}"/></linearGradient>
+      <linearGradient id="${o.idLinea}" gradientUnits="userSpaceOnUse" x1="${sx}" y1="0" x2="${o.vw - o.padX}" y2="0"><stop offset="0" stop-color="${o.coloreLinea0}"/><stop offset="1" stop-color="${o.coloreLinea1}"/></linearGradient>
       <linearGradient id="${o.idArea}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${o.coloreArea}"/><stop offset="1" stop-color="rgba(46,155,255,0)"/></linearGradient>
     </defs>
+    ${scala}
     <path d="${area}" fill="url(#${o.idArea})"/>
     <path d="${line}" fill="none" stroke="url(#${o.idLinea})" stroke-width="${o.larghezzaLinea}" vector-effect="non-scaling-stroke"/>
     ${dots}
@@ -88,7 +112,7 @@ export const costruisciSparkline = (punti, opzioni = {}) => {
   </svg>`;
 
   const dataJson = escapeHtml(JSON.stringify(punti.map(p => ({ l: p.label, v: p.valore }))));
-  const dataAttr = `data-spark='${dataJson}' data-vw="${o.vw}" data-padx="${o.padX}"`;
+  const dataAttr = `data-spark='${dataJson}' data-vw="${o.vw}" data-padx="${o.padX}" data-sx="${sx}"`;
 
   return { svg, dataAttr };
 };
@@ -106,15 +130,16 @@ export const agganciaSparkline = (spark, fmtValore) => {
   const vline = spark.querySelector('.spark-vline');
   const VW = parseFloat(spark.dataset.vw) || DEFAULT.vw;
   const padX = parseFloat(spark.dataset.padx) || DEFAULT.padX;
+  const sx = parseFloat(spark.dataset.sx) || padX;   // margine sinistro (con la scala e' piu' largo)
 
   // posizione X del punto idx, in % del contenitore (tiene conto del padding del viewBox)
-  const puntoPct = (idx) => ((padX + (idx / (dati.length - 1)) * (VW - padX * 2)) / VW) * 100;
+  const puntoPct = (idx) => ((sx + (idx / (dati.length - 1)) * (VW - sx - padX)) / VW) * 100;
 
   const show = (clientX) => {
     const r = spark.getBoundingClientRect();
     let rel = (clientX - r.left) / r.width;
     rel = Math.max(0, Math.min(1, rel));
-    const relInner = (rel * VW - padX) / (VW - padX * 2);
+    const relInner = (rel * VW - sx) / (VW - sx - padX);
     const idx = Math.max(0, Math.min(dati.length - 1, Math.round(relInner * (dati.length - 1))));
     const o = dati[idx];
     const posPct = puntoPct(idx);

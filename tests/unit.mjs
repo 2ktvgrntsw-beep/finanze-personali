@@ -1772,5 +1772,26 @@ console.log('\nRate dei prestiti nel giorno del piano (3.82)');
   ok('prestiti: la ricorrenza prende la data dal piano', /prossima:.*prossimaDi\(/.test(src));
 }
 
+console.log('\nGrafici leggibili (3.83)');
+{
+  const U = await import('../js/core/utils.js');
+  const { costruisciSparkline } = await import('../js/core/sparkline.js');
+  const EN = await import('../js/services/energiaService.js');
+  ok('importi corti: 940, 2,4k, 2k, 34k, 1,2M, -1,5k', [940, 2399, 2000, 33877, 1.2e6].map(U.fmtCorto).join(' ') === '940 2,4k 2k 34k 1,2M' && /^[-−]1,5k$/.test(U.fmtCorto(-1500)), [940, 2399, 2000, 33877, 1.2e6].map(U.fmtCorto).join(' '));
+  ok('importi corti: 999,7 e 9.980 non diventano "1000" o "10,0k"', U.fmtCorto(999.7) === '1k' && U.fmtCorto(9980) === '10k', U.fmtCorto(999.7) + ' ' + U.fmtCorto(9980));
+  // un gradino: la curva non deve mai uscire dal minimo e dal massimo dei dati
+  const { svg, dataAttr } = costruisciSparkline([0, 0, 0, 100, 100, 100].map((v, i) => ({ label: String(i), valore: v })), { vh: 150, padTop: 16, padBot: 30, fmtScala: U.fmtCorto });
+  const linea = svg.match(/<path d="(M[^"]+)" fill="none"/)[1];
+  const ys = [...linea.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(m => Number(m[2]));
+  ok('curva: nessuna gobba fuori dai dati', Math.min(...ys) >= 15.9 && Math.max(...ys) <= 120.1, `${Math.min(...ys)} ${Math.max(...ys)}`);
+  ok('scala: massimo e minimo scritti, tocco allineato', svg.includes('>100</text>') && svg.includes('>0</text>') && dataAttr.includes('data-sx="40"'));
+  ok('voci di costo: tutte tinte diverse, uguali nella singola bolletta', new Set(EN.VOCI_COSTO.map(v => v.colore)).size === EN.VOCI_COSTO.length
+    && EN.composizioneBolletta({ totale: 10, materia: 5, iva: 5 })[1].colore === EN.VOCI_COSTO.find(v => v.k === 'iva').colore);
+  const css = readFileSync(new URL('../css/styles.css', import.meta.url), 'utf8');
+  const comp = readdirSync(new URL('../js/components/', import.meta.url)).map(f => readFileSync(new URL(`../js/components/${f}`, import.meta.url), 'utf8')).join('\n');
+  const piccoli = [...(css + comp).matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)].map(m => Number(m[1])).filter(n => n < 11);
+  ok('nessun testo sotto gli 11px, grafici compresi', !piccoli.length, piccoli.join());
+}
+
 console.log(`\n${passati} passati, ${falliti} falliti\n`);
 process.exit(falliti ? 1 : 0);

@@ -135,7 +135,7 @@ const _disegna = (root) => {
         ${tetto ? `<div style="position:absolute;top:0;bottom:0;left:${tetto / scala * 100}%;width:2px;background:var(--txt)"></div>` : ''}
       </div>
       <div class="meta">${_eur0(quota.desideri)} di desideri su ${_eur0(quota.entrate)} di entrate${tetto ? (sopra ? ` · <span class="u-c-down">${_eur0(quota.desideri - quota.entrate * tetto / 100)} sopra il tetto</span>` : ` · margine ${_eur0(quota.entrate * tetto / 100 - quota.desideri)}`) : ''}</div>
-      <div class="meta" style="margin:16px 0 10px">Desideri negli anni · % delle entrate</div>
+      <div class="meta ng-tit"><span>Desideri negli anni · % delle entrate</span>${tetto ? `<span class="elegend u-m-0"><span><i class="tratto"></i>tetto ${Math.round(tetto)}%</span></span>` : ''}</div>
       <div style="position:relative;display:flex;align-items:flex-end;gap:5px;height:120px">
         ${tetto ? `<div style="position:absolute;left:0;right:0;bottom:${tetto / maxQ * 100}%;border-top:1.5px dashed var(--txt-2)"></div>` : ''}
         ${quote.map(q => `<div data-anno="${q.anno}" style="flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;cursor:pointer">
@@ -143,7 +143,7 @@ const _disegna = (root) => {
           <div style="width:100%;height:${q.pct / maxQ * 100}%;background:var(--desideri);border-radius:3px 3px 0 0;opacity:${q.parziale ? .5 : 1};${_periodo === q.anno ? 'outline:1.5px solid var(--txt);outline-offset:1px;' : ''}"></div>
         </div>`).join('')}
       </div>
-      <div style="display:flex;gap:5px;margin-top:4px">${quote.map(q => `<span class="meta" style="flex:1;text-align:center;font-size:11px">${q.anno.slice(2)}</span>`).join('')}</div>
+      <div style="display:flex;gap:5px;margin-top:4px">${quote.map(q => `<span class="meta" style="flex:1;text-align:center;font-size:11px">'${q.anno.slice(2)}</span>`).join('')}</div>
     </div>`;
 
   const daClass = daClassificare();

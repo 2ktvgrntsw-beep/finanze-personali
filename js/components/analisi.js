@@ -6,7 +6,7 @@
 //  3. Tag: confronto tra tag (pronto per quando ci saranno).
 
 import { state } from '../core/store.js';
-import { fmtEUR, fmtEUR0, escapeHtml, nomeMese, annoDi, todayISO, conta } from '../core/utils.js';
+import { fmtEUR, fmtEUR0, escapeHtml, nomeMese, annoDi, todayISO, conta, fmtCorto } from '../core/utils.js';
 import { iconaMacro, UI_SVG } from '../core/icons.js';
 import { navigate, buildHash } from '../core/router.js';
 import { abilitaSwipeIndietro } from './shared.js';
@@ -34,6 +34,17 @@ export const apriAnalisiTag = (nome = null) => {
   _tagQuery = '';
   _tagAnno = '';
   navigate('analisi');
+};
+
+// Barre per anno (Categorie, Anni, Tag): importo corto sopra, anno sotto, tocco = sceglie l'anno.
+const _barreAnni = (dati, sel, attr, colore = '') => {
+  const max = Math.max(1, ...dati.map(([, v]) => v));
+  return `<div class="yc-bars">${dati.map(([a, v]) => `
+    <div class="yb ${a === sel ? 'on' : ''}" ${attr}="${a}">
+      <span class="num">${fmtCorto(v)}</span>
+      <div class="col" style="height:${Math.max(2, Math.round(v / max * 92))}px${a === sel && colore ? ';background:' + colore : ''}"></div>
+      <span>'${a.slice(2)}</span>
+    </div>`).join('')}</div>`;
 };
 
 export const renderAnalisi = async (root, params = {}) => {
@@ -108,7 +119,6 @@ const _renderCategoriaTempo = (body, root) => {
     perAnno[a] = (perAnno[a] || 0) + m.imp;
   }
   const anni = Object.keys(perAnno).sort();
-  const maxVal = anni.length ? Math.max(...anni.map(a => perAnno[a])) : 1;
   const totale = Object.values(perAnno).reduce((s, v) => s + v, 0);
 
   // ANNO IN CORSO: non e' un anno come gli altri e non va trattato come tale.
@@ -192,11 +202,7 @@ const _renderCategoriaTempo = (body, root) => {
     </div>
 
     <div class="yearchart">
-      <div class="yc-bars">${anni.map(a => `
-        <div class="yb ${a === _cAnno ? 'on' : ''}" data-anno-bar="${a}" title="${a}: ${fmtEUR(perAnno[a])}">
-          <div class="col" style="height:${Math.max(1.5, perAnno[a] / maxVal * 100)}%${a === _cAnno && tipoMacro !== 'spesa' ? ';background:' + colTipo : ''}"></div>
-          <span>'${a.slice(2)}</span>
-        </div>`).join('')}</div>
+      ${_barreAnni(anni.map(a => [a, perAnno[a]]), _cAnno, 'data-anno-bar', tipoMacro !== 'spesa' ? colTipo : '')}
       <div id="cat-tip" class="meta" style="text-align:center;margin-top:10px;min-height:16px;color:${colTipo};font-weight:600">${_cAnno}: ${fmtEUR(totaleAnno)}</div>
     </div>
 
@@ -261,7 +267,6 @@ const _renderAnno = (body, root) => {
   const idx = anniDisp.indexOf(_annoSel);
   const prev = idx > 0 ? anniDisp[idx - 1] : null;
   const next = idx < anniDisp.length - 1 ? anniDisp[idx + 1] : null;
-  const max = Math.max(...dati.map(d => d.totale));
 
   const movAnno = state.movimenti.filter(m => m.data.startsWith(_annoSel));
   const speseAnno = soloSpese(movAnno);
@@ -287,8 +292,7 @@ const _renderAnno = (body, root) => {
       <div class="cell"><div class="lbl">Media/mese</div><div class="val sa num">${fmtEUR0(totAnno / mesiTrascorsi)}</div></div>
       <div class="cell${unaTantum ? ' u-cur-pointer" data-href="' + buildHash('una-tantum', { anno: _annoSel }) : ''}"><div class="lbl">Una tantum</div><div class="val sa num">${unaTantum ? fmtEUR0(unaTantum) : '—'}</div></div>
     </div>
-    <div class="yearchart"><div class="yc-bars">${dati.map(d => `
-      <div class="yb ${d.anno === _annoSel ? 'on' : ''}" data-anno="${d.anno}"><div class="col" style="height:${Math.max(1.5, d.totale / max * 100)}%"></div><span>'${d.anno.slice(2)}</span></div>`).join('')}</div></div>
+    <div class="yearchart">${_barreAnni(dati.map(d => [d.anno, d.totale]), _annoSel, 'data-anno')}</div>
     <div class="section-lbl"><span>Categorie ${_annoSel}</span></div>
     ${righe.map(r => `
       <div class="catrow">
@@ -353,7 +357,6 @@ const _renderTag = (body, root) => {
     const perAnno = {};
     for (const m of spese) { const a = m.data.slice(0, 4); perAnno[a] = (perAnno[a] || 0) + m.imp; }
     const anni = Object.keys(perAnno).sort();
-    const maxA = anni.length ? Math.max(...anni.map(a => perAnno[a])) : 1;
     const multiAnno = anni.length > 1;
 
     // anno selezionato per il grafico navigabile (default: l'ultimo)
@@ -378,10 +381,7 @@ const _renderTag = (body, root) => {
         <div class="cell"><div class="lbl">${annoAttivo ? 'Totale ' + anni.length + ' anni' : 'Anni'}</div><div class="val sa num">${annoAttivo ? fmtEUR0(totSpese) : anni.length}</div></div>
       </div>
       ${multiAnno ? `<div class="yearchart">
-        <div class="yc-bars">${anni.map(a => `
-          <div class="yb ${a === _tagAnno ? 'on' : ''}" data-tag-anno="${a}" title="${a}: ${fmtEUR(perAnno[a])}">
-            <div class="col" style="height:${Math.max(1.5, perAnno[a] / maxA * 100)}%"></div><span>'${a.slice(2)}</span>
-          </div>`).join('')}</div>
+        ${_barreAnni(anni.map(a => [a, perAnno[a]]), _tagAnno, 'data-tag-anno')}
         <div class="meta" style="text-align:center;margin-top:10px;font-weight:600;color:var(--accent)">${_tagAnno}: ${fmtEUR(perAnno[_tagAnno] || 0)}</div>
       </div>` : ''}
       <div class="section-lbl"><span>Per categoria${annoAttivo ? ' · ' + annoAttivo : ''}</span></div>

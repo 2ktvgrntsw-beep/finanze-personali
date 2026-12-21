@@ -127,17 +127,19 @@ export const ripartizioneFasce = (nUltime = 6) => {
   };
 };
 
+const _coloreVoce = (k) => VOCI_COSTO.find(v => v.k === k).colore;
+
 // Composizione della spesa di una bolletta (per il dettaglio).
 export const composizioneBolletta = (b) => {
   const altro = _altroDi(b);
   const voci = [
-    { nome: 'Materia energia', val: b.materia, colore: '#2E9BFF' },
-    { nome: 'Trasporto/contatore', val: b.trasporto, colore: '#5FC3FF' },
-    { nome: 'IVA', val: b.iva, colore: '#7B6CFF' },
-    { nome: 'Oneri di sistema', val: b.oneri, colore: '#9D8FFF' },
-    { nome: 'Accise', val: b.accise, colore: '#22E39A' },
-    { nome: 'Canone TV', val: b.canone, colore: '#FFB020' },
-    { nome: 'Altro/sconti', val: Math.abs(altro) >= 0.01 ? altro : null, colore: '#C9D3E3' },
+    { nome: 'Materia energia', val: b.materia, colore: _coloreVoce('materia') },
+    { nome: 'Trasporto/contatore', val: b.trasporto, colore: _coloreVoce('trasporto') },
+    { nome: 'IVA', val: b.iva, colore: _coloreVoce('iva') },
+    { nome: 'Oneri di sistema', val: b.oneri, colore: _coloreVoce('oneri') },
+    { nome: 'Accise', val: b.accise, colore: _coloreVoce('accise') },
+    { nome: 'Canone TV', val: b.canone, colore: _coloreVoce('canone') },
+    { nome: 'Altro/sconti', val: Math.abs(altro) >= 0.01 ? altro : null, colore: _coloreVoce('altro') },
   ].filter(v => v.val != null && v.val !== 0);
   const somma = voci.reduce((s, v) => s + Math.max(0, v.val), 0) || 1;
   return voci.map(v => ({ ...v, pct: Math.round(Math.max(0, v.val) / somma * 100) }));
@@ -257,19 +259,20 @@ export const heatmapConsumi = () => {
     celle[k] = c.kwh;
     meta[k] = { fonte: c.fonte, conferme: c.conferme || 1 };
   }
-  const anni = [...new Set(state.consumiMensili.map(c => String(c.anno)))].sort().reverse();
+  const anni = [...new Set(state.consumiMensili.map(c => String(c.anno)))].sort();
   const valori = Object.values(celle);
   return { anni, celle, meta, max: Math.max(1, ...valori) };
 };
 
+// tinte ben distinte anche per chi confonde i colori (le stesse dei panieri, nello stesso ordine)
 export const VOCI_COSTO = [
-  { k: 'materia', nome: 'Materia energia', colore: '#2E9BFF' },
-  { k: 'trasporto', nome: 'Trasporto', colore: '#5FC3FF' },
-  { k: 'oneri', nome: 'Oneri', colore: '#9D8FFF' },
-  { k: 'accise', nome: 'Accise', colore: '#22E39A' },
-  { k: 'iva', nome: 'IVA', colore: '#7B6CFF' },
-  { k: 'canone', nome: 'Canone TV', colore: '#FFB020' },
-  { k: 'altro', nome: 'Altro', colore: '#C9D3E3' },
+  { k: 'materia', nome: 'Materia energia', colore: '#338ced' },
+  { k: 'trasporto', nome: 'Trasporto', colore: '#e76624' },
+  { k: 'oneri', nome: 'Oneri', colore: '#00a888' },
+  { k: 'accise', nome: 'Accise', colore: '#d28e05' },
+  { k: 'iva', nome: 'IVA', colore: '#9887ef' },
+  { k: 'canone', nome: 'Canone TV', colore: '#d55181' },
+  { k: 'altro', nome: 'Altro', colore: '#808A9E' },
 ];
 
 // 'altro' della singola bolletta = totale − tutte le voci note (canone incluso).

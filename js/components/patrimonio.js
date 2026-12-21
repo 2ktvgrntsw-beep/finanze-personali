@@ -6,7 +6,7 @@ import { state, refreshAll } from '../core/store.js';
 import { dbGet, dbAdd, dbDelete, safeWrite } from '../core/db.js';
 import { strumentiDelConto, versato } from '../services/strumentiService.js';
 import { costruisciSparkline, agganciaSparkline } from '../core/sparkline.js';
-import { fmtEUR, fmtEUR0, escapeHtml, todayISO, nomeMese } from '../core/utils.js';
+import { fmtEUR, fmtEUR0, fmtCorto, escapeHtml, todayISO, nomeMese } from '../core/utils.js';
 import { iconaMacro, UI_SVG } from '../core/icons.js';
 import { navigate } from '../core/router.js';
 import { saldoStimato, saveConto, LABEL_TIPO, impostaValoreOggi } from '../services/contiService.js';
@@ -30,6 +30,7 @@ const COLORE_ICONA = {
 const _gruppiAperti = new Set();
 const _contiEspansi = new Set();   // conti investimento con strumenti annidati aperti
 let _graficoPatAperto = false;     // grafico andamento: nascosto di default, apribile da icona
+let _anniPat = '5';               // tratto del grafico: '1' | '5' | 'tutto'
 let _filtroPatAperto = false;      // finestrella filtro categorie del totale
 const _tipiEsclusi = new Set();    // tipi esclusi dal totale/grafico (es. 'asset' per togliere la casa)
 let _obiettivoLiquido = null;      // obiettivo di patrimonio liquido per l'anno in corso (€)
@@ -252,6 +253,12 @@ export const renderPatrimonio = async (root) => {
 // interattività del grafico patrimonio: delega al modulo condiviso sparkline.js
 const _agganciaGraficoPat = (root) => {
   agganciaSparkline(root.querySelector('.spark-pat'), fmtEUR);
+  root.querySelectorAll('[data-anni-pat]').forEach(b => b.addEventListener('click', () => {
+    _anniPat = b.dataset.anniPat;
+    const vecchio = root.querySelector('#graf-pat');
+    vecchio.outerHTML = _graficoLineaHTML([..._tipiEsclusi]);
+    _agganciaGraficoPat(root);
+  }));
 };
 
 // Riordino dei 4 GRUPPI patrimoniali (liquidità, risparmio, investimenti, asset).
@@ -486,23 +493,26 @@ function contiPerTipoLocale() {
 
 // Grafico a linea del patrimonio: assi €, stima (tratteggiata) + reale (piena), tocco per cifra.
 function _graficoLineaHTML(esclusi = []) {
-  const { punti } = serieStoricoPatrimonio(esclusi);
+  const tutti = serieStoricoPatrimonio(esclusi).punti;
+  const punti = _anniPat === 'tutto' ? tutti : tutti.slice(-(Number(_anniPat) * 12 + 1));
   if (punti.length < 2) return '<div class="card" style="padding:16px"><div class="empty">Storico insufficiente</div></div>';
 
-  // decimation: max ~40 punti per non appesantire il path
+  // decimation: max ~60 punti per non appesantire il path
   let p = punti;
-  if (p.length > 40) { const step = Math.ceil(p.length / 40); p = p.filter((_, i) => i % step === 0 || i === punti.length - 1); }
+  if (p.length > 61) { const step = Math.ceil(p.length / 61); p = p.filter((_, i) => i % step === 0 || i === punti.length - 1); }
 
   const fmtMese = (am) => { const [y, m] = am.split('-'); return nomeMese(parseInt(m) - 1).slice(0, 3) + " '" + y.slice(2); };
   const datiGrafico = p.map(pt => ({ label: fmtMese(pt.annomese), valore: pt.valore }));
   const { svg, dataAttr } = costruisciSparkline(datiGrafico, {
-    vw: 320, vh: 150, padX: 12, padTop: 16, padBot: 30,
+    vw: 320, vh: 150, padX: 12, padTop: 16, padBot: 30, fmtScala: fmtCorto,
     idLinea: 'patline', idArea: 'patarea',
     coloreLinea0: '#2E9BFF', coloreLinea1: '#22E39A',   // blu -> verde (identità Patrimonio)
     larghezzaLinea: 2.4, mostraEtichette: true, mostraUltimoPunto: true,
   });
-  return `<div class="card spark-card" style="margin:0">
-    <div class="spark-title">Andamento patrimonio</div>
+  return `<div class="card spark-card u-m-0" id="graf-pat">
+    <div class="spark-testa"><div class="spark-title">Andamento</div>
+      <div class="eprice-toggle">${[['1', '1 anno'], ['5', '5 anni'], ['tutto', 'Tutto']].map(([v, t]) =>
+        `<button data-anni-pat="${v}" class="${_anniPat === v ? 'on' : ''}">${t}</button>`).join('')}</div></div>
     <div class="spark spark-pat" ${dataAttr}>
       ${svg}
       <div class="spark-vline"></div>

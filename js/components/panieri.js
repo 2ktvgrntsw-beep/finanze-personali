@@ -92,7 +92,7 @@ export const renderPaniere = async (root) => {
 
   _barreImpilate(root.querySelector('#g-paniere'),
     anni.map(a => ({ label: `'${a.anno.slice(2)}`, valori: a.valori, tot: a.tot })),
-    segmenti, v => fmtEUR(v), v => (v >= 1000 ? `${Math.round(v / 1000)}k` : String(Math.round(v))));
+    segmenti, v => fmtEUR(v));
 
   root.querySelectorAll('[data-anno]').forEach(el => el.addEventListener('click', () => {
     _annoPaniere = el.dataset.anno; renderPaniere(root); window.scrollTo(0, 0);

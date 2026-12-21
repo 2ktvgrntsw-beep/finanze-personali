@@ -9,10 +9,10 @@
 // stessa resa e stesse interazioni della sezione Energia, zero logica duplicata.
 
 import { state } from '../core/store.js';
-import { fmtEUR, escapeHtml, fmtNum, conta } from '../core/utils.js';
+import { fmtEUR, escapeHtml, fmtNum, conta, fmtCorto } from '../core/utils.js';
 import { navigate } from '../core/router.js';
 import { deltaKpiHTML } from './shared.js';
-import { _barreImpilate } from './energia.js';
+import { _barreImpilate, _mappaMesi } from './energia.js';
 import { contoFondo } from '../services/fondoPensioneService.js';
 import {
   datori, coloreDatore, ultimoStipendio, stipendioById, anniDisponibili,
@@ -159,12 +159,12 @@ export const renderStipendi = async (root) => {
   _barreImpilate(
     root.querySelector('#g-netto'),
     nettoPerAnnoPerDatore().map(d => ({ label: `'${String(d.anno).slice(2)}`, valori: d.valori, tot: d.tot })),
-    segDatori(), v => fmtEUR(v), v => fmtNum(v),
+    segDatori(), v => fmtEUR(v),
   );
   _barreImpilate(
     root.querySelector('#g-lordo'),
     composizioneLordoAnnuale().map(d => ({ label: `'${d.anno.slice(2)}`, valori: d.valori, tot: d.tot })),
-    SEG_LORDO, v => fmtEUR(v), v => fmtNum(v),
+    SEG_LORDO, v => fmtEUR(v),
   );
   _renderHeatmap(root.querySelector('#s-heatmap'));
   _renderDatori(root.querySelector('#s-datori'), u.datore);
@@ -290,7 +290,7 @@ export const renderStipendiFondo = async (root) => {
   _barreImpilate(
     root.querySelector('#g-fondo-anno'),
     versamentoFondoAnnuale().map(d => ({ label: `'${String(d.anno).slice(2)}`, valori: d.valori, tot: d.tot })),
-    segFondo, v => fmtEUR(v), v => fmtNum(v),
+    segFondo, v => fmtEUR(v),
   );
 
   root.querySelector('#vai-deduzione').addEventListener('click', () => navigate('deduzione'));
@@ -361,10 +361,10 @@ export const renderStipendiAnno = async (root) => {
     _renderKpiIn(root.querySelector('#sr-kpis'), _annoRiep);
     _barreImpilate(root.querySelector('#sr-netto'),
       nettoMensile(_annoRiep).map(d => ({ label: d.label, valori: d.valori, tot: d.tot })),
-      segDatori(), v => fmtEUR(v), v => fmtNum(v));
+      segDatori(), v => fmtEUR(v));
     _barreImpilate(root.querySelector('#sr-lordo'),
       composizioneLordoMensile(_annoRiep).map(d => ({ label: d.label, valori: d.valori, tot: d.tot })),
-      SEG_LORDO, v => fmtEUR(v), v => fmtNum(v));
+      SEG_LORDO, v => fmtEUR(v));
     const buste = state.stipendi.filter(s => String(s.anno) === String(_annoRiep)).sort((a, b) => b.mese - a.mese);
     root.querySelector('#sr-buste').innerHTML = buste.map(b => _rigaStipendioHTML(b)).join('<div class="divider"></div>');
     root.querySelectorAll('#sr-buste [data-stip]').forEach(el =>
@@ -523,9 +523,9 @@ const _renderKpiIn = (cont, anno) => {
   const contro = agg.mesi < 12 ? `stessi mesi ${anno - 1}` : anno - 1;
   const vN = variazioneAnno(anno, 'netto'), vM = variazioneAnno(anno, 'nettoMedio');
   const vL = variazioneAnno(anno, 'lordo'), vA = variazioneAnno(anno, 'aliquotaEff');
-  const parziale = agg.mesi < 12 ? `<small> · ${conta(agg.mesi, 'mese', 'mesi')}</small>` : '';
+  const parziale = agg.mesi < 12 ? ` · ${conta(agg.mesi, 'mese', 'mesi')}` : '';
   cont.innerHTML = `
-    <div class="ekpi"><div class="k">Netto ${anno}</div><div class="v num">${fmtEUR(agg.netto)}${parziale}</div>${deltaKpiHTML(vN, contro, true)}</div>
+    <div class="ekpi"><div class="k">Netto ${anno}${parziale}</div><div class="v num">${fmtEUR(agg.netto)}</div>${deltaKpiHTML(vN, contro, true)}</div>
     <div class="ekpi"><div class="k">Netto per mensilità</div><div class="v num">${fmtEUR(agg.nettoMedio)}</div>${deltaKpiHTML(vM, contro, true)}</div>
     <div class="ekpi"><div class="k">Lordo ${anno}</div><div class="v num">${fmtEUR(agg.lordo)}</div>${deltaKpiHTML(vL, contro, true)}</div>
     <div class="ekpi"><div class="k">Fisco e contributi</div><div class="v num">${fmtNum(agg.aliquotaEff, 1)}<small> %</small></div>${agg.irpefEffettiva != null ? `<div class="d u-c-txtm3">IRPEF ${fmtNum(agg.irpefEffettiva, 1)}% sull'imponibile</div>` : deltaKpiHTML(vA, contro)}</div>`;
@@ -534,22 +534,12 @@ const _renderKpi = (root) => _renderKpiIn(root.querySelector('#skpis'), _annoKpi
 
 // Heatmap netto mese × anno: colore = datore, intensità = netto (0.14 → 0.95).
 const _renderHeatmap = (cont) => {
-  const { anni, celle, max } = heatmapNetto();
-  const hex2rgb = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-  const testata = `<div class="hm-lbl"></div>` + anni.map(a => `<div class="hm-head num">'${a.slice(2)}</div>`).join('');
-  const righe = Array.from({ length: 12 }, (_, m) => {
-    const mese = m + 1;
-    return `<div class="hm-lbl">${mese3(mese)}</div>` + anni.map(a => {
-      const c = celle[`${a}-${mese}`];
-      if (c == null) return `<div class="hm-cell vuota"></div>`;
-      const t = Math.min(1, c.netto / max);
-      const [r, g, bl] = hex2rgb(coloreDatore(c.datore));
-      const alpha = (0.14 + t * 0.81).toFixed(2);
-      const euro = fmtNum(c.netto);
-      return `<div class="hm-cell num" style="background:rgba(${r},${g},${bl},${alpha});color:${t > 0.5 ? '#fff' : 'var(--txt-2)'};font-size:9px">${euro}</div>`;
-    }).join('');
-  }).join('');
-  cont.innerHTML = `<div class="hm-grid" style="grid-template-columns:34px repeat(${anni.length},minmax(0,1fr))">${testata}${righe}</div>`;
+  const { anni, celle } = heatmapNetto();
+  const rgb = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  _mappaMesi(cont, anni, (a, m) => {
+    const c = celle[`${a}-${m}`];
+    return c ? { v: c.netto, colore: rgb(coloreDatore(c.datore)), testo: fmtCorto(c.netto), dettaglio: `${fmtEUR(c.netto)} · ${escapeHtml(c.datore)}` } : null;
+  });
 };
 
 // Confronto datori: netto medio mensile, dal primo all'ultimo mese, colore aziendale.

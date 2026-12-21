@@ -60,7 +60,7 @@ nei componenti: usare `indietro()`. Rotta sconosciuta
 Stili (dalla 3.61): niente nuovi `style="…"` statici nei componenti. Usare le classi di
 `css/styles.css` o le utilità `u-*` (sezione "UTILITÀ" in fondo). Un test conta gli stili
 inline statici (tetto 200) e uno fallisce se resta una classe CSS definita e mai usata.
-Testi ≥ 11px (eccetto etichette dei grafici), griglie con `minmax(0,1fr)` e figli flex con
+Testi ≥ 11px, grafici compresi (test), griglie con `minmax(0,1fr)` e figli flex con
 `min-width:0`: la suite Playwright fallisce se una pagina scorre di lato. Il grigio
 secondario `--txt-3` deve restare ≥ 4,5:1 di contrasto (test).
 Dalla 3.62: testo bianco solo su `--accent-solid` (blu pieno, ≥ 4,5:1; test), mai su
@@ -183,6 +183,11 @@ Numeri (3.82): confronti di energia e stipendi a PARITA' DI MESI (`variazioneAnn
 tre decimali; singolare/plurale SEMPRE con `conta(n, uno, molti)` di utils (test). I movimenti
 gia' datati nel futuro restano nei saldi (scelta dell'utente); lo storico del patrimonio si
 ferma al mese in corso.
+Grafici (3.83): testi mai sotto gli 11px, neanche nei grafici; importi che non ci stanno passano da
+`fmtCorto` ("2,4k"). `_barreImpilate` (energia.js) si apre sull'ultima barra; `_mappaMesi` e'
+l'unica mappa mese × anno (Energia, Stipendi: tocco = valore esatto); `_barreAnni` (analisi.js)
+per le barre per anno. Sparkline: curva monotona (mai gobbe che nei dati non ci sono) e
+`fmtScala` per massimo e minimo. Colori delle voci di costo in `VOCI_COSTO`, unica tabella.
 Panieri (3.73): scheda "Panieri" di Analisi (Categoria · Anno · Tag · Panieri).
 `analisiPaniere(voci)` di panieriService: anni fino a oggi, primo anno incompleto senza %,
 confronto SENZA una tantum (che hanno un segmento loro), 4 voci colorate + Altro
