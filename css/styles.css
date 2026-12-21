@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Rajdhani:wght@500;600;700&display=swap');
 
 /* ============================================================================
    Finanze PWA v2 — Design System (scuro, stile Revolut)
@@ -39,10 +38,10 @@
   --r:22px; --r-md:16px; --r-sm:12px;
   --safe-top:env(safe-area-inset-top);
   --safe-bottom:env(safe-area-inset-bottom);
-  /* font: Inter body, Sora display/titoli, Rajdhani numeri-strumento */
-  --font:'Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
-  --font-disp:'Sora',var(--font);
-  --font-inst:'Rajdhani',var(--font);
+  /* font: quello del telefono (San Francisco su iPhone), niente scaricato da internet */
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
+  --font-disp:var(--font);
+  --font-inst:var(--font);
 }
 
 
@@ -845,7 +844,7 @@ input[type=date].sheet-input{-webkit-appearance:none;appearance:none}
 .btn-secondary{background:var(--bg);color:var(--txt);border:1px solid var(--line)}
 
 
-/* tastierino numerico: coerente, cifre Rajdhani */
+/* tastierino numerico: coerente, cifre dell'app */
 .numpad{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr) 92px;gap:1px;padding-bottom:var(--safe-bottom);z-index:120}
 .numpad button{background:var(--surface-2);border:1px solid var(--line);color:var(--txt);font-size:24px;font-weight:600;padding:17px 0;font-family:var(--font-inst);cursor:pointer;border-radius:12px;margin:3px}
 .numpad button:active{background:var(--surface-3)}

@@ -1835,5 +1835,13 @@ console.log('\nScritte e coerenza (3.86)');
   ok('tetto dei desideri: una scheda sola', src.filter(([, s]) => s.includes('impostaTettoDesideri')).length === 0);
 }
 
+console.log('\nCaratteri del telefono (3.87)');
+{
+  const leggi = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  const css = leggi('css/styles.css');
+  ok('nessun carattere scaricato da internet', !/@import|@font-face|https?:\/\//.test(css.replace(/http:\/\/www\.w3\.org\S*/g, '')) && !/fonts\.g/.test(leggi('index.html')));
+  ok('il primo carattere e\' quello del telefono', /--font:-apple-system/.test(css));
+}
+
 console.log(`\n${passati} passati, ${falliti} falliti\n`);
 process.exit(falliti ? 1 : 0);

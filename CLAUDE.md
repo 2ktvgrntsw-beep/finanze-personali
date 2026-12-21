@@ -11,6 +11,7 @@ come file statici (GitHub Pages, branch `main`, cartella root). Tutti i dati
 dell'utente vivono in **IndexedDB** sul dispositivo (uso principale: iPhone,
 "Aggiungi a Home"). Lingua del codice, dei commenti e dell'interfaccia: italiano.
 
+Caratteri: solo quelli del telefono (3.87), nessun font scaricato (test).
 Dipendenze esterne: solo **SheetJS** (`xlsx 0.18.5`) da cdnjs, per backup/import Excel.
 Dalla 3.61 NON è più in `index.html`: si carica solo quando serve con `caricaXlsx()` di
 `excelService.js` (URL unico `URL_XLSX`, lo stesso nel service worker, che la mette in cache
