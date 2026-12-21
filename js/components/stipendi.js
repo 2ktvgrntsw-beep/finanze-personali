@@ -245,14 +245,14 @@ export const renderStipendiFondo = async (root) => {
     </div>
 
     <div class="section-lbl"><span>Chi ha versato</span></div>
-    <div class="card u-p-4-14" data-noline>
-      ${perDatore.map(f => `
+    <div class="card u-p-4-14">
+      ${perDatore.map(f => `<div class="riga-doppia">
         <div class="paniere-anno-riga bp-riga">
           <span class="fr-nome"><span class="stip-dot" style="background:${f.colore}"></span> ${escapeHtml(f.datore)}</span>
           <b class="num">${fmtEUR(f.tot)}</b>
         </div>
-        <div class="fr-sub u-m-m4-0-8">TFR ${fmtEUR(f.tfr)} · tua ${fmtEUR(f.dip)} · datore ${fmtEUR(f.az)}</div>
-      `).join('')}
+        <div class="fr-sub">TFR ${fmtEUR(f.tfr)} · tua ${fmtEUR(f.dip)} · datore ${fmtEUR(f.az)}</div>
+      </div>`).join('')}
     </div>
 
     <div class="section-lbl"><span>Versato anno per anno</span></div>
@@ -265,19 +265,18 @@ export const renderStipendiFondo = async (root) => {
       <div class="dich-head ${_apertoDettaglioFondo ? 'on' : ''}" id="fondo-dett-head">
         <div class="b">
           <div class="r1"><span class="nm">Dettaglio per anno</span><span class="imp num">${conta(perAnno.length, 'anno', 'anni')}</span></div>
-          <div class="r2">gli stessi numeri del grafico, in cifre</div>
         </div>
         <div class="dich-chev">›</div>
       </div>
       <div class="dich-body ${_apertoDettaglioFondo ? 'on' : ''}" id="fondo-dett-body">
-        ${perAnno.map(a => `
+        ${perAnno.map(a => `<div class="riga-doppia">
           <div class="paniere-anno-riga">
             <span class="num anno">${a.anno}</span>
             <b class="num">${fmtEUR(a.tot)}</b>
             <span class="delta num u-c-txtm3">${conta(a.mesi, 'busta', 'buste')}</span>
           </div>
-          <div class="fr-sub u-m-m4-0-8">TFR ${fmtEUR(a.tfr)} · tua ${fmtEUR(a.dip)} · datore ${fmtEUR(a.az)}${a.vol ? ` · volontari ${fmtEUR(a.vol)}` : ''}</div>
-        `).join('')}
+          <div class="fr-sub">TFR ${fmtEUR(a.tfr)} · tua ${fmtEUR(a.dip)} · datore ${fmtEUR(a.az)}${a.vol ? ` · volontari ${fmtEUR(a.vol)}` : ''}</div>
+        </div>`).join('')}
       </div>
     </div>
   `;

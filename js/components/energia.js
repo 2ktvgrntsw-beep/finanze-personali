@@ -335,19 +335,22 @@ const _renderSpike = (root) => {
 // La scala va dal minimo al 90° percentile: un solo mese fuori misura (tredicesima)
 // non appiattisce tutti gli altri. L'opacita' si ferma dove il testo chiaro resta leggibile.
 // `cella(anno, mese)` → { v, colore: [r,g,b], testo, dettaglio } oppure null.
-export const _mappaMesi = (cont, anni, cella) => {
+export const _mappaMesi = (cont, anni, cella, scala = null) => {
   const celle = anni.map(a => Array.from({ length: 12 }, (_, m) => cella(a, m + 1)));
   const vals = celle.flat().filter(Boolean).map(c => c.v).sort((x, y) => x - y);
   if (!vals.length) { cont.innerHTML = '<div class="empty">Nessun dato</div>'; return; }
-  const min = vals[0], alto = vals[Math.floor((vals.length - 1) * 0.9)];
-  const alfa = (v) => (0.14 + Math.min(1, (v - min) / (alto - min || 1)) * 0.46).toFixed(2);
+  const alto = vals[Math.floor((vals.length - 1) * 0.9)];
+  // con la scala di colori anche il basso si taglia al 10%: un mese a meta' (il primo) non la schiaccia
+  const min = scala ? vals[Math.floor((vals.length - 1) * 0.1)] : vals[0];
+  const quota = (v) => Math.max(0, Math.min(1, (v - min) / (alto - min || 1)));
+  const sfondo = (c) => (scala ? `rgb(${scala(quota(c.v)).join()})` : `rgba(${c.colore.join()},${(0.14 + quota(c.v) * 0.46).toFixed(2)})`);
   cont.innerHTML = `<div class="hm-grid" style="grid-template-columns:30px repeat(${anni.length},minmax(0,1fr))">
     <div class="hm-lbl"></div>${anni.map(a => `<div class="hm-head num">'${String(a).slice(2)}</div>`).join('')}
     ${Array.from({ length: 12 }, (_, m) => `<div class="hm-lbl">${mese3(m + 1)}</div>` + anni.map((a, i) => {
       const c = celle[i][m];
-      return c ? `<div class="hm-cell num" data-cella="${i}-${m}" style="background:rgba(${c.colore.join()},${alfa(c.v)})">${c.testo}</div>` : '<div class="hm-cell vuota"></div>';
+      return c ? `<div class="hm-cell num ${scala ? 'piena' : ''}" data-cella="${i}-${m}" style="background:${sfondo(c)}">${c.testo}</div>` : '<div class="hm-cell vuota"></div>';
     }).join('')).join('')}
-  </div><div class="ebar-detail"></div>`;
+  </div>${scala ? `<div class="hm-scala">Basso <i style="background:linear-gradient(90deg,${[0, .5, 1].map(q => `rgb(${scala(q).join()})`).join()})"></i> Alto</div>` : ''}<div class="ebar-detail"></div>`;
   const det = cont.querySelector('.ebar-detail');
   cont.querySelectorAll('[data-cella]').forEach(el => el.addEventListener('click', () => {
     const era = el.classList.contains('sel');
@@ -359,12 +362,19 @@ export const _mappaMesi = (cont, anni, cella) => {
   }));
 };
 
+// Consumo: verde = basso, giallo = medio, rosso = alto (come le etichette energetiche)
+const SCALA_CONSUMO = [[52, 184, 120], [244, 200, 66], [236, 92, 80]];
+export const coloreConsumo = (q) => {
+  const i = q < 0.5 ? 0 : 1, t = q * 2 - i;
+  return SCALA_CONSUMO[i].map((x, k) => Math.round(x + (SCALA_CONSUMO[i + 1][k] - x) * t));
+};
+
 const _renderHeatmap = (cont) => {
   const { anni, celle } = heatmapConsumi();
   _mappaMesi(cont, anni, (a, m) => {
     const v = celle[`${a}-${m}`];
-    return v == null ? null : { v, colore: [46, 155, 255], testo: fmtNum(v), dettaglio: `${fmtNum(v)} kWh` };
-  });
+    return v == null ? null : { v, testo: fmtNum(v), dettaglio: `${fmtNum(v)} kWh` };
+  }, coloreConsumo);
 };
 
 // Confronto fornitori: €/kWh medio tutto compreso, dal più economico.
