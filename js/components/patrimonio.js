@@ -81,7 +81,7 @@ export const renderPatrimonio = async (root) => {
   for (const f of state.finanziamenti) {
     if (f.attivo === false) continue;
     const s = statoPrestito(f, []);
-    if (s) debiti.push({ vai: 'finanziamenti', nome: f.nome, residuo: s.residuo * (f.quota_utente || 100) / 100, icona: UI_SVG.excel, pct: s.pctCompletamento });
+    if (s) debiti.push({ vai: 'finanziamenti', nome: f.nome, residuo: s.residuo * (f.quota_utente || 100) / 100, icona: UI_SVG.prestito, pct: s.pctCompletamento });
   }
 
   const NOMI_TIPO = { liquidita: 'Liquidità', risparmio: 'Risparmio', investimenti: 'Investimenti', asset: 'Beni / Asset' };

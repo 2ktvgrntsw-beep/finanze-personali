@@ -36,7 +36,7 @@ export const renderImpostazioni = async (root) => {
     <div class="section-lbl"><span>Backup</span></div>
     <div class="card menu">
       ${riga('export-json', UI_SVG.backup, `Backup completo${statoBackup}`, '', 'primaria')}
-      ${riga('export', UI_SVG.excel, 'Esporta Excel')}
+      ${riga('export', UI_SVG.foglio, 'Esporta Excel')}
       ${riga('import-btn', UI_SVG.ripristina, 'Ripristina da backup')}
       <input type="file" id="import-file" accept=".json,.xlsx,.xls" hidden>
     </div>
@@ -45,7 +45,7 @@ export const renderImpostazioni = async (root) => {
     <div class="card menu">
       ${riga('go-energia', UI_SVG.fulmine, 'Energia', state.bollette.length)}
       ${riga('go-stipendi', UI_SVG.busta, 'Stipendi', state.stipendi.length)}
-      ${riga('go-fisco', UI_SVG.importo, 'Fisco', dichiarazioni().length)}
+      ${riga('go-fisco', UI_SVG.fisco, 'Fisco', dichiarazioni().length)}
     </div>
 
     <div class="section-lbl"><span>Gestione</span></div>
@@ -53,7 +53,7 @@ export const renderImpostazioni = async (root) => {
       ${riga('go-conti', UI_SVG.conto, 'Conti', nConti)}
       ${riga('go-cat', UI_SVG.tag, 'Categorie', state.categorie.length)}
       ${riga('gestisci-tag', UI_SVG.hashtag, 'Tag', nTag)}
-      ${riga('bulk-tag', UI_SVG.hashtag, 'Applica tag in blocco')}
+      ${riga('bulk-tag', UI_SVG.tagBlocco, 'Applica tag in blocco')}
     </div>
 
     <div class="card menu u-mt-20">

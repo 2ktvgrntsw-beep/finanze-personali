@@ -1803,5 +1803,20 @@ console.log('\nUso col dito (3.84)');
   ok('campi a 16px: iOS non ingrandisce la pagina scrivendo', !campi.length, JSON.stringify(campi));
 }
 
+
+console.log('\nIcone (3.85)');
+{
+  const { ICONA_MACRO, iconaMacro, UI_SVG } = await import('../js/core/icons.js');
+  const pari = new Set(['casa', 'fisco', 'investimento']); // stesso significato della macro
+  const viste = new Map(), doppie = [];
+  for (const [k, v] of [...Object.entries(ICONA_MACRO), ...Object.entries(UI_SVG).filter(([n]) => !pari.has(n))]) {
+    if (viste.has(v)) doppie.push(`${k}=${viste.get(v)}`);
+    viste.set(v, k);
+  }
+  ok('nessuna voce diversa condivide lo stesso disegno', !doppie.length, doppie.join());
+  ok('una macro dal nome simile trova la sua icona, le altre i tre puntini', iconaMacro('Cibo e bevande') === ICONA_MACRO['Cibo']
+    && iconaMacro('Palestra') === ICONA_MACRO['Sport'] && iconaMacro('Qualcosa') === ICONA_MACRO['Altro'] && iconaMacro('') === ICONA_MACRO['Altro']);
+}
+
 console.log(`\n${passati} passati, ${falliti} falliti\n`);
 process.exit(falliti ? 1 : 0);

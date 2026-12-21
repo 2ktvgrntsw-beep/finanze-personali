@@ -36,7 +36,7 @@ export const renderFinanziamenti = async (root) => {
       </div>`;
   }).join('');
 
-  root.innerHTML = (cards || `<div class="empty"><div class="big-ic">${UI_SVG.conto}</div>Nessun finanziamento attivo</div>`) +
+  root.innerHTML = (cards || `<div class="empty"><div class="big-ic">${UI_SVG.prestito}</div>Nessun finanziamento attivo</div>`) +
     `<div class="u-mt-16"><button class="btn btn-primary" id="nuovo">Nuovo finanziamento</button></div>`;
 
   root.querySelectorAll('[data-fin]').forEach(el => el.addEventListener('click', () => { _apertoId = el.dataset.fin; renderFinanziamenti(root); }));

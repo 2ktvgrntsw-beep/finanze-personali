@@ -194,6 +194,8 @@ Uso col dito (3.84): titolo in ogni pagina (`_updateChrome`); il "+" solo nelle 
 (sotto, iOS ingrandisce la pagina da solo). `apriSheet` si chiude da se' al cambio di pagina.
 Movimenti per anno: raggruppati per mese, righe disegnate solo nei mesi aperti; Cerca mostra
 100 righe per volta.
+Icone (3.85): `core/icons.js`, tutte a linea; un'icona = un significato (test: nessun disegno
+ripetuto). `iconaMacro(nome)` riconosce anche i nomi simili (`SINONIMI`), altrimenti tre puntini.
 Panieri (3.73): scheda "Panieri" di Analisi (Categoria · Anno · Tag · Panieri).
 `analisiPaniere(voci)` di panieriService: anni fino a oggi, primo anno incompleto senza %,
 confronto SENZA una tantum (che hanno un segmento loro), 4 voci colorate + Altro
