@@ -1851,5 +1851,17 @@ console.log('\nSchede e numeri (3.88)');
   ok('Deduzione: niente didascalie', !/TFR conferito|chiesti come|Mai chiesto|va chiesto/.test(leggi('js/components/deduzione.js')));
 }
 
+console.log('\nFondo pensione e mappa dei consumi (3.89)');
+{
+  const { coloreConsumo } = await import('../js/components/energia.js');
+  const lum = (c) => { const [r, g, b] = c.map(x => { const v = x / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+  const [v, g, r] = [0, .5, 1].map(coloreConsumo);
+  ok('consumi: verde basso, giallo medio, rosso alto', v[1] > v[0] && g[0] > 200 && g[1] > 180 && r[0] > 2 * r[1]);
+  const testo = lum([10, 13, 20]);
+  ok('consumi: numeri leggibili su tutta la scala', Array.from({ length: 21 }, (_, i) => (lum(coloreConsumo(i / 20)) + .05) / (testo + .05)).every(c => c >= 4.5));
+  const src = readFileSync(new URL('../js/components/stipendi.js', import.meta.url), 'utf8');
+  ok('fondo: il dettaglio sta nella stessa riga, mai sopra la linea', (src.match(/class="riga-doppia"/g) || []).length === 2);
+}
+
 console.log(`\n${passati} passati, ${falliti} falliti\n`);
 process.exit(falliti ? 1 : 0);

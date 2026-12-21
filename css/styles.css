@@ -1197,7 +1197,7 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 .estack{display:block}
 .ebars-area{display:flex;align-items:flex-end;gap:6px}
 .escol{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;cursor:pointer;transition:opacity .15s}
-.ebars-area.has-sel .escol:not(.sel) .ebar-wrap{opacity:.6}
+.ebars-area.has-sel .escol:not(.sel) .ebar-wrap{opacity:.75}
 .escol.sel .ebar-wrap{outline:1.5px solid var(--blue-2);outline-offset:2px}
 .estot{font-size:11px;white-space:nowrap;color:var(--txt-2);font-weight:600;letter-spacing:-.02em}
 .ebar-wrap{width:100%;max-width:30px;margin:0 auto;display:flex;flex-direction:column-reverse;border-radius:5px 5px 0 0;overflow:hidden}
@@ -1686,7 +1686,6 @@ input.sw:checked::after{transform:translateX(20px)}
 .u-m-6-0-0{margin:6px 0 0!important}
 .u-m-6-0-4{margin:6px 0 4px!important}
 .u-m-8-0-4{margin:8px 0 4px!important}
-.u-m-m4-0-8{margin:-4px 0 8px!important}
 .u-mb-10{margin-bottom:10px!important}
 .u-mb-12{margin-bottom:12px!important}
 .u-mb-14{margin-bottom:14px!important}
@@ -1852,3 +1851,12 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 
 .barra-schede + .month-nav{margin-top:0}
 .barra-schede ~ .mov-sticky{top:calc(92px + var(--safe-top))}
+
+/* Riga con una seconda riga di dettaglio: la linea sta sotto a tutt'e due, mai in mezzo */
+.riga-doppia{padding:10px 0;border-bottom:1px solid var(--line)}
+.riga-doppia:last-child{border-bottom:0}
+.riga-doppia .paniere-anno-riga{border-bottom:0;padding:0 0 4px}
+/* Mappa con la scala verde-giallo-rosso: celle piene, testo scuro */
+.hm-cell.piena{color:#0A0D14}
+.hm-scala{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:10px;font-size:11px;color:var(--txt-2)}
+.hm-scala i{width:90px;height:8px;border-radius:4px}

@@ -23,7 +23,7 @@ import {
 // cronologico della prima busta. Il colore va per posizione: il primo datore prende
 // il primo colore della tavolozza, e cosi' via.
 // ─────────────────────────────────────────────────────────────────────────────
-export const PALETTA_DATORI = ['#1E56D6', '#D9607A', '#AEB7C4', '#3DCD58', '#FFB020', '#7B6CFF', '#22E39A', '#FF6B8A'];
+export const PALETTA_DATORI = ['#0067B9', '#E2001A', '#AEB7C4', '#3DCD58', '#FFB020', '#7B6CFF', '#22E39A', '#FF6B8A'];
 export const datori = () => {
   const primo = {};
   for (const b of state.stipendi) {
