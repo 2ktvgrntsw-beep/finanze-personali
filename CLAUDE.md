@@ -174,7 +174,7 @@ Mutuo (3.79): `interessiPrestito` (pagati / da pagare) e `simulaEstinzione` (est
 rata invariata: interessi risparmiati, mesi in meno, nuova fine) di prestitiService; la
 simulazione non salva nulla.
 Analisi (3.81): le schede (Categorie · Anni · Tag · Panieri · Confronta) stanno in una barra
-sotto l'header (`.tab-analisi`), non piu' nell'header. Confronta: `confrontoAbitudini(A, B)` di
+sotto l'header (`barraSchedeHTML` di shared.js, dalla 3.88 anche Spese e Movimenti: Settimana · Mese · Anno), mai nell'header. Confronta: `confrontoAbitudini(A, B)` di
 confrontoService (per categoria totale, volte, media e `motivoCambio`; composizione per macro
 con `COLORI_PANIERE`; bisogni/desideri da `vociTra`), periodi da `periodiConfronto` (anni
 tagliati allo stesso giorno se uno e' l'anno in corso, 12 mesi, mese); una tantum fuori.

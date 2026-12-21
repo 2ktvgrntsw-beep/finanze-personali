@@ -88,7 +88,7 @@ export const renderFisco = async (root) => {
   root.innerHTML = `
     <div class="net-card u-mt-4">
       <div class="lbl2">Imposte pagate sul lavoro</div>
-      <div class="num u-fs-30 u-fw-750">${fmtEUR(t.pagato)}</div>
+      <div class="num u-fs-26 u-fw-750">${fmtEUR(t.pagato)}</div>
       <div class="meta u-mt-4">di cui <b class="u-c-up">${fmtEUR(t.rimborso)}</b> tornati col 730 (${Math.round(t.quotaRestituita)}%)</div>
     </div>
 
@@ -171,7 +171,7 @@ export const renderFiscoDichiarazioni = async (root, params = {}) => {
   root.innerHTML = `
     <div class="net-card u-mt-4">
       <div class="lbl2">Rimborsato dai 730 · ${conta(s.anni, 'anno', 'anni')}</div>
-      <div class="num u-fs-30 u-fw-750">${fmtEURint(s.rimborsatoTotale)}</div>
+      <div class="num u-fs-26 u-fw-750">${fmtEURint(s.rimborsatoTotale)}</div>
       <div class="meta u-mt-4">${s.inArrivo
     ? `${fmtEURint(s.incassato)} già in busta · <b class="u-c-up">${fmtEURint(s.inArrivo)}</b> in arrivo`
     : `tutto già in busta · media ${fmtEURint(Math.round(s.mediaRimborso))} l'anno`}</div>

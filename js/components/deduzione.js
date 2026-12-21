@@ -51,7 +51,7 @@ export const renderDeduzione = async (root, params = {}) => {
     root.querySelector('#ded2-body').innerHTML = `
       <div class="net-card u-mt-2">
         <div class="lbl2">${r.dichiarato ? `Dedotto nel ${r.anno}` : `Versato finora nel ${r.anno}`}</div>
-        <div class="num u-fs-30 u-fw-750">${fmtEUR(r.dedotto)}</div>
+        <div class="num u-fs-26 u-fw-750">${fmtEUR(r.dedotto)}</div>
         <div class="meta u-mt-4">${r.dichiarato
     ? `${r.quota}% del tetto ordinario di ${fmtEUR(r.tetto)}`
     : `${conta(r.nBuste, 'busta', 'buste')}${r.volontari ? ` + ${fmtEUR(r.volontari)} volontari` : ''} · ${r.quota}% del tetto`}</div>
@@ -69,7 +69,6 @@ export const renderDeduzione = async (root, params = {}) => {
           <span>tetto ${fmtEUR0(r.tetto)}</span>
           <span>con recupero ${fmtEUR0(scala)}</span>
         </div>
-        <div class="fr-sub u-mt-10">Recupero prima occupazione: va chiesto nel 730</div>
       </div>
 
       <div class="section-lbl"><span>Quanto puoi ancora dedurre</span></div>
@@ -79,14 +78,12 @@ export const renderDeduzione = async (root, params = {}) => {
             <span class="fr-nome">Margine sul tetto ordinario</span>
             <span class="fr-val num">${fmtEUR(margineOrd)}</span>
           </div>
-          <div class="fr-sub">Tetto ${r.anno}: ${fmtEUR(r.tetto)}</div>
         </div>
         <div class="fr-row">
           <div class="fr-head">
             <span class="fr-nome">Margine con il recupero</span>
             <span class="fr-val num u-c-up">${fmtEUR(margineTot)}</span>
           </div>
-          <div class="fr-sub">${fmtEUR(r.tetto)} + ${fmtEUR(pf.incrementoAnnuo)} di recupero</div>
         </div>
         ${f && f.spazio > 0 && f.risparmio != null ? `
         <div class="fr-row">
@@ -101,30 +98,21 @@ export const renderDeduzione = async (root, params = {}) => {
       <div class="card">
         <div class="fr-head">
           <span class="fr-nome u-fw-700">Ancora disponibile</span>
-          <span class="fr-val num" style="font-size:19px;font-weight:750;color:var(--up)">${fmtEUR(pf.residuo)}</span>
+          <span class="fr-val num" style="font-size:17px;font-weight:700;color:var(--up)">${fmtEUR(pf.residuo)}</span>
         </div>
-        <div class="fr-sub u-mt-8">
-          ${pf.primiCinqueAnni[0]}-${pf.primiCinqueAnni[4]}: dedotti ${fmtEUR0(pf.dedottoNeiPrimiCinque)} su ${fmtEUR0(5164.57 * 5)}<br>
-          Fino al <b>${pf.scadenza}</b>, max ${fmtEUR0(pf.incrementoAnnuo)} l'anno
-        </div>
-        <div class="fr-sub u-mt-6 u-c-warn">
-          Mai chiesto (rigo E28) dal ${pf.primiCinqueAnni[4] + 1}${pf.usatoNellaFinestra ? ` (usati ${fmtEUR(pf.usatoNellaFinestra)})` : ''}
-        </div>
+        <div class="fr-sub u-mt-8">Fino al ${pf.scadenza} · max ${fmtEUR0(pf.incrementoAnnuo)} l'anno</div>
       </div>
 
-      <div class="section-lbl"><span>Contributi dedotti · anno per anno</span></div>
+      <div class="section-lbl"><span>Dedotto per anno · % del tetto</span></div>
       <div class="card u-p-4-14" data-noline>
         ${pf.serie.slice().reverse().map(x => `
           <div class="paniere-anno-riga ${x.anno === _anno ? 'sel' : ''}">
             <span class="num anno">${x.anno}</span>
             <b class="num">${fmtEUR(x.dedotto)}</b>
-            <span class="delta num u-c-txtm3">${x.quota}% di ${fmtEUR(x.tetto)}</span>
+            <span class="delta num u-c-txtm3">${x.quota}%</span>
           </div>
-          ${x.primaOccupazione ? `<div class="fr-sub u-m-m4-0-8">di cui ${fmtEUR(x.primaOccupazione)} chiesti come prima occupazione</div>` : ''}
         `).join('')}
-      </div>
-
-      <p class="meta u-m-10-4">Il TFR conferito non è deducibile.</p>`;
+      </div>`;
   };
 
   dis();

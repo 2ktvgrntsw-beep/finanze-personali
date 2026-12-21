@@ -128,7 +128,7 @@ const _disegna = (root) => {
         <span class="act u-c-accent u-fs-12 u-cur-pointer" id="tetto-mod">${tetto ? 'Modifica tetto' : 'Imposta tetto'}</span>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:6px">
-        <span class="num" style="font-size:24px;font-weight:700;color:${sopra ? 'var(--down)' : 'var(--txt)'}">${pq == null ? '—' : Math.round(pq) + '%'}</span>
+        <span class="num" style="font-size:21px;font-weight:700;color:${sopra ? 'var(--down)' : 'var(--txt)'}">${pq == null ? '—' : Math.round(pq) + '%'}</span>
         <span class="meta">${tetto ? `tetto ${Math.round(tetto)}%` : 'nessun tetto impostato'}</span>
       </div>
       <div style="position:relative;height:8px;border-radius:4px;background:var(--surface-3);margin:8px 0 6px;overflow:hidden">
@@ -163,10 +163,10 @@ const _disegna = (root) => {
       </div>
       <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
         <div><div class="meta"><span class="nat-dot" style="background:var(--bisogni)"></span>Bisogni</div>
-          <div class="num" style="font-size:21px;font-weight:700">${fmtEUR0(B)}</div>
+          <div class="num" style="font-size:18px;font-weight:700">${fmtEUR0(B)}</div>
           <div class="meta">${pct(B)}%${sel === null ? ` · ${fmtEUR0(B / P.nMesi)}/mese` : ''}</div></div>
         <div><div class="meta"><span class="nat-dot" style="background:var(--desideri)"></span>Desideri</div>
-          <div class="num" style="font-size:21px;font-weight:700">${fmtEUR0(D)}</div>
+          <div class="num" style="font-size:18px;font-weight:700">${fmtEUR0(D)}</div>
           <div class="meta">${pct(D)}%${sel === null ? ` · ${fmtEUR0(D / P.nMesi)}/mese` : ''}</div></div>
       </div>
       ${N ? `<div class="meta u-mt-10">Da classificare: <b class="num">${fmtEUR0(N)}</b></div>` : ''}

@@ -9,7 +9,7 @@ import { state } from '../core/store.js';
 import { fmtEUR, fmtEUR0, escapeHtml, nomeMese, annoDi, todayISO, conta, fmtCorto, fmtVar } from '../core/utils.js';
 import { iconaMacro, UI_SVG } from '../core/icons.js';
 import { navigate, buildHash, indietro } from '../core/router.js';
-import { abilitaSwipeIndietro } from './shared.js';
+import { abilitaSwipeIndietro, barraSchedeHTML, agganciaSchede } from './shared.js';
 import { spesePerAnno, aggregaPerLivello, soloSpese, tipoPrevalenteMacro, confrontoAnnoPrima, eUnaTantum, eAnnoFuturo } from '../services/movimentiService.js';
 import { panieriSezioneHTML, bindPanieri } from './panieri.js';
 import { confrontoSezioneHTML, bindConfronto } from './confronto.js';
@@ -61,16 +61,15 @@ export const renderAnalisi = async (root, params = {}) => {
   if (vt0) { vt0.textContent = _cSub || _cCat || _cMacro || 'Analisi'; vt0.style.display = 'block'; vt0.onclick = null; }
   const SCHEDE = [['categoria', 'Categorie'], ['anno', 'Anni'], ['tag', 'Tag'], ['panieri', 'Panieri'], ['confronta', 'Confronta']];
   root.innerHTML = `
-    <div class="tab-analisi" role="tablist">${SCHEDE.map(([t, n]) =>
-      `<button data-t="${t}" role="tab" aria-selected="${_tab === t}" class="${_tab === t ? 'on' : ''}">${n}</button>`).join('')}</div>
+    ${barraSchedeHTML(SCHEDE, _tab)}
     <div id="analisi-body"></div>`;
-  root.querySelectorAll('.tab-analisi button').forEach(b => b.addEventListener('click', () => {
-    if (b.dataset.t === _tab && !_cMacro) return;
-    _tab = b.dataset.t;
+  agganciaSchede(root, (t) => {
+    if (t === _tab && !_cMacro) return;
+    _tab = t;
     // il cambio scheda esce dall'eventuale drill (hash pulito)
     if (_cMacro) { location.hash = buildHash('analisi', {}); return; }
     renderAnalisi(root);
-  }));
+  });
   const body = root.querySelector('#analisi-body');
   if (_tab === 'categoria') _renderCategoriaTempo(body, root);
   else if (_tab === 'anno') _renderAnno(body, root);

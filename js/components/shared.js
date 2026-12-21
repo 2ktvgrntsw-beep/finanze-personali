@@ -48,6 +48,13 @@ export const deltaKpiHTML = (v, contro, salireBene = false) => {
   return `<div class="d ${cls}">${fmtVar(n)} vs ${contro}</div>`;
 };
 
+// --- Barra di schede sotto l'header (Spese, Movimenti, Analisi): una sola, uguale ovunque ---
+export const PERIODI = [['settimana', 'Settimana'], ['mese', 'Mese'], ['anno', 'Anno']];
+export const barraSchedeHTML = (voci, attiva) => `<div class="barra-schede" role="tablist">${voci.map(([t, n]) =>
+  `<button data-t="${t}" role="tab" aria-selected="${t === attiva}" class="${t === attiva ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+export const agganciaSchede = (root, onScelta) => root.querySelectorAll('.barra-schede button').forEach(b =>
+  b.addEventListener('click', () => onScelta(b.dataset.t)));
+
 // --- Bottom sheet generico ---
 export const apriSheet = (titolo, contenutoHTML, onMount, onClose) => {
   const bg = document.createElement('div');
