@@ -21,7 +21,7 @@ import {
   nettoMensile, composizioneLordoMensile, confrontoDatori, heatmapNetto,
   versamentoFondoAnnuale, versamentoFondoTotale, SEG_FONDO,
   dettaglioFondoAnnuale, dettaglioFondoPerDatore,
-  dettaglioTrattenute, SEG_LORDO, nettoGuadagnato,
+  dettaglioTrattenute, SEG_LORDO, nettoGuadagnato, trattenuteVere,
   mese3, MESI3,
   eTredicesima, etichettaBusta,
   cassaRealeAnnuale,
@@ -71,7 +71,7 @@ export const renderStipendi = async (root) => {
       <div class="ehero-imp num">${fmtEUR(nettoGuadagnato(u))}</div>
       <div class="ehero-meta">
         <div><div class="k">Lordo</div><div class="v num">${fmtEUR(u.lordo)}</div></div>
-        <div><div class="k">Trattenute</div><div class="v num">${fmtEUR(u.trattenute)}</div></div>
+        <div><div class="k">Trattenute</div><div class="v num">${fmtEUR(trattenuteVere(u))}</div></div>
         <div><div class="k">TFR a fondo</div><div class="v num">${fmtEUR(u.tfr_a_fondo_pensione)}</div></div>
       </div>
     </div>
@@ -386,9 +386,9 @@ export const renderStipendioDettaglio = async (root, params) => {
   document.getElementById('view-title').textContent = etichettaBusta(b);
 
   const cometa = b.cometa_dipendente || 0;
-  const fisco = Math.max(0, (b.trattenute || 0) - cometa - (b.addebiti_netti || 0));
+  const fisco = Math.max(0, trattenuteVere(b) - cometa);
   const comp = [
-    { nome: 'Netto guadagnato', val: nettoGuadagnato(b), colore: '#22E39A' },
+    { nome: 'Stipendio netto', val: nettoGuadagnato(b), colore: '#22E39A' },
     { nome: 'Fisco e contributi', val: fisco, colore: '#FF3B5C' },
     { nome: 'Cometa (previdenza)', val: cometa, colore: '#7B6CFF' },
   ].filter(v => v.val > 0);
@@ -399,6 +399,7 @@ export const renderStipendioDettaglio = async (root, params) => {
     ['TFR a fondo pensione', b.tfr_a_fondo_pensione],
     ['Cometa — quota datore', b.cometa_azienda],
     ['Premi detassati', b.premi_detassati],
+    ['Addebiti in busta (auto, mensa)', b.addebiti_netti],
     ['Rimborso 730 (escluso dal netto)', b.rimborso_fiscale_escluso],
   ].filter(([, v]) => v != null && v !== 0);
 
@@ -409,7 +410,7 @@ export const renderStipendioDettaglio = async (root, params) => {
         ${_badge13(b)}
       </div>
       <div class="ehero-imp num u-mt-6">${fmtEUR(nettoGuadagnato(b))}</div>
-      <div class="meta u-mt-2">netto guadagnato${b.addebiti_netti ? ` · ${fmtEUR(b.addebiti_netti)} di addebiti in busta` : ''}</div>
+      <div class="meta u-mt-2">stipendio netto</div>
     </div>
 
     ${(b.partite_di_giro > 0 || b.cessazione) ? `<div class="card" style="border-left:3px solid var(--warn)">
@@ -539,7 +540,7 @@ const _renderDatori = (cont, datoreAttuale) => {
         <span class="fr-val num">${fmtEUR(f.perMensilita)}/mensilità</span>
       </div>
       <div class="fr-bar"><div class="fr-fill" style="width:${w}%;background:${f.colore}"></div></div>
-      <div class="fr-sub">${mese3(+m1)} '${y1.slice(2)} – ${mese3(+m2)} '${y2.slice(2)} · ${fmtNum(f.mensilita, Number.isInteger(f.mensilita) ? 0 : 1)} mensilità · netto guadagnato ${fmtEUR(f.guadagnato)}${f.addebiti ? ` (addebiti ${fmtEUR(f.addebiti)})` : ''}</div>
+      <div class="fr-sub">${mese3(+m1)} '${y1.slice(2)} – ${mese3(+m2)} '${y2.slice(2)} · ${fmtNum(f.mensilita, Number.isInteger(f.mensilita) ? 0 : 1)} mensilità · totale ${fmtEUR(f.guadagnato)}</div>
     </div>`;
-  }).join('') + `<div class="eprice-note u-mt-6">13 mensilità l'anno, addebiti compresi</div>`;
+  }).join('') + `<div class="eprice-note u-mt-6">13 mensilità l'anno</div>`;
 };

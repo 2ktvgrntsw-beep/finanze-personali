@@ -1863,5 +1863,19 @@ console.log('\nFondo pensione e mappa dei consumi (3.89)');
   ok('fondo: il dettaglio sta nella stessa riga, mai sopra la linea', (src.match(/class="riga-doppia"/g) || []).length === 2);
 }
 
+console.log('\nStipendio intero, senza togliere gli addebiti (3.90)');
+{
+  const S = await import('../js/services/stipendiService.js');
+  const b = { anno: 2030, mese: 5, datore: 'Alfa Spa', netto: 1800, trattenute: 1200, lordo: 3000, addebiti_netti: 200,
+    contributi_inps: 300, irpef_netta: 600, cometa_dipendente: 100 };
+  ok('stipendio + trattenute = lordo', S.nettoGuadagnato(b) === 2000 && S.trattenuteVere(b) === 1000 && S.nettoGuadagnato(b) + S.trattenuteVere(b) === b.lordo);
+  for (const altre of [undefined, 200, 30]) {
+    const t = S.dettaglioTrattenute({ ...b, altre_trattenute: altre });
+    ok(`addebiti fuori dalle trattenute (vecchio campo: ${altre ?? 'assente'})`, t.totale === 1000 && t.residuo === 0 && !t.voci.some(v => v.nome === 'Altre'));
+  }
+  const c = readFileSync(new URL('../js/components/stipendi.js', import.meta.url), 'utf8');
+  ok('nessuna pagina usa il netto o le trattenute grezze del cedolino', !/\b[bu]\.(netto|trattenute)\b/.test(c));
+}
+
 console.log(`\n${passati} passati, ${falliti} falliti\n`);
 process.exit(falliti ? 1 : 0);
