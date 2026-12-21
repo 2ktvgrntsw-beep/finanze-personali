@@ -202,6 +202,9 @@ Scritte (3.86): negativi col meno vero "−" e variazioni SEMPRE da `fmtVar` di 
 cambia da una scheda sola, `apriObiettivo` di andamento.js. Dettaglio busta: ogni voce una volta sola.
 Mappa dei consumi (3.89): `coloreConsumo` di energia.js, verde (basso) → giallo → rosso (alto) con
 testo scuro. Una riga con il dettaglio sotto va in `.riga-doppia` (la linea sta sotto a entrambe).
+Stipendio (3.90): a video sempre e solo lo stipendio PRIMA degli addebiti in busta
+(`nettoGuadagnato`), con `trattenuteVere` al posto delle trattenute del cedolino: l'utente registra
+gli addebiti (auto, mensa) come spese. Gli addebiti compaiono solo nel dettaglio della busta.
 Panieri (3.73): scheda "Panieri" di Analisi (Categoria · Anno · Tag · Panieri).
 `analisiPaniere(voci)` di panieriService: anni fino a oggi, primo anno incompleto senza %,
 confronto SENZA una tantum (che hanno un segmento loro), 4 voci colorate + Altro

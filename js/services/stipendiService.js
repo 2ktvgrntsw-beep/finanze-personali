@@ -197,7 +197,7 @@ export const composizioneDi = (buste) => {
 };
 
 export const SEG_LORDO = [
-  { k: 'guadagnato', nome: 'Netto guadagnato', colore: '#22E39A' },
+  { k: 'guadagnato', nome: 'Stipendio netto', colore: '#22E39A' },
   { k: 'inps', nome: 'Contributi INPS', colore: '#2E9BFF' },
   { k: 'irpef', nome: 'IRPEF', colore: '#FF3B5C' },
   { k: 'addiz', nome: 'Addizionali', colore: '#FFB020' },
@@ -205,11 +205,6 @@ export const SEG_LORDO = [
   { k: 'cometa', nome: 'Cometa', colore: '#7B6CFF' },
   { k: 'resto', nome: 'Non dettagliato', colore: '#5A6274' },
 ];
-
-// Serie del NETTO nel tempo (per la spike-line), cronologica.
-export const serieNetto = () => stipendiOrdinati().slice().reverse().map(b => ({
-  label: `${MESI3[b.mese - 1]} '${String(b.anno).slice(2)}`, valore: round2(b.netto), datore: b.datore,
-}));
 
 // MENSILITÀ: la tredicesima è dentro la busta di dicembre, quindi un anno pieno vale
 // 13 mensilità. Contarle come 12 buste gonfierebbe la media mensile di circa l'8%.
@@ -220,7 +215,11 @@ export const serieNetto = () => stipendiOrdinati().slice().reverse().map(b => ({
 // questo, il mese in cui cambi lavoro abbassa la media come se avessi lavorato tutto.
 // NETTO GUADAGNATO: quello che il lavoro ha reso, prima degli addebiti in busta
 // (auto uso privato, mensa, ticket). Quelli sono spese, non minor stipendio.
+// Dalla 3.90 e' l'UNICO stipendio a video (scelta dell'utente, che registra gli addebiti
+// come spese): lordo = nettoGuadagnato + trattenuteVere. Gli addebiti si leggono solo nel
+// dettaglio della busta, fra gli "Altri importi".
 export const nettoGuadagnato = (b) => round2((b.netto || 0) + (b.addebiti_netti || 0));
+export const trattenuteVere = (b) => round2((b.trattenute || 0) - (b.addebiti_netti || 0));
 
 // La tredicesima a parte vale una mensilità, o la sua frazione se l'anno è stato
 // lavorato in parte (frazione_mensilita, dalle ore lavorate). Quella dentro la busta del
@@ -626,12 +625,11 @@ export const dettaglioTrattenute = (b) => {
     ['Imposta sostitutiva (premi)', b.imposta_sostitutiva, '#FF8A3D'],
     ['IRPEF tassazione separata', b.irpef_tass_separata, '#E2001A'],
     ['Cometa — quota tua', b.cometa_dipendente, '#22E39A'],
-    // le buste del seed hanno 'altre_trattenute'; quelle inserite a mano o da PDF hanno
-    // solo gli addebiti in busta (auto, mensa, ticket): sono la stessa cosa
-    ['Altre (mensa, ticket, auto…)', b.altre_trattenute ?? b.addebiti_netti, '#9AA7BD'],
+    // 'altre_trattenute' (vecchie buste) contiene gli addebiti, che non sono trattenute
+    ['Altre', Math.max(0, round2((b.altre_trattenute || 0) - (b.addebiti_netti || 0))), '#9AA7BD'],
   ].filter(v => v[1]).map(([nome, val, colore]) => ({ nome, val: round2(val), colore }));
-  const residuo = round2(b.trattenute - voci.reduce((s, v) => s + v.val, 0));
-  return { voci, residuo, totale: round2(b.trattenute) };
+  const residuo = round2(trattenuteVere(b) - voci.reduce((s, v) => s + v.val, 0));
+  return { voci, residuo, totale: trattenuteVere(b) };
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
