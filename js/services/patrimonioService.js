@@ -130,10 +130,18 @@ const _serieStoricoCalcolo = (escludiTipi = []) => {
       else if (daFuori && !versoFuori) flussoMese[am] = (flussoMese[am] || 0) + m.imp;
     }
   }
+  // Si ferma al mese in corso: i movimenti gia' datati piu' avanti sono dentro il saldo di
+  // oggi (scelta dell'utente), quindi contano come flusso di questo mese, non come un
+  // punto del grafico nel futuro.
+  const meseCorrente = oggiAnnomese();
+  for (const am of Object.keys(flussoMese)) {
+    if (am <= meseCorrente) continue;
+    flussoMese[meseCorrente] = (flussoMese[meseCorrente] || 0) + flussoMese[am];
+    delete flussoMese[am];
+  }
   const mesi = Object.keys(flussoMese).sort();
   if (!mesi.length) return { punti: [], primoReale: null };
 
-  const meseCorrente = oggiAnnomese();
   const tuttiMesi = Array.from(new Set([...mesi, meseCorrente])).sort();
 
   // Asset con data di possesso: il loro valore va SOTTRATTO dalla stima nei mesi

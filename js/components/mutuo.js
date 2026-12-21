@@ -1,7 +1,7 @@
 // mutuo.js — Scheda mutuo: stato, piano di ammortamento, eventi.
 
 import { state } from '../core/store.js';
-import { fmtEUR, escapeHtml, fmtData, todayISO, fmtMeseAnno } from '../core/utils.js';
+import { fmtEUR, escapeHtml, fmtData, todayISO, fmtMeseAnno, conta, fmtPct } from '../core/utils.js';
 import { leggiImporto } from './operazioniInvestimento.js';
 import { statoPrestito, interessiPrestito, simulaEstinzione, saveMutuo, saveEventoMutuo, eventiMutuo, deleteEventoMutuo } from '../services/prestitiService.js';
 import { apriSheet, apriDataNativa, montaTastierino, apriSelettoreCategoria, conferma } from './shared.js';
@@ -34,8 +34,8 @@ export const renderMutuo = async (root) => {
     <div class="section-lbl"><span>Dettagli</span><span class="u-c-accent u-fs-11 u-cur-pointer" id="edit">Modifica</span></div>
     <div class="card">
       <div class="mutuo-kv"><span class="meta">Importo iniziale</span><span class="num">${fmtEUR(m.importo_iniziale)}</span></div>
-      <div class="mutuo-kv"><span class="meta">Tasso annuo</span><span class="num">${m.tasso}%</span></div>
-      <div class="mutuo-kv"><span class="meta">Durata</span><span class="num">${m.durata_mesi} mesi</span></div>
+      <div class="mutuo-kv"><span class="meta">Tasso annuo</span><span class="num">${fmtPct(m.tasso)}</span></div>
+      <div class="mutuo-kv"><span class="meta">Durata</span><span class="num">${conta(m.durata_mesi, 'mese', 'mesi')}</span></div>
       <div class="mutuo-kv"><span class="meta">Prossima rata</span><span class="num">${s.prossimaData ? fmtData(s.prossimaData) : '—'}</span></div>
       ${m.banca ? `<div class="mutuo-kv"><span class="meta">Banca</span><span>${escapeHtml(m.banca)}</span></div>` : ''}
     </div>
@@ -112,8 +112,8 @@ const _edit = (root) => {
     <label class="meta">Classificazione delle rate generate</label>
     <button type="button" id="m-cat-btn" class="sheet-input u-ta-left u-cur-pointer">${[tmp.macro, tmp.cat, tmp.sub].filter(Boolean).join(' › ') || 'Scegli'}</button>
     <label class="meta">Descrizione delle rate generate</label>
-    <input id="m-descmov" value="${escapeHtml(m.descMovimento || '')}" placeholder="Vuota = come le rate storiche (solo classificazione)" class="sheet-input">
-    <p class="meta" style="font-size:11px;margin:4px 0 12px;opacity:.8">Le rate future compariranno tra le spese con questa classificazione e descrizione, dalla prossima scadenza in avanti (le rate passate restano quelle già nello storico). Per cambiare anche le passate usa la modifica massiva dal Cerca.</p>
+    <input id="m-descmov" value="${escapeHtml(m.descMovimento || '')}" placeholder="Facoltativa" class="sheet-input">
+    <p class="meta" style="font-size:11px;margin:4px 0 12px;opacity:.8">Vale dalla prossima rata</p>
     <button class="btn btn-primary u-mt-8" id="m-ok">Salva</button>
   `, (body, chiudi) => {
     body.querySelector('#m-data-btn').addEventListener('click', () => apriDataNativa(tmp.data_inizio, (nd) => { tmp.data_inizio = nd; body.querySelector('#m-data-btn').textContent = _fmtDMutuo(nd); }));

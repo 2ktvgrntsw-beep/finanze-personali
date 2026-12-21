@@ -12,9 +12,9 @@
 // Le vecchie barre orizzontali di lunghezza diversa sono sparite: confrontavano due
 // cose insieme (quanto è entrato e come è stato diviso) e non se ne leggeva bene nessuna.
 
-import { fmtEUR, fmtEUR0, escapeHtml, nomeMese } from '../core/utils.js';
+import { fmtEUR, fmtEUR0, escapeHtml, nomeMese, conta } from '../core/utils.js';
 import { navigate } from '../core/router.js';
-import { bilancioAnnuale, bilancioComplessivo, SOGLIA_SCARTO_MESE } from '../services/bilancioService.js';
+import { bilancioAnnuale, bilancioComplessivo } from '../services/bilancioService.js';
 
 let _annoBil = null;      // anno aperto nel dettaglio
 
@@ -34,22 +34,22 @@ export const renderBilancio = async (root) => {
   const asc = righe.slice().reverse();
   const maxT = Math.max(10, ...asc.map(x => Math.abs(x.tasso || 0)));
   const negativi = asc.some(x => (x.tasso || 0) < 0);
-  const hPos = negativi ? 82 : 100;   // spazio per le barre sotto lo zero
+  const PX = 84, NEG = negativi ? Math.max(10, Math.max(...asc.map(x => -(x.tasso || 0))) / maxT * PX) : 0;   // altezze sopra e sotto lo zero
   const grafico = `
     <div class="card">
-      <div class="meta">Tasso di risparmio</div>
-      <div class="bil-ch" style="height:${negativi ? 120 : 104}px">
+      <div class="meta">Tasso di risparmio · %</div>
+      <div class="bil-ch">
         ${asc.map(x => {
           const t = x.tasso || 0;
-          const h = Math.abs(t) / maxT * hPos;
+          const h = Math.abs(t) / maxT * PX;
           return `<div class="bil-col ${x.anno === _annoBil ? 'on' : ''}" data-anno="${x.anno}">
-            <span class="num bil-col-v" style="color:${t < 0 ? 'var(--down)' : 'var(--txt-2)'}">${_pct(x.tasso)}</span>
-            <div class="bil-col-area" style="height:${hPos}%"><div class="bil-col-bar" style="height:${t > 0 ? h / hPos * 100 : 0}%;opacity:${x.parziale ? .5 : 1}"></div></div>
-            ${negativi ? `<div class="bil-col-neg" style="height:${100 - hPos}%"><div style="height:${t < 0 ? Math.min(100, h / (100 - hPos) * 100) : 0}%;background:var(--down);border-radius:0 0 3px 3px"></div></div>` : ''}
+            <span class="num bil-col-v" style="color:${t < 0 ? 'var(--down)' : 'var(--txt-2)'}">${_pct(x.tasso).replace('%', '')}</span>
+            <div class="bil-col-area" style="height:${PX}px"><div class="bil-col-bar" style="height:${t > 0 ? h : 0}px;opacity:${x.parziale ? .5 : 1}"></div></div>
+            ${negativi ? `<div class="bil-col-neg" style="height:${NEG}px"><div style="height:${t < 0 ? h : 0}px;background:var(--down);border-radius:0 0 3px 3px"></div></div>` : ''}
+            <span class="bil-ch-lbl">'${x.anno.slice(2)}</span>
           </div>`;
         }).join('')}
       </div>
-      <div class="bil-ch-lbl">${asc.map(x => `<span class="meta">${x.anno.slice(2)}</span>`).join('')}</div>
     </div>`;
 
   const tabella = `
@@ -93,7 +93,7 @@ export const renderBilancio = async (root) => {
         : `Accantonato più del risparmiato: −${fmtEUR(Math.abs(r.rimasto))} di liquidità.`}</div>` : ''}
 
       ${r.rateDebito ? `<div class="fr-sub u-m-6-0-0">Rate mutuo ${fmtEUR(r.rateDebito)}: ${fmtEUR(r.interessiDebito)} interessi · ${fmtEUR(r.capitaleDebito)} capitale</div>` : ''}
-      ${r.rateMancanti ? `<div class="fr-sub u-m-6-0-0 u-c-warn">Il piano prevede ${r.rateMancanti} ${r.rateMancanti > 1 ? 'rate' : 'rata'} in più di quante ne trovo fra i movimenti: ${r.rateMancanti === 1 ? 'non compare' : 'non compaiono'} qui.</div>` : ''}
+      ${r.rateMancanti ? `<div class="fr-sub u-m-6-0-0 u-c-warn">${conta(r.rateMancanti, 'rata del piano senza movimento', 'rate del piano senza movimento')}</div>` : ''}
       ${r.straordinari.length ? `
         <div class="fr-sub" style="margin:8px 0 2px"><b>Una tantum di quest'anno</b></div>
         ${r.straordinari.map(x => `<div class="fr-sub" style="margin:0 0 4px">${x.data} · ${escapeHtml(x.desc || '(senza descrizione)')} · <b style="color:var(--${x.tipo === 'entrata' ? 'up' : 'down'})">${fmtEUR(x.imp)}</b></div>`).join('')}` : ''}
@@ -101,16 +101,16 @@ export const renderBilancio = async (root) => {
         const nomeM = (am) => `${nomeMese(Number(am.slice(5)) - 1).toLowerCase()}${am.slice(0, 4) !== r.anno ? ' ' + am.slice(0, 4) : ''}`;
         const fuori = r.riscontroFuori;
         return `<div class="eprice-note" style="margin:8px 0 0">
-          <b>Riscontro con le buste paga</b>: ${fuori.length ? 'qualche mese non torna.' : `i ${r.mesiConCedolino} mesi con cedolino tornano (scarto entro ${SOGLIA_SCARTO_MESE} €).`}
-          ${fuori.map(g => `<div class="u-mt-4">${g.mesi.map(nomeM).join('–')}: registrati ${fmtEUR(g.registrato)} · cedolino ${fmtEUR(g.cedolino)} · <b class="u-c-warn">${g.scarto > 0 ? '+' : '−'}${fmtEUR(Math.abs(g.scarto))}</b>${g.mesi.length > 1 ? ' <span class="u-c-txtm3">(accredito a cavallo dei mesi)</span>' : ''}</div>`).join('')}
-          <div class="u-mt-6 u-c-txtm3">Cedolino = netto + addebiti in busta. ${r.extraStipendio ? `Buoni pasto e welfare (${fmtEUR(r.extraStipendio)}) non sono nel netto e restano fuori dal confronto.` : ''}</div>
+          <b>Buste paga</b> · ${fuori.length ? 'da controllare' : `${conta(r.mesiConCedolino, 'mese torna', 'mesi tornano')}`}
+          ${fuori.map(g => `<div class="u-mt-4">${g.mesi.map(nomeM).join('–')}: registrati ${fmtEUR(g.registrato)} · cedolino ${fmtEUR(g.cedolino)} · <b class="u-c-warn">${g.scarto > 0 ? '+' : '−'}${fmtEUR(Math.abs(g.scarto))}</b>${g.mesi.length > 1 ? ' <span class="u-c-txtm3">(a cavallo dei mesi)</span>' : ''}</div>`).join('')}
+          ${r.extraStipendio ? `<div class="u-mt-4 u-c-txtm3">Buoni pasto e welfare a parte: ${fmtEUR(r.extraStipendio)}</div>` : ''}
         </div>`;
       })() : ''}
     </div>`;
 
   root.innerHTML = `
     ${tot ? `<div class="net-card u-mt-8">
-      <div class="lbl2">Risparmiato in ${tot.anni} anni completi</div>
+      <div class="lbl2">Risparmiato in ${conta(tot.anni, 'anno completo', 'anni completi')}</div>
       <div class="num u-fs-30 u-fw-750">${fmtEUR0(tot.risparmiato)}</div>
       <div class="meta u-mt-4">${Math.round(tot.tasso)}% di quanto è entrato · ${tot.dal}-${tot.al}</div>
     </div>` : ''}

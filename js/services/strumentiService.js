@@ -25,7 +25,7 @@
 
 import { dbAdd, dbBulkPut, dbDelete, dbGet } from '../core/db.js';
 import { state, refreshAll } from '../core/store.js';
-import { uid, round2, todayISO, annomese } from '../core/utils.js';
+import { uid, round2, todayISO, annomese, fmtEUR } from '../core/utils.js';
 import { contoDiTrasferimento } from './attribuzioneInvestimenti.js';
 import { saveMovimento as _saveMov, deleteMovimento as _delMov } from './movimentiService.js';
 import { riallineaSuggerimenti } from './suggerimentiService.js';
@@ -404,7 +404,7 @@ export const sposta = async ({ daId, aId, nuovo, tolto, arrivato, data }) => {
   tolto = round2(tolto); arrivato = round2(arrivato);
   if (!a) throw new Error('Strumento di partenza non trovato');
   if (!(tolto > 0)) throw new Error('Inserisci il versato tolto da A');
-  if (tolto > versato(a) + 0.005) throw new Error(`A ha solo ${versato(a).toFixed(2).replace('.', ',')} € di versato`);
+  if (tolto > versato(a) + 0.005) throw new Error(`A ha solo ${fmtEUR(versato(a))} di versato`);
   if (!(arrivato > 0)) throw new Error('Inserisci quanto è arrivato su B');
   let b;
   if (nuovo) b = await creaStrumento(nuovo);
@@ -428,7 +428,7 @@ export const disinvesti = async ({ strumentoId, tolto, incassato, contoArrivo, d
   tolto = round2(tolto); incassato = round2(incassato);
   if (!s || !c) throw new Error('Strumento non trovato');
   if (!(tolto > 0)) throw new Error('Inserisci il versato che esce');
-  if (tolto > versato(s) + 0.005) throw new Error(`Lo strumento ha solo ${versato(s).toFixed(2).replace('.', ',')} € di versato`);
+  if (tolto > versato(s) + 0.005) throw new Error(`Lo strumento ha solo ${fmtEUR(versato(s))} di versato`);
   if (!(incassato >= 0)) throw new Error('Inserisci quanto hai incassato');
   if (incassato > 0 && !contoArrivo) throw new Error('Scegli il conto su cui arrivano i soldi');
   const d = data || todayISO();
@@ -443,7 +443,7 @@ export const disinvesti = async ({ strumentoId, tolto, incassato, contoArrivo, d
   }
   const ss = strumentoById(s.id);
   const ev = { id: uid(), tipo: 'disinv', data: d, v: -tolto, ris: round2(incassato - tolto), movId,
-    nota: incassato > 0 ? `Incassati ${incassato.toFixed(2).replace('.', ',')} € su ${contoArrivo}` : 'Nessun incasso' };
+    nota: incassato > 0 ? `Incassati ${fmtEUR(incassato)} su ${contoArrivo}` : 'Nessun incasso' };
   await _salva({ ...ss, eventi: [...(ss.eventi || []), ev] });
   await refreshAll();
   if (Math.abs(versato(strumentoById(s.id))) < 0.005) await impostaChiuso(s.id, true);

@@ -6,7 +6,7 @@ import { state, refreshAll } from '../core/store.js';
 import { dbGet, dbAdd, dbDelete, safeWrite } from '../core/db.js';
 import { strumentiDelConto, versato } from '../services/strumentiService.js';
 import { costruisciSparkline, agganciaSparkline } from '../core/sparkline.js';
-import { fmtEUR, fmtEUR0, escapeHtml, todayISO, nomeMese } from '../core/utils.js';
+import { fmtEUR, fmtEUR0, fmtCorto, escapeHtml, todayISO, nomeMese } from '../core/utils.js';
 import { iconaMacro, UI_SVG } from '../core/icons.js';
 import { navigate } from '../core/router.js';
 import { saldoStimato, saveConto, LABEL_TIPO, impostaValoreOggi } from '../services/contiService.js';
@@ -30,6 +30,7 @@ const COLORE_ICONA = {
 const _gruppiAperti = new Set();
 const _contiEspansi = new Set();   // conti investimento con strumenti annidati aperti
 let _graficoPatAperto = false;     // grafico andamento: nascosto di default, apribile da icona
+let _anniPat = '5';               // tratto del grafico: '1' | '5' | 'tutto'
 let _filtroPatAperto = false;      // finestrella filtro categorie del totale
 const _tipiEsclusi = new Set();    // tipi esclusi dal totale/grafico (es. 'asset' per togliere la casa)
 let _obiettivoLiquido = null;      // obiettivo di patrimonio liquido per l'anno in corso (€)
@@ -75,14 +76,13 @@ export const renderPatrimonio = async (root) => {
   const debiti = [];
   if (state.mutuo) {
     const s = statoPrestito(state.mutuo, state.eventiMutuo);
-    if (s) debiti.push({ vai: 'mutuo', nome: state.mutuo.nome || 'Mutuo', residuo: s.residuo * (state.mutuo.quota_utente || 100) / 100, icona: UI_SVG.casa || iconaMacro('Casa'), max: state.mutuo.importo_iniziale });
+    if (s) debiti.push({ vai: 'mutuo', nome: state.mutuo.nome || 'Mutuo', residuo: s.residuo * (state.mutuo.quota_utente || 100) / 100, icona: UI_SVG.casa || iconaMacro('Casa'), pct: s.pctCompletamento });
   }
   for (const f of state.finanziamenti) {
     if (f.attivo === false) continue;
     const s = statoPrestito(f, []);
-    if (s) debiti.push({ vai: 'finanziamenti', nome: f.nome, residuo: s.residuo * (f.quota_utente || 100) / 100, icona: UI_SVG.excel, max: f.importo_iniziale });
+    if (s) debiti.push({ vai: 'finanziamenti', nome: f.nome, residuo: s.residuo * (f.quota_utente || 100) / 100, icona: UI_SVG.prestito, pct: s.pctCompletamento });
   }
-  const maxDeb = debiti.length ? Math.max(...debiti.map(x => x.max)) : 1;
 
   const NOMI_TIPO = { liquidita: 'Liquidità', risparmio: 'Risparmio', investimenti: 'Investimenti', asset: 'Beni / Asset' };
   const tipiDisponibili = composizioneAttivita().map(r => r.tipo);
@@ -134,7 +134,8 @@ export const renderPatrimonio = async (root) => {
           <div class="icon" style="background:rgba(255,107,94,.15)">${x.icona}</div>
           <div class="body">
             <div class="row1"><span class="name">${escapeHtml(x.nome)}</span><span class="amt neg num">−${fmtEUR(x.residuo)}</span></div>
-            <div class="bar red"><span style="width:${Math.max(1.5, x.residuo / maxDeb * 100)}%"></span></div>
+            <div class="bar"><span style="width:${Math.max(1.5, x.pct)}%"></span></div>
+            <div class="meta u-mt-4">${x.pct}% restituito</div>
           </div>
         </div>`).join('')}` : ''}
   `;
@@ -252,6 +253,12 @@ export const renderPatrimonio = async (root) => {
 // interattività del grafico patrimonio: delega al modulo condiviso sparkline.js
 const _agganciaGraficoPat = (root) => {
   agganciaSparkline(root.querySelector('.spark-pat'), fmtEUR);
+  root.querySelectorAll('[data-anni-pat]').forEach(b => b.addEventListener('click', () => {
+    _anniPat = b.dataset.anniPat;
+    const vecchio = root.querySelector('#graf-pat');
+    vecchio.outerHTML = _graficoLineaHTML([..._tipiEsclusi]);
+    _agganciaGraficoPat(root);
+  }));
 };
 
 // Riordino dei 4 GRUPPI patrimoniali (liquidità, risparmio, investimenti, asset).
@@ -301,10 +308,9 @@ const _modificaConto = (root, contoId) => {
   const isAsset = c.tipo === 'asset';
   const attuale = saldoStimato(c);
   apriSheet(c.nome, `
-    <p class="meta u-mb-14">${isAsset ? 'Valore attuale del bene (aggiornalo a mano quando cambia).' : 'Scrivi quanto c\u2019è <b>oggi</b> sul conto. Da qui in avanti l\u2019app lo aggiorna da sola con i movimenti che assegni a questo conto.'}</p>
     <label class="meta" for="c-saldo">${isAsset ? 'Valore' : 'Valore di oggi'} (€)</label>
     <input type="text" inputmode="decimal" id="c-saldo" value="${_fmtIn(isAsset ? (c.saldo_iniziale || 0) : attuale)}" autocomplete="off" style="width:100%;padding:14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);color:var(--txt);font-size:18px;font-weight:700;margin:8px 0 4px">
-    ${isAsset ? `<label class="meta">Posseduto dal</label><input type="date" id="c-possesso" value="${c.possessoData || c.data_saldo || ''}" class="sheet-input"><p class="meta u-fs-11 u-mb-8">Da questa data il bene compare nel grafico dell'andamento patrimonio.</p>` : ''}
+    ${isAsset ? `<label class="meta">Posseduto dal</label><input type="date" id="c-possesso" value="${c.possessoData || c.data_saldo || ''}" class="sheet-input">` : ''}
     <button class="btn btn-primary u-mt-16" id="c-ok">Salva</button>
   `, (body, chiudi) => {
     const inp = body.querySelector('#c-saldo');
@@ -331,8 +337,7 @@ const _impostaObiettivo = (root, annoScelto = null) => {
   const esistente = state.obiettivi.find(o => o.anno === anno);
   const valoreCorrente = esistente ? String(esistente.target).replace('.', ',') : '';
   apriSheet(`Obiettivo liquido ${anno}`, `
-    <p class="meta u-mb-10 u-lh-1_5">Quanto vuoi avere in liquidità, risparmio e investimenti entro fine ${anno}? (esclusi i beni come la casa)</p>
-    <label class="meta">Obiettivo (€)</label>
+    <label class="meta" for="ob-val">Entro fine ${anno}, senza i beni (€)</label>
     <input type="text" inputmode="decimal" id="ob-val" value="${valoreCorrente}" placeholder="Es. 50000" class="sheet-input">
     <div class="btn-row">
       ${esistente ? '<button class="btn btn-danger" id="ob-del">Rimuovi</button>' : ''}
@@ -380,7 +385,7 @@ function _storicoObiettiviHTML(annoCorrente) {
   return `
     <div class="section-lbl"><span>Storico obiettivi</span><span class="act" id="ob-passato">+ anno passato</span></div>
     <div class="card" style="padding:${passati.length ? '4px 14px' : '14px'}">
-      ${passati.length ? righe : '<div class="empty u-p-6-0">Nessun obiettivo archiviato. Aggiungi quelli degli anni passati per costruire lo storico.</div>'}
+      ${passati.length ? righe : '<div class="empty u-p-6-0">Nessun obiettivo passato</div>'}
     </div>`;
 }
 
@@ -392,7 +397,6 @@ function _obiettivoLiquidoHTML(liquidoAttuale, anno) {
         <div class="obiettivo-tit">Obiettivo liquido ${anno}</div>
         <button class="obiettivo-set" id="set-obiettivo">Imposta</button>
       </div>
-      <div class="obiettivo-vuoto">Imposta un traguardo di patrimonio liquido per quest'anno e segui i progressi.</div>
       <div class="obiettivo-attuale">Liquido attuale: <b class="num">${fmtEUR(liquidoAttuale)}</b></div>
     </div>`;
   }
@@ -486,23 +490,26 @@ function contiPerTipoLocale() {
 
 // Grafico a linea del patrimonio: assi €, stima (tratteggiata) + reale (piena), tocco per cifra.
 function _graficoLineaHTML(esclusi = []) {
-  const { punti } = serieStoricoPatrimonio(esclusi);
+  const tutti = serieStoricoPatrimonio(esclusi).punti;
+  const punti = _anniPat === 'tutto' ? tutti : tutti.slice(-(Number(_anniPat) * 12 + 1));
   if (punti.length < 2) return '<div class="card" style="padding:16px"><div class="empty">Storico insufficiente</div></div>';
 
-  // decimation: max ~40 punti per non appesantire il path
+  // decimation: max ~60 punti per non appesantire il path
   let p = punti;
-  if (p.length > 40) { const step = Math.ceil(p.length / 40); p = p.filter((_, i) => i % step === 0 || i === punti.length - 1); }
+  if (p.length > 61) { const step = Math.ceil(p.length / 61); p = p.filter((_, i) => i % step === 0 || i === punti.length - 1); }
 
   const fmtMese = (am) => { const [y, m] = am.split('-'); return nomeMese(parseInt(m) - 1).slice(0, 3) + " '" + y.slice(2); };
   const datiGrafico = p.map(pt => ({ label: fmtMese(pt.annomese), valore: pt.valore }));
   const { svg, dataAttr } = costruisciSparkline(datiGrafico, {
-    vw: 320, vh: 150, padX: 12, padTop: 16, padBot: 30,
+    vw: 320, vh: 150, padX: 12, padTop: 16, padBot: 30, fmtScala: fmtCorto,
     idLinea: 'patline', idArea: 'patarea',
     coloreLinea0: '#2E9BFF', coloreLinea1: '#22E39A',   // blu -> verde (identità Patrimonio)
     larghezzaLinea: 2.4, mostraEtichette: true, mostraUltimoPunto: true,
   });
-  return `<div class="card spark-card" style="margin:0">
-    <div class="spark-title">Andamento patrimonio</div>
+  return `<div class="card spark-card u-m-0" id="graf-pat">
+    <div class="spark-testa"><div class="spark-title">Andamento</div>
+      <div class="eprice-toggle">${[['1', '1 anno'], ['5', '5 anni'], ['tutto', 'Tutto']].map(([v, t]) =>
+        `<button data-anni-pat="${v}" class="${_anniPat === v ? 'on' : ''}">${t}</button>`).join('')}</div></div>
     <div class="spark spark-pat" ${dataAttr}>
       ${svg}
       <div class="spark-vline"></div>

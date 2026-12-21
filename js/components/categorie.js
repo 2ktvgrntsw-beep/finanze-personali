@@ -3,7 +3,7 @@
 // conteggio movimenti e riassegnazione opzionale, aggiunta.
 
 import { state } from '../core/store.js';
-import { escapeHtml, fmtEUR } from '../core/utils.js';
+import { escapeHtml, fmtEUR, conta } from '../core/utils.js';
 import {
   listaMacro, categorieDi, sottocategorieDi, saveCategoria,
   contaMovimentiNodo, rinominaNodo, eliminaNodo,
@@ -44,12 +44,12 @@ export const renderCategorie = async (root) => {
         <div class="cat-accordion">
           <div class="cat-acc-head" data-macro="${escapeHtml(macro)}">
             <div class="cat-acc-title">${escapeHtml(macro)}</div>
-            <div class="cat-acc-meta">${cats.length} categorie</div>
+            <div class="cat-acc-meta">${conta(cats.length, 'categoria', 'categorie')}</div>
             ${inv ? '' : `<div class="cat-gest" data-gest-macro="${escapeHtml(macro)}" role="button" aria-label="Gestisci ${escapeHtml(macro)}">${UI_SVG.matita}</div>`}
             <div class="cat-acc-chev">${aperta ? '⌄' : '›'}</div>
           </div>
           ${aperta ? `<div class="cat-acc-body">
-            ${inv ? `<div class="meta" style="padding:10px 16px">Le categorie degli investimenti le scrive l'app, dalla tipologia e dal nome di ogni strumento. Si gestiscono dalla pagina <button type="button" class="link-inv" data-vai-investimenti style="background:none;border:0;padding:0;color:var(--accent-2);font:inherit;cursor:pointer;text-decoration:underline">Investimenti</button>.</div>` : ''}
+            ${inv ? `<div class="meta" style="padding:10px 16px">Si gestiscono da <button type="button" class="link-inv" data-vai-investimenti style="background:none;border:0;padding:0;color:var(--accent-2);font:inherit;cursor:pointer;text-decoration:underline">Investimenti</button></div>` : ''}
             ${cats.length ? cats.map(cat => {
               const subs = sottocategorieDi(macro, cat);
               const kCat = macro + '|' + cat;
@@ -126,15 +126,15 @@ const _gestisciNodo = (root, livello, macro, cat, sub) => {
 
     <label class="meta">Rinomina</label>
     <input id="g-nome" value="${escapeHtml(nome)}" class="sheet-input">
-    <button class="btn btn-primary u-mb-16" id="g-rinomina">Rinomina (aggiorna anche i ${nMov} movimenti)</button>
+    <button class="btn btn-primary u-mb-16" id="g-rinomina">Rinomina (e aggiorna ${conta(nMov, 'movimento', 'movimenti')})</button>
 
     <div class="divider" style="margin:6px 0 14px"></div>
     <label class="meta">Elimina</label>
     ${nMov > 0 ? `
-      <p class="meta" style="font-size:12px;margin:4px 0 10px;color:var(--down)">Questa ${lblLiv} è usata da ${nMov} movimenti. Scegli cosa farne:</p>
+      <p class="meta" style="font-size:12px;margin:4px 0 10px;color:var(--down)">Questa ${lblLiv} è usata da ${conta(nMov, 'movimento', 'movimenti')}. Scegli cosa farne:</p>
       <button class="btn btn-secondary u-mb-8" id="g-del-riassegna">Elimina e riassegna i movimenti a un'altra categoria…</button>
       <button class="btn btn-danger" id="g-del-lascia">Elimina, lasciando i movimenti come sono</button>
-      <p class="meta" style="font-size:11px;margin-top:6px;opacity:.8">Lasciandoli, i movimenti conservano l'etichetta attuale e restano visibili ovunque: sparisce solo dal selettore per i nuovi inserimenti.</p>
+      <p class="meta" style="font-size:11px;margin-top:6px;opacity:.8">I movimenti tengono l'etichetta attuale</p>
     ` : `
       <button class="btn btn-danger" id="g-del-lascia">Elimina (nessun movimento la usa)</button>
     `}
@@ -144,13 +144,13 @@ const _gestisciNodo = (root, livello, macro, cat, sub) => {
       if (!nuovo || nuovo === nome) { toast('Inserisci un nome diverso'); return; }
       try {
         const n = await rinominaNodo(livello, macro, cat, sub, nuovo, true);
-        chiudi(); toast(`Rinominata · ${n} movimenti aggiornati`); renderCategorie(root);
+        chiudi(); toast(`Rinominata · ${conta(n, 'movimento aggiornato', 'movimenti aggiornati')}`); renderCategorie(root);
       } catch (e) { toast(e.message); }
     });
 
     body.querySelector('#g-del-lascia').addEventListener('click', async () => {
       const msg = nMov > 0
-        ? `Eliminare "${nome}" dall'anagrafica? I ${nMov} movimenti NON verranno toccati.`
+        ? `Eliminare "${nome}" dall'anagrafica? I movimenti (${nMov}) NON verranno toccati.`
         : `Eliminare "${nome}"?`;
       if (!(await conferma(msg, { danger: true, ok: 'Elimina' }))) return;
       await eliminaNodo(livello, macro, cat, sub, null);
@@ -161,9 +161,9 @@ const _gestisciNodo = (root, livello, macro, cat, sub) => {
     if (delRi) delRi.addEventListener('click', () => {
       chiudi();
       apriSelettoreCategoria(async (sel) => {
-        if (!(await conferma(`Riassegnare ${nMov} movimenti a "${[sel.macro, sel.cat, sel.sub].filter(Boolean).join(' › ')}" ed eliminare "${nome}"?`, { ok: 'Riassegna ed elimina', danger: true }))) return;
+        if (!(await conferma(`Riassegnare ${conta(nMov, 'movimento', 'movimenti')} a "${[sel.macro, sel.cat, sel.sub].filter(Boolean).join(' › ')}" ed eliminare "${nome}"?`, { ok: 'Riassegna ed elimina', danger: true }))) return;
         const n = await eliminaNodo(livello, macro, cat, sub, sel);
-        toast(`Eliminata · ${n} movimenti riassegnati`); renderCategorie(root);
+        toast(`Eliminata · ${conta(n, 'movimento riassegnato', 'movimenti riassegnati')}`); renderCategorie(root);
       });
     });
   });

@@ -4,7 +4,7 @@
 // e card [Totale] [vs media] [vs precedente], come nella home.
 
 import { state, movimentiDelMese } from '../core/store.js';
-import { fmtEUR, fmtPct, nomeMese, escapeHtml, toISO, toAnnomese } from '../core/utils.js';
+import { fmtEUR, fmtPct, fmtVar, nomeMese, escapeHtml, toISO, toAnnomese } from '../core/utils.js';
 import { iconaMacro } from '../core/icons.js';
 import { navigate, buildHash, indietro } from '../core/router.js';
 import { aggregaPerLivello, soloSpese } from '../services/movimentiService.js';
@@ -56,15 +56,10 @@ export const renderDrill = async (root, params) => {
     if (periodo === 'settimana' || rif <= 0) return `<div class="cell"><div class="lbl">${lbl}</div><div class="val sa num">—</div></div>`;
     const pct = Math.round((totRamo - rif) / rif * 100);
     const diff = totRamo - rif;
-    return `<div class="cell"><div class="lbl">${lbl}</div><div class="val num ${pct <= 0 ? 'en' : 'sp'}">${pct > 0 ? '+' : ''}${pct}%</div><div class="delta num u-c-txtm2">${diff > 0 ? '+' : '−'}${fmtEUR(Math.abs(diff))}</div></div>`;
+    return `<div class="cell"><div class="lbl">${lbl}</div><div class="val num ${pct <= 0 ? 'en' : 'sp'}">${fmtVar(pct)}</div><div class="delta num u-c-txtm2">${diff > 0 ? '+' : '−'}${fmtEUR(Math.abs(diff))}</div></div>`;
   };
 
-  // il nome del ramo vive DENTRO la card statistiche (header pulito col solo back)
-  document.getElementById('view-title').textContent = '';
-  const suDiLivello = () => {
-    if (cat) location.hash = buildHash('drill', { macro, periodo, mese });
-    else indietro();
-  };
+  document.getElementById('view-title').textContent = cat || macro;
 
   const maxTot = righe.length ? righe[0].totale : 1;
 
@@ -102,11 +97,6 @@ export const renderDrill = async (root, params) => {
           <button class="arr" id="d-next">›</button>
         </div>` : `<div class="month-nav" style="margin:4px 0"><div class="m">${labelPeriodo}</div></div>`}
       <div class="triple u-fd-column u-p-0 u-m-6-0-4">
-        <div class="card-crumb card-crumb-center" id="d-crumb">
-          ${cat ? '<span class="cc-up">‹</span>' : ''}
-          <span class="cc-nome">${escapeHtml(cat || macro)}</span>
-          ${cat ? `<span class="cc-ctx">${escapeHtml(macro)}</span>` : ''}
-        </div>
         <div style="display:flex;width:100%">
         <div class="cell"><div class="lbl">Spese</div><div class="val sp num">${fmtEUR(totRamo)}</div></div>
         ${deltaCell(media, 'vs media')}
@@ -131,9 +121,8 @@ export const renderDrill = async (root, params) => {
   const dp = root.querySelector('#d-prev'), dn = root.querySelector('#d-next');
   if (dp) dp.addEventListener('click', () => sposta(-1));
   if (dn) dn.addEventListener('click', () => sposta(1));
-  // percorso nella card: TAP per risalire; SWIPE destro fa lo stesso
-  root.querySelector('#d-crumb').addEventListener('click', suDiLivello);
-  abilitaSwipeIndietro(root, suDiLivello);
+  // swipe verso destra ovunque nella pagina = indietro, come il ‹ dell'header
+  abilitaSwipeIndietro(root, indietro);
 
   // navigazione via data-href
   root.querySelectorAll('[data-href]').forEach(el => el.addEventListener('click', (e) => {

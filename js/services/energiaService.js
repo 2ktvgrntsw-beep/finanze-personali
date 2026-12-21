@@ -6,6 +6,9 @@ import { state, refreshAll } from '../core/store.js';
 import { round2 } from '../core/utils.js';
 import { dbBulkPut, dbAdd, dbDelete } from '../core/db.js';
 
+// i prezzi €/kWh hanno bisogno del terzo decimale (a due: 0,234 diventava 0,230)
+const round3 = (v) => Math.round(v * 1000) / 1000;
+
 // Tutte le bollette ordinate dalla più recente alla più vecchia.
 export const bolletteOrdinate = () => state.bollette.slice().sort((a, b) => (b.al || '').localeCompare(a.al || ''));
 
@@ -15,48 +18,76 @@ export const bolletteComplete = () => bolletteOrdinate().filter(b => b.completa 
 // L'ultima bolletta completa (per l'hero).
 export const ultimaBolletta = () => bolletteComplete()[0] || null;
 
-// Anno di una bolletta (dall'anno di fine periodo).
-const annoDi = (b) => (b.al || '').slice(0, 4);
-
 // KPI derivati da una singola bolletta.
 export const kpiBolletta = (b) => {
   if (!b || !b.kwhTot) return null;
   return {
-    eurKwh: round2(b.totale / b.kwhTot),          // prezzo medio "tutto compreso"
+    eurKwh: round3(b.totale / b.kwhTot),          // prezzo medio "tutto compreso"
     eurGiorno: b.giorni ? round2(b.totale / b.giorni) : null,
-    materiaKwh: b.materia != null ? round2(b.materia / b.kwhTot) : null,  // prezzo su cui incidi
+    materiaKwh: b.materia != null ? round3(b.materia / b.kwhTot) : null,  // prezzo su cui incidi
   };
 };
 
-// Aggregato per un anno: spesa totale, consumo, media, ripartizione fasce.
-export const aggregatoAnno = (anno) => {
-  const boll = bolletteComplete().filter(b => annoDi(b) === String(anno));
-  if (!boll.length) return null;
-  const spesa = boll.reduce((s, b) => s + b.totale, 0);
-  const consumo = boll.reduce((s, b) => s + b.kwhTot, 0);
-  const giorni = boll.reduce((s, b) => s + (b.giorni || 0), 0);
-  const f1 = boll.reduce((s, b) => s + (b.kwhF1 || 0), 0);
-  const f2 = boll.reduce((s, b) => s + (b.kwhF2 || 0), 0);
-  const f3 = boll.reduce((s, b) => s + (b.kwhF3 || 0), 0);
+// MESE PER MESE (3.82). Le bollette sono bimestrali e possono stare a cavallo di due
+// anni: assegnarle per intero all'anno di fine periodo spostava il dicembre di un anno
+// nel successivo (e il totale dell'anno non tornava con la somma dei suoi mesi). Qui ogni
+// bolletta e' ripartita sui mesi che copre; anno, confronti e grafici partono da qui.
+const CAMPI_MESE = ['spesa', 'kwh', 'giorni', 'f1', 'f2', 'f3'];
+let _cacheMesi = { boll: null, cons: null, mappa: null };
+const _mesiEnergia = () => {
+  if (_cacheMesi.boll === state.bollette && _cacheMesi.cons === state.consumiMensili) return _cacheMesi.mappa;
+  const mappa = new Map();
+  const di = (anno, mese) => {
+    const k = `${anno}-${String(mese).padStart(2, '0')}`;
+    if (!mappa.has(k)) {
+      const r = { anno, mese };
+      for (const c of [...CAMPI_MESE, ...VOCI_COSTO.map(v => v.k)]) r[c] = 0;
+      mappa.set(k, r);
+    }
+    return mappa.get(k);
+  };
+  for (const b of bolletteComplete()) {
+    for (const p of _pesiMesi(b)) {
+      const r = di(p.anno, p.mese);
+      r.spesa += b.totale * p.peso; r.kwh += b.kwhTot * p.peso; r.giorni += p.giorni;
+      r.f1 += (b.kwhF1 || 0) * p.peso; r.f2 += (b.kwhF2 || 0) * p.peso; r.f3 += (b.kwhF3 || 0) * p.peso;
+      for (const { k } of VOCI_COSTO) r[k] += _voceDi(b, k) * p.peso;
+    }
+  }
+  _cacheMesi = { boll: state.bollette, cons: state.consumiMensili, mappa };
+  return mappa;
+};
+const _mesiDi = (anno) => [..._mesiEnergia().values()].filter(r => r.anno === String(anno)).sort((x, y) => x.mese - y.mese);
+
+const _aggrega = (anno, mesi) => {
+  if (!mesi.length) return null;
+  const s = (c) => mesi.reduce((t, r) => t + r[c], 0);
+  const spesa = s('spesa'), kwh = s('kwh'), giorni = s('giorni');
+  const f1 = Math.round(s('f1')), f2 = Math.round(s('f2')), f3 = Math.round(s('f3'));
   return {
-    anno: String(anno), bollette: boll.length,
-    spesa: round2(spesa), consumo,
-    eurKwh: consumo ? round2(spesa / consumo) : 0,
+    anno: String(anno), mesi: mesi.map(r => r.mese),
+    spesa: round2(spesa), consumo: Math.round(kwh),
+    eurKwh: kwh ? round3(spesa / kwh) : 0,
     eurGiorno: giorni ? round2(spesa / giorni) : 0,
     fasce: { f1, f2, f3, tot: f1 + f2 + f3 },
   };
 };
 
-// Elenco degli anni disponibili (dal più recente).
-export const anniDisponibili = () => {
-  const anni = new Set(bolletteComplete().map(annoDi));
-  return [...anni].sort((a, b) => b.localeCompare(a));
-};
+// Aggregato per un anno: spesa, consumo, prezzo medio, fasce.
+export const aggregatoAnno = (anno) => _aggrega(anno, _mesiDi(anno));
 
-// Variazione percentuale anno su anno per un dato KPI ('spesa'|'consumo'|'eurKwh'|'eurGiorno').
+// Elenco degli anni disponibili (dal più recente).
+export const anniDisponibili = () => [...new Set([..._mesiEnergia().values()].map(r => r.anno))].sort((a, b) => b.localeCompare(a));
+
+// Variazione percentuale sull'anno prima ('spesa'|'consumo'|'eurKwh'|'eurGiorno'), sempre
+// a PARITA' DI MESI: un anno a novembre si confronta con gennaio-novembre. null se
+// l'anno prima non ha tutti quei mesi (es. il primo anno, partito a meta').
 export const variazioneAnno = (anno, campo) => {
-  const cur = aggregatoAnno(anno), prev = aggregatoAnno(String(Number(anno) - 1));
-  if (!cur || !prev || !prev[campo]) return null;
+  const mesi = _mesiDi(anno);
+  const prima = _mesiDi(Number(anno) - 1).filter(r => mesi.some(m => m.mese === r.mese));
+  if (!mesi.length || prima.length < mesi.length) return null;
+  const cur = _aggrega(anno, mesi), prev = _aggrega(Number(anno) - 1, prima);
+  if (!prev[campo]) return null;
   return round2(((cur[campo] - prev[campo]) / prev[campo]) * 100);
 };
 
@@ -75,25 +106,12 @@ export const seriePrezzo = (tipo = 'materia') => {
     else if (tipo === 'totale') v = b.totale / b.kwhTot;
     if (v == null) continue;
     const [y, m] = b.al.split('-');
-    out.push({ label: `${m}/${y.slice(2)}`, valore: round2v3(v), fornitore: b.fornitore });
+    out.push({ label: `${m}/${y.slice(2)}`, valore: round3(v), fornitore: b.fornitore });
   }
   if (out.length < 4) return out;
   const ordinati = out.map(p => p.valore).sort((a, b) => a - b);
   const mediana = ordinati[Math.floor(ordinati.length / 2)];
   return out.filter(p => p.valore <= mediana * 3);
-};
-
-// arrotonda a 3 decimali (i prezzi €/kWh hanno bisogno del terzo decimale)
-const round2v3 = (v) => Math.round(v * 1000) / 1000;
-
-// Serie consumo per fasce di un anno (per le barre impilate).
-// Ritorna [{ label, f1, f2, f3, tot }] in ordine cronologico.
-export const serieFasce = (anno) => {
-  const boll = bolletteComplete().filter(b => annoDi(b) === String(anno)).slice().reverse();
-  return boll.map(b => {
-    const [, m] = b.al.split('-');
-    return { label: mese3(parseInt(m)), f1: b.kwhF1 || 0, f2: b.kwhF2 || 0, f3: b.kwhF3 || 0, tot: b.kwhTot };
-  });
 };
 
 // Ripartizione fasce media sulle ultime N bollette (per i riquadri).
@@ -109,17 +127,19 @@ export const ripartizioneFasce = (nUltime = 6) => {
   };
 };
 
+const _coloreVoce = (k) => VOCI_COSTO.find(v => v.k === k).colore;
+
 // Composizione della spesa di una bolletta (per il dettaglio).
 export const composizioneBolletta = (b) => {
   const altro = _altroDi(b);
   const voci = [
-    { nome: 'Materia energia', val: b.materia, colore: '#2E9BFF' },
-    { nome: 'Trasporto/contatore', val: b.trasporto, colore: '#5FC3FF' },
-    { nome: 'IVA', val: b.iva, colore: '#7B6CFF' },
-    { nome: 'Oneri di sistema', val: b.oneri, colore: '#9D8FFF' },
-    { nome: 'Accise', val: b.accise, colore: '#22E39A' },
-    { nome: 'Canone TV', val: b.canone, colore: '#FFB020' },
-    { nome: 'Altro/sconti', val: Math.abs(altro) >= 0.01 ? altro : null, colore: '#C9D3E3' },
+    { nome: 'Materia energia', val: b.materia, colore: _coloreVoce('materia') },
+    { nome: 'Trasporto/contatore', val: b.trasporto, colore: _coloreVoce('trasporto') },
+    { nome: 'IVA', val: b.iva, colore: _coloreVoce('iva') },
+    { nome: 'Oneri di sistema', val: b.oneri, colore: _coloreVoce('oneri') },
+    { nome: 'Accise', val: b.accise, colore: _coloreVoce('accise') },
+    { nome: 'Canone TV', val: b.canone, colore: _coloreVoce('canone') },
+    { nome: 'Altro/sconti', val: Math.abs(altro) >= 0.01 ? altro : null, colore: _coloreVoce('altro') },
   ].filter(v => v.val != null && v.val !== 0);
   const somma = voci.reduce((s, v) => s + Math.max(0, v.val), 0) || 1;
   return voci.map(v => ({ ...v, pct: Math.round(Math.max(0, v.val) / somma * 100) }));
@@ -199,21 +219,15 @@ export const serieFasceAnnuale = () => {
   });
 };
 
-// Distribuisce i kWh di ogni bolletta sui mesi del periodo, in proporzione ai
-// giorni: una bolletta bimestrale Apr–Mag da 300 kWh contribuisce a Aprile e a
-// Ripartisce un importo della bolletta sui mesi che copre. La bolletta non dice quanto
-// è costato ciascun mese, ma il costo segue il CONSUMO: quindi divido in proporzione ai
-// kWh reali di ogni mese (che ora conosco), e solo se quei kWh mancano ripiego sui
-// giorni. Ripartire a giorni un bimestre ottobre-novembre attribuiva a ottobre costi che
-// erano di novembre, dove si consuma molto di più.
-const _distribuisciSuiMesi = (b, prendi) => {
-  const out = [];   // [{ anno, mese(1-12), quota }]
-  const val = prendi(b);
-  if (val == null || !b.dal || !b.al) return out;
+// Quanto pesa ogni mese dentro una bolletta. La bolletta non dice quanto e' costato
+// ciascun mese, ma il costo segue il CONSUMO: quindi peso sui kWh reali di ogni mese e,
+// solo se mancano, sui giorni. Ripartire a giorni un bimestre ottobre-novembre attribuiva
+// a ottobre costi che erano di novembre, dove si consuma molto di piu'.
+const _pesiMesi = (b) => {
+  if (!b.dal || !b.al) return [];
   const d1 = new Date(b.dal + 'T00:00:00'), d2 = new Date(b.al + 'T00:00:00');
   const totGiorni = Math.round((d2 - d1) / 86400000) + 1;
-  if (totGiorni <= 0) return out;
-
+  if (totGiorni <= 0) return [];
   const pezzi = [];
   let cur = new Date(d1);
   while (cur <= d2) {
@@ -225,14 +239,9 @@ const _distribuisciSuiMesi = (b, prendi) => {
     pezzi.push({ anno: String(anno), mese: mese + 1, giorni, kwh: reale ? reale.kwh : null });
     cur = new Date(anno, mese + 1, 1);
   }
-  // peso sui consumi reali se li conosco per TUTTI i mesi del periodo, altrimenti giorni
   const tuttiNoti = pezzi.every(p => p.kwh != null);
-  const totKwh = pezzi.reduce((s2, p) => s2 + (p.kwh || 0), 0);
-  for (const p of pezzi) {
-    const peso = (tuttiNoti && totKwh > 0) ? p.kwh / totKwh : p.giorni / totGiorni;
-    out.push({ anno: p.anno, mese: p.mese, quota: val * peso });
-  }
-  return out;
+  const totKwh = pezzi.reduce((t, p) => t + (p.kwh || 0), 0);
+  return pezzi.map(p => ({ ...p, peso: (tuttiNoti && totKwh > 0) ? p.kwh / totKwh : p.giorni / totGiorni }));
 };
 
 // Heatmap consumi: matrice { anni: [..], celle: { 'anno-mese': kWh }, max }.
@@ -250,19 +259,20 @@ export const heatmapConsumi = () => {
     celle[k] = c.kwh;
     meta[k] = { fonte: c.fonte, conferme: c.conferme || 1 };
   }
-  const anni = [...new Set(state.consumiMensili.map(c => String(c.anno)))].sort().reverse();
+  const anni = [...new Set(state.consumiMensili.map(c => String(c.anno)))].sort();
   const valori = Object.values(celle);
   return { anni, celle, meta, max: Math.max(1, ...valori) };
 };
 
+// tinte ben distinte anche per chi confonde i colori (le stesse dei panieri, nello stesso ordine)
 export const VOCI_COSTO = [
-  { k: 'materia', nome: 'Materia energia', colore: '#2E9BFF' },
-  { k: 'trasporto', nome: 'Trasporto', colore: '#5FC3FF' },
-  { k: 'oneri', nome: 'Oneri', colore: '#9D8FFF' },
-  { k: 'accise', nome: 'Accise', colore: '#22E39A' },
-  { k: 'iva', nome: 'IVA', colore: '#7B6CFF' },
-  { k: 'canone', nome: 'Canone TV', colore: '#FFB020' },
-  { k: 'altro', nome: 'Altro', colore: '#C9D3E3' },
+  { k: 'materia', nome: 'Materia energia', colore: '#338ced' },
+  { k: 'trasporto', nome: 'Trasporto', colore: '#e76624' },
+  { k: 'oneri', nome: 'Oneri', colore: '#00a888' },
+  { k: 'accise', nome: 'Accise', colore: '#d28e05' },
+  { k: 'iva', nome: 'IVA', colore: '#9887ef' },
+  { k: 'canone', nome: 'Canone TV', colore: '#d55181' },
+  { k: 'altro', nome: 'Altro', colore: '#808A9E' },
 ];
 
 // 'altro' della singola bolletta = totale − tutte le voci note (canone incluso).
@@ -273,57 +283,27 @@ const _altroDi = (b) => {
 };
 const _voceDi = (b, k) => k === 'altro' ? _altroDi(b) : (b[k] || 0);
 
-// Scomposizione delle voci di costo ANNO PER ANNO (barre impilate in €).
-// tot = SPESA REALE dell'anno (somma bollette): quadra con le card KPI.
-export const scomposizioneCostiAnnuale = () => {
-  return anniDisponibili().slice().reverse().map(anno => {
-    const boll = bolletteComplete().filter(b => (b.al || '').startsWith(anno));
-    const r = { anno };
-    for (const { k } of VOCI_COSTO) r[k] = round2(boll.reduce((s, b) => s + _voceDi(b, k), 0));
-    r.tot = round2(boll.reduce((s, b) => s + b.totale, 0));
-    return r;
-  });
-};
+// Scomposizione delle voci di costo ANNO PER ANNO (barre impilate in €): quadra con le card.
+export const scomposizioneCostiAnnuale = () => anniDisponibili().slice().reverse().map(anno => {
+  const mesi = _mesiDi(anno);
+  const r = { anno, tot: round2(mesi.reduce((t, m) => t + m.spesa, 0)) };
+  for (const { k } of VOCI_COSTO) r[k] = round2(mesi.reduce((t, m) => t + m[k], 0));
+  return r;
+});
 
 // Scomposizione voci di costo MESE PER MESE di un anno (per la pagina Riepilogo).
-// Le bollette a cavallo di due mesi vengono ripartite in proporzione ai giorni.
-export const scomposizioneCostiMensile = (anno) => {
-  const mesi = Array.from({ length: 12 }, (_, i) => {
-    const r = { mese: i + 1, label: mese3(i + 1), tot: 0 };
-    for (const { k } of VOCI_COSTO) r[k] = 0;
-    return r;
-  });
-  for (const b of bolletteComplete()) {
-    for (const { k } of VOCI_COSTO) {
-      for (const q of _distribuisciSuiMesi(b, x => _voceDi(x, k))) {
-        if (q.anno === String(anno)) mesi[q.mese - 1][k] += q.quota;
-      }
-    }
-  }
-  for (const m of mesi) {
-    for (const { k } of VOCI_COSTO) m[k] = round2(m[k]);
-    m.tot = round2(VOCI_COSTO.reduce((s, { k }) => s + m[k], 0));
-  }
-  return mesi.filter(m => m.tot > 0);
-};
+export const scomposizioneCostiMensile = (anno) => _mesiDi(anno).map(m => {
+  const r = { mese: m.mese, label: mese3(m.mese) };
+  for (const { k } of VOCI_COSTO) r[k] = round2(m[k]);
+  r.tot = round2(VOCI_COSTO.reduce((t, { k }) => t + r[k], 0));
+  return r;
+}).filter(m => m.tot > 0);
 
-// Consumo per fasce MESE PER MESE di un anno (per la pagina Riepilogo),
-// con ripartizione a giorni delle bollette a cavallo.
-export const serieFasceMensile = (anno) => {
-  const mesi = Array.from({ length: 12 }, (_, i) => ({ mese: i + 1, label: mese3(i + 1), f1: 0, f2: 0, f3: 0, tot: 0 }));
-  for (const b of bolletteComplete()) {
-    for (const [campo, dest] of [['kwhF1', 'f1'], ['kwhF2', 'f2'], ['kwhF3', 'f3']]) {
-      for (const q of _distribuisciSuiMesi(b, x => x[campo])) {
-        if (q.anno === String(anno)) mesi[q.mese - 1][dest] += q.quota;
-      }
-    }
-  }
-  for (const m of mesi) {
-    m.f1 = Math.round(m.f1); m.f2 = Math.round(m.f2); m.f3 = Math.round(m.f3);
-    m.tot = m.f1 + m.f2 + m.f3;
-  }
-  return mesi.filter(m => m.tot > 0);
-};
+// Consumo per fasce MESE PER MESE di un anno (per la pagina Riepilogo).
+export const serieFasceMensile = (anno) => _mesiDi(anno).map(m => {
+  const f1 = Math.round(m.f1), f2 = Math.round(m.f2), f3 = Math.round(m.f3);
+  return { mese: m.mese, label: mese3(m.mese), f1, f2, f3, tot: f1 + f2 + f3 };
+}).filter(m => m.tot > 0);
 
 // Confronto fornitori: €/kWh medio (tutto compreso), consumo, spesa, periodo.
 // Ordinato dal più economico. Per decidere se il fornitore attuale conviene.

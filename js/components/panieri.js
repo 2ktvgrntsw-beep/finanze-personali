@@ -5,7 +5,7 @@
 // possibilità di scendere in categorie e sottocategorie.
 
 import { state, refreshAll } from '../core/store.js';
-import { fmtEUR, fmtEUR0, escapeHtml, toast, uid, nomeMese } from '../core/utils.js';
+import { fmtEUR, fmtEUR0, fmtVar, escapeHtml, toast, uid, nomeMese, conta } from '../core/utils.js';
 import { navigate, currentRoute } from '../core/router.js';
 import { apriSheet, conferma } from './shared.js';
 import { safeWrite, dbAdd, dbDelete } from '../core/db.js';
@@ -14,7 +14,7 @@ import { MACRO_INVESTIMENTI } from '../services/strumentiService.js';
 import { analisiPaniere, vociPaniereAnno, etichettaVoce, nomeBreve } from '../services/panieriService.js';
 import { _barreImpilate } from './energia.js';
 
-const _pct = (pct) => (pct == null ? '' : `<span class="delta ${pct > 0 ? 'ko' : pct < 0 ? 'ok' : 'u-c-txtm3'} num">${pct > 0 ? '+' : ''}${pct}%</span>`);
+const _pct = (pct) => (pct == null ? '' : `<span class="delta ${pct > 0 ? 'ko' : pct < 0 ? 'ok' : 'u-c-txtm3'} num">${fmtVar(pct)}</span>`);
 const _daMese = (am) => `da ${nomeMese(Number(am.slice(5, 7)) - 1).slice(0, 3).toLowerCase()}`;
 
 // ── scheda "Panieri" di Analisi (3.73: prima stava in fondo alla vista Categoria) ──
@@ -23,7 +23,7 @@ export const panieriSezioneHTML = () => {
   const righe = state.panieri.map(p => {
     const a = analisiPaniere(p.voci).anni.find(x => x.anno === anno);
     return `<div class="paniere-riga" data-paniere="${escapeHtml(p.id)}" role="button">
-      <div class="paniere-nome">${escapeHtml(p.nome)}<span class="paniere-voci">${p.voci.length} voci</span></div>
+      <div class="paniere-nome">${escapeHtml(p.nome)}<span class="paniere-voci">${conta(p.voci.length, 'voce', 'voci')}</span></div>
       <div class="paniere-tot"><b class="num">${fmtEUR0(a ? a.tot : 0)}</b>${a ? _pct(a.confronto.pct) : ''}</div>
       <div class="eboll-chev">›</div>
     </div>`;
@@ -92,7 +92,7 @@ export const renderPaniere = async (root) => {
 
   _barreImpilate(root.querySelector('#g-paniere'),
     anni.map(a => ({ label: `'${a.anno.slice(2)}`, valori: a.valori, tot: a.tot })),
-    segmenti, v => fmtEUR(v), v => (v >= 1000 ? `${Math.round(v / 1000)}k` : String(Math.round(v))));
+    segmenti, v => fmtEUR(v));
 
   root.querySelectorAll('[data-anno]').forEach(el => el.addEventListener('click', () => {
     _annoPaniere = el.dataset.anno; renderPaniere(root); window.scrollTo(0, 0);

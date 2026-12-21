@@ -1115,11 +1115,11 @@ console.log('\nfisco e dichiarazioni (3.67)');
   const U = await import('../js/core/utils.js');
   // regressione: Intl 'it-IT' non mette il punto sotto i 10.000 ("1234,56 €")
   ok('euro: punto anche sotto i 10.000', U.fmtEUR(1234.56) === '1.234,56\u00a0€', U.fmtEUR(1234.56));
-  ok('euro: milioni e negativi', U.fmtEUR(1234567.891) === '1.234.567,89\u00a0€' && U.fmtEUR(-1234.5) === '-1.234,50\u00a0€');
+  ok('euro: milioni e negativi', U.fmtEUR(1234567.891) === '1.234.567,89\u00a0€' && U.fmtEUR(-1234.5) === '−1.234,50\u00a0€');
   ok('euro: niente "-0,00"', U.fmtEUR(-0.001) === '0,00\u00a0€');
   ok('euro: arrotondamento come prima', U.fmtEUR(999.995) === '1.000,00\u00a0€' && U.fmtEUR(0.1 + 0.2) === '0,30\u00a0€');
   ok('euro interi senza ",00"', U.fmtEURint(12345) === '12.345\u00a0€' && U.fmtEURint(12345.5) === '12.345,50\u00a0€');
-  ok('euro compatti col punto', U.fmtEUR0(1234.56) === '1.235€');
+  ok('euro compatti col punto', U.fmtEUR0(1234.56) === '1.235\u00a0€');
   ok('numeri col punto', U.fmtNum(2500) === '2.500' && U.fmtNum(812) === '812');
   const sorgenti = ['js/components/stipendi.js', 'js/components/energia.js', 'js/components/energiaBollette.js', 'js/components/fisco.js']
     .filter(f => /toLocaleString\('it-IT'\)|NumberFormat/.test(readFileSync(new URL('../' + f, import.meta.url), 'utf8')));
@@ -1705,6 +1705,134 @@ console.log('\nAnalisi › Confronta (3.81)');
   ok('confronta: anni con spese, senza anni futuri', CS.anniConfrontabili(oggi).join() === '2024,2026');
   ok('confronta: periodo prima dei dati = incompleto', CS.periodoIncompleto({ da: '2023-01-01' }, '2024-02-01') && !CS.periodoIncompleto({ da: '2024-03-01' }, '2024-02-01'));
   state.movimenti = prima.m; state.natura = prima.n;
+}
+
+console.log('\nNumeri coerenti (3.82)');
+{
+  const U = await import('../js/core/utils.js');
+  const EN = await import('../js/services/energiaService.js');
+  const ST = await import('../js/services/stipendiService.js');
+  const RI = await import('../js/services/ricorrentiService.js');
+  const PA = await import('../js/services/patrimonioService.js');
+  const { deltaKpiHTML } = await import('../js/components/shared.js');
+  const { costruisciSparkline } = await import('../js/core/sparkline.js');
+  const prima = Object.fromEntries(['bollette', 'consumiMensili', 'stipendi', 'movimenti', 'conti', 'snapshot', '_idxContoByNome', '_idxMovByMese'].map(k => [k, state[k]]));
+
+  ok('plurali: 1 bolletta, 5 bollette, 1.234 movimenti',
+    U.conta(1, 'bolletta', 'bollette') === '1 bolletta' && U.conta(5, 'bolletta', 'bollette') === '5 bollette' && U.conta(1234, 'movimento', 'movimenti') === '1.234 movimenti');
+  const comp = readdirSync(new URL('../js/components/', import.meta.url)).filter(f => f.endsWith('.js'));
+  const plurali = comp.flatMap(f => [...readFileSync(new URL(`../js/components/${f}`, import.meta.url), 'utf8')
+    .matchAll(/\$\{[\w.]+\} (movimenti|operazioni|voci|bollette|buste|ricorrenze|categorie)\b/g)].map(m => `${f}: ${m[0]}`));
+  ok('plurali: nei componenti si passa da conta()', !plurali.length, plurali.join(' | '));
+
+  // bollette bimestrali a cavallo d'anno: 60 € e 100 kWh al mese nel 2024, 120 € e 200 kWh nel 2025
+  const b = (id, dal, al, tot, kwh) => ({ id, dal, al, giorni: EN.giorniTra(dal, al), completa: true, totale: tot, kwhTot: kwh, kwhF1: kwh, kwhF2: 0, kwhF3: 0, materia: tot / 2, fornitore: 'Prova' });
+  state.consumiMensili = [];
+  state.bollette = [
+    ...Array.from({ length: 12 }, (_, i) => { const m = String(i + 1).padStart(2, '0'); return b('a' + m, `2024-${m}-01`, `2024-${m}-${new Date(2024, i + 1, 0).getDate()}`, 60, 100); }),
+    b('b1', '2025-01-01', '2025-01-31', 120, 200), b('b2', '2025-02-01', '2025-02-28', 120, 200),
+  ];
+  ok('energia: anno a meta\' contro gli STESSI MESI dell\'anno prima', EN.variazioneAnno('2025', 'spesa') === 100 && EN.variazioneAnno('2025', 'consumo') === 100, String(EN.variazioneAnno('2025', 'spesa')));
+  ok('energia: primo anno senza confronto', EN.variazioneAnno('2024', 'spesa') === null);
+  state.bollette = [b('c', '2024-12-01', '2025-01-31', 62, 124)];
+  ok('energia: bolletta a cavallo divisa fra i due anni', EN.aggregatoAnno('2024').consumo === 62 && EN.aggregatoAnno('2025').consumo === 62 && EN.aggregatoAnno('2024').spesa === 31);
+  state.bollette = [b('d', '2025-01-01', '2025-01-31', 23.4, 100)];
+  ok('energia: prezzo con tre decimali', EN.aggregatoAnno('2025').eurKwh === 0.234 && EN.kpiBolletta(state.bollette[0]).eurKwh === 0.234);
+
+  // stipendi: dicembre non ancora arrivato
+  const busta = (anno, mese, netto, tipo) => ({ id: `${anno}-${mese}${tipo || ''}`, anno, mese, netto, lordo: netto * 1.5, datore: 'Alfa Spa', ...(tipo ? { tipo } : {}) });
+  state.stipendi = [...Array.from({ length: 12 }, (_, i) => busta(2024, i + 1, 1000)), busta(2024, 12, 900, 'tredicesima'),
+    ...Array.from({ length: 11 }, (_, i) => busta(2025, i + 1, 1050))];
+  ok('stipendi: aumento del 5% anche senza la busta di dicembre', ST.variazioneAnno(2025, 'netto') === 5, String(ST.variazioneAnno(2025, 'netto')));
+  ok('stipendi: la tredicesima a parte non e\' un mese', ST.aggregatoAnno(2024).mesi === 12);
+  ok('variazioni: netto che sale verde, costo che sale rosso, zero neutro',
+    deltaKpiHTML(5, '2024', true).includes('bene') && deltaKpiHTML(5, '2024').includes('male') && !/bene|male/.test(deltaKpiHTML(0.2, '2024')) && deltaKpiHTML(null, '2024') === '');
+
+  ok('ricorrenze: 31 gen, 28 feb, 31 mar', RI.prossimaData('2025-01-31', 'mensile', 31) === '2025-02-28' && RI.prossimaData('2025-02-28', 'mensile', 31) === '2025-03-31');
+  ok('ricorrenze: il 28 voluto resta 28', RI.prossimaData('2025-02-28', 'mensile', 28) === '2025-03-28');
+
+  // patrimonio: un movimento datato l'anno prossimo non allunga il grafico nel futuro
+  const oggi = U.oggiAnnomese(), dopo = `${Number(oggi.slice(0, 4)) + 1}-01`;
+  const c = { id: 'c1', nome: 'Prova', tipo: 'corrente', saldo_iniziale: 0 };
+  state.conti = [c]; state._idxContoByNome = { Prova: c }; state.snapshot = []; state.stipendi = [];
+  state.movimenti = [
+    { id: 'm1', data: `${oggi}-01`, annomese: oggi, tipo: 'entrata', imp: 100, conto: 'Prova', tag: [] },
+    { id: 'm2', data: `${dopo}-10`, annomese: dopo, tipo: 'spesa', imp: 30, conto: 'Prova', tag: [] }];
+  const serie = PA.serieStoricoPatrimonio().punti;
+  ok('patrimonio: il grafico finisce col mese in corso', serie.at(-1).annomese === oggi && serie.at(-1).valore === PA.patrimonioNetto(), JSON.stringify(serie));
+
+  ok('grafico: una serie piatta resta visibile', costruisciSparkline([{ label: 'a', valore: 2 }, { label: 'b', valore: 2 }]).svg.includes('gradientUnits="userSpaceOnUse"'));
+  ok('bisogni: niente anni futuri', readFileSync(new URL('../js/components/bisogni.js', import.meta.url), 'utf8').includes('!eAnnoFuturo('));
+  Object.assign(state, prima);
+}
+
+console.log('\nRate dei prestiti nel giorno del piano (3.82)');
+{
+  const src = readFileSync(new URL('../js/services/prestitiService.js', import.meta.url), 'utf8');
+  ok('prestiti: la ricorrenza prende la data dal piano', /prossima:.*prossimaDi\(/.test(src));
+}
+
+console.log('\nGrafici leggibili (3.83)');
+{
+  const U = await import('../js/core/utils.js');
+  const { costruisciSparkline } = await import('../js/core/sparkline.js');
+  const EN = await import('../js/services/energiaService.js');
+  ok('importi corti: 940, 2,4k, 2k, 34k, 1,2M, -1,5k', [940, 2399, 2000, 33877, 1.2e6].map(U.fmtCorto).join(' ') === '940 2,4k 2k 34k 1,2M' && /^[-−]1,5k$/.test(U.fmtCorto(-1500)), [940, 2399, 2000, 33877, 1.2e6].map(U.fmtCorto).join(' '));
+  ok('importi corti: 999,7 e 9.980 non diventano "1000" o "10,0k"', U.fmtCorto(999.7) === '1k' && U.fmtCorto(9980) === '10k', U.fmtCorto(999.7) + ' ' + U.fmtCorto(9980));
+  // un gradino: la curva non deve mai uscire dal minimo e dal massimo dei dati
+  const { svg, dataAttr } = costruisciSparkline([0, 0, 0, 100, 100, 100].map((v, i) => ({ label: String(i), valore: v })), { vh: 150, padTop: 16, padBot: 30, fmtScala: U.fmtCorto });
+  const linea = svg.match(/<path d="(M[^"]+)" fill="none"/)[1];
+  const ys = [...linea.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(m => Number(m[2]));
+  ok('curva: nessuna gobba fuori dai dati', Math.min(...ys) >= 15.9 && Math.max(...ys) <= 120.1, `${Math.min(...ys)} ${Math.max(...ys)}`);
+  ok('scala: massimo e minimo scritti, tocco allineato', svg.includes('>100</text>') && svg.includes('>0</text>') && dataAttr.includes('data-sx="40"'));
+  ok('voci di costo: tutte tinte diverse, uguali nella singola bolletta', new Set(EN.VOCI_COSTO.map(v => v.colore)).size === EN.VOCI_COSTO.length
+    && EN.composizioneBolletta({ totale: 10, materia: 5, iva: 5 })[1].colore === EN.VOCI_COSTO.find(v => v.k === 'iva').colore);
+  const css = readFileSync(new URL('../css/styles.css', import.meta.url), 'utf8');
+  const comp = readdirSync(new URL('../js/components/', import.meta.url)).map(f => readFileSync(new URL(`../js/components/${f}`, import.meta.url), 'utf8')).join('\n');
+  const piccoli = [...(css + comp).matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)].map(m => Number(m[1])).filter(n => n < 11);
+  ok('nessun testo sotto gli 11px, grafici compresi', !piccoli.length, piccoli.join());
+}
+
+console.log('\nUso col dito (3.84)');
+{
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  ok('si puo\' ingrandire con due dita', !/user-scalable=no|maximum-scale/.test(html));
+  const css = readFileSync(new URL('../css/styles.css', import.meta.url), 'utf8');
+  const campi = [...css.matchAll(/^([^\n{]*(?:sheet-input|\.bp-in|\.fld|searchbar input)[^\n{]*)\{([^}]*)\}/gm)]
+    .map(m => [m[1], (m[2].match(/font-size:([\d.]+)px/) || [])[1]]).filter(([sel, f]) => f && Number(f) < 16 && !/label$/.test(sel.trim()));
+  ok('campi a 16px: iOS non ingrandisce la pagina scrivendo', !campi.length, JSON.stringify(campi));
+}
+
+
+console.log('\nIcone (3.85)');
+{
+  const { ICONA_MACRO, iconaMacro, UI_SVG } = await import('../js/core/icons.js');
+  const pari = new Set(['casa', 'fisco', 'investimento']); // stesso significato della macro
+  const viste = new Map(), doppie = [];
+  for (const [k, v] of [...Object.entries(ICONA_MACRO), ...Object.entries(UI_SVG).filter(([n]) => !pari.has(n))]) {
+    if (viste.has(v)) doppie.push(`${k}=${viste.get(v)}`);
+    viste.set(v, k);
+  }
+  ok('nessuna voce diversa condivide lo stesso disegno', !doppie.length, doppie.join());
+  ok('una macro dal nome simile trova la sua icona, le altre i tre puntini', iconaMacro('Cibo e bevande') === ICONA_MACRO['Cibo']
+    && iconaMacro('Palestra') === ICONA_MACRO['Sport'] && iconaMacro('Qualcosa') === ICONA_MACRO['Altro'] && iconaMacro('') === ICONA_MACRO['Altro']);
+}
+
+console.log('\nScritte e coerenza (3.86)');
+{
+  const U = await import('../js/core/utils.js');
+  const { leggiImporto } = await import('../js/components/operazioniInvestimento.js');
+  ok('meno vero ovunque, mai il trattino', U.fmtEUR(-5) === '−5,00\u00a0€' && U.fmtPct(-3.2) === '−3,2%' && U.fmtVar(-8) === '−8%' && U.fmtVar(12) === '+12%' && U.fmtVar(-0.2) === '0%');
+  ok('un importo col meno vero si rilegge', leggiImporto('−1.234,50 €') === -1234.5);
+  const dir = new URL('../js/components/', import.meta.url);
+  const src = readdirSync(dir).map(f => [f, readFileSync(new URL(f, dir), 'utf8')]);
+  ok('variazioni sempre da fmtVar', !src.some(([, s]) => /\? '\+' : ''\}\$\{[\w.]+\}%/.test(s)));
+  // etichette brevi: nessun testo fisso oltre gli 80 caratteri (le conferme sono dialoghi, a parte)
+  const lunghi = src.flatMap(([f, s]) => [...s.matchAll(/<(?:p|div)[^<>`]*class="(?:meta|fr-sub|eprice-note)[^<>`]*>([^<>`$]{81,})</g)].map(m => `${f}: ${m[1].slice(0, 40)}`));
+  ok('niente spiegazioni lunghe a video', !lunghi.length, lunghi.join(' | '));
+  const { fmtKpi } = await import('../js/components/andamento.js');
+  ok('KPI: arrotondamento e meno', fmtKpi(1.45, 'anni') === '1,5' && fmtKpi(-1.04, '%', true) === '−1,0%' && fmtKpi(-0.2, '%') === '0%');
+  ok('tetto dei desideri: una scheda sola', src.filter(([, s]) => s.includes('impostaTettoDesideri')).length === 0);
 }
 
 console.log(`\n${passati} passati, ${falliti} falliti\n`);

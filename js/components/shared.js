@@ -1,6 +1,6 @@
 // shared.js — Componenti UI riutilizzabili (bottom sheet, righe, selettori).
 
-import { escapeHtml, fmtEUR, fmtDataEstesa, todayISO } from '../core/utils.js';
+import { escapeHtml, fmtEUR, fmtVar, fmtDataEstesa, todayISO, conta } from '../core/utils.js';
 import { iconaMacro, iconaTipo } from '../core/icons.js';
 import { listaMacro, categorieDi, sottocategorieDi } from '../services/categorieService.js';
 import { eContoFondo, contributiBusteFino } from '../services/fondoPensioneService.js';
@@ -8,6 +8,7 @@ import { TIPOLOGIE, MACRO_INVESTIMENTI } from '../services/strumentiService.js';
 import { importaBackup, caricaXlsx } from '../services/excelService.js';
 import { importaJSON } from '../services/backupService.js';
 import { state } from '../core/store.js';
+import { sincronizzaPrestiti } from '../services/prestitiService.js';
 import { contoPrincipale } from '../services/contiService.js';
 import { sottotitoloMovimento } from '../services/movimentiService.js';
 import { toast } from '../core/utils.js';
@@ -38,6 +39,15 @@ export const rigaContributiFondoHTML = (conto, stile = 'padding-left:16px') => e
     <div class="conto-chev">›</div>
   </div>` : '';
 
+// Riga "+4% vs 2025" sotto un numero: verde se la direzione e' quella buona, rosso se no,
+// grigio se non e' cambiato niente. Vuota senza un confronto onesto (v null).
+export const deltaKpiHTML = (v, contro, salireBene = false) => {
+  if (v == null) return '';
+  const n = Math.round(v);
+  const cls = n === 0 ? '' : (n > 0) === salireBene ? 'bene' : 'male';
+  return `<div class="d ${cls}">${fmtVar(n)} vs ${contro}</div>`;
+};
+
 // --- Bottom sheet generico ---
 export const apriSheet = (titolo, contenutoHTML, onMount, onClose) => {
   const bg = document.createElement('div');
@@ -47,7 +57,11 @@ export const apriSheet = (titolo, contenutoHTML, onMount, onClose) => {
     <div class="sheet-body">${contenutoHTML}</div>
   </div>`;
   document.body.appendChild(bg);
-  const chiudi = () => { bg.remove(); if (onClose) { const f = onClose; onClose = null; f(); } };
+  // cambiando pagina (indietro, swipe) la scheda si chiude: prima restava sopra alla nuova
+  const qui = location.hash;
+  const seCambia = () => { if (location.hash !== qui) chiudi(); };
+  window.addEventListener('hashchange', seCambia);
+  const chiudi = () => { window.removeEventListener('hashchange', seCambia); bg.remove(); if (onClose) { const f = onClose; onClose = null; f(); } };
   bg.addEventListener('click', (e) => { if (e.target === bg) chiudi(); });
   bg.querySelector('.sheet-close').addEventListener('click', chiudi);
   if (onMount) onMount(bg.querySelector('.sheet-body'), chiudi);
@@ -161,7 +175,7 @@ export const calcolaDelta = (valore, riferimento, invertiColore = false) => {
   // per le spese, "su" è peggio (rosso); invertiColore per casi dove su è meglio
   const peggio = invertiColore ? !su : su;
   return {
-    testo: `${su ? '+' : ''}${pct}% vs mese tipico`,
+    testo: `${fmtVar(pct)} vs mese tipico`,
     classe: peggio ? 'worse' : 'better',
   };
 };
@@ -241,18 +255,23 @@ export const abilitaSwipeIndietro = (el, onBack) => {
 export const ripristinaDaFile = async (file) => {
   if (!file) return false;
   if (state.movimenti.length && !(await conferma('Il ripristino SOSTITUISCE i dati attuali con quelli presenti nel backup. Continuare?', { titolo: 'Ripristino backup', ok: 'Ripristina', danger: true }))) return false;
+  // solo gli elenchi che qui avevano davvero qualcosa (su un telefono nuovo: nessuno)
+  const pieni = new Set(Object.keys(state).filter(k => Array.isArray(state[k]) && state[k].length));
+  if (state.mutuo) pieni.add('mutuo');
   try {
     const isJSON = file.name.toLowerCase().endsWith('.json');
     if (!isJSON) {
       try { await caricaXlsx(); } catch { toast('Per i file Excel serve la connessione la prima volta. Usa un backup .json.'); return false; }
     }
     const r = isJSON ? await importaJSON(file) : await importaBackup(file);
-    let msg = `Ripristinati ${r.movimenti} movimenti`;
+    let msg = `Ripristinati ${conta(r.movimenti, 'movimento', 'movimenti')}`;
     if (r.preservati && r.preservati.length) {
       const nomi = { mutuo: 'mutuo', finanziamenti: 'finanziamenti', ricorrenti: 'ricorrenti', eventiMutuo: 'eventi', tag: 'tag' };
-      const lista = r.preservati.map(s => nomi[s] || s).filter(Boolean);
+      const lista = r.preservati.filter(s => pieni.has(s)).map(s => nomi[s] || s);
       if (lista.length) msg += ` · ${lista.join(', ')} mantenuti dal dispositivo`;
     }
+    // le ricorrenze dei prestiti seguono subito il piano, senza aspettare il prossimo avvio
+    try { await sincronizzaPrestiti(); } catch (e) { console.error('Allineamento prestiti non riuscito:', e); }
     toast(msg);
     navigate('spese');
     return true;

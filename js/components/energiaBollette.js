@@ -2,14 +2,14 @@
 // form inserimento/modifica bolletta, dettaglio singola bolletta, storico completo.
 
 import { state } from '../core/store.js';
-import { fmtEUR, escapeHtml, round2, fmtNum } from '../core/utils.js';
+import { fmtEUR, escapeHtml, round2, fmtNum, conta } from '../core/utils.js';
 import { navigate, currentRoute } from '../core/router.js';
 import { toast } from '../core/utils.js';
 import { safeWrite } from '../core/db.js';
 import { conferma } from './shared.js';
 import {
   bollettaById, kpiBolletta, composizioneBolletta, componiBolletta, giorniTra, salvaBolletta, eliminaBolletta,
-  fornitoriUsati, bolletteComplete, aggregatoAnno, anniDisponibili, mese3, bolletteOrdinate,
+  fornitoriUsati, bolletteComplete, anniDisponibili, mese3, bolletteOrdinate,
 } from '../services/energiaService.js';
 import { _rigaBollettaHTML } from './energia.js';
 
@@ -45,7 +45,7 @@ export const renderBollettaForm = async (root) => {
       <div class="fld"><label for="f-off">Offerta <span class="opt">(facoltativo)</span></label>
         <input id="f-off" value="${escapeHtml(b.offerta || '')}" placeholder="Nome dell'offerta" class="sheet-input">
       </div>
-      <div class="frow">
+      <div class="due-campi">
         <div class="fld"><label for="f-dal">Periodo dal</label><input type="date" id="f-dal" value="${b.dal || ''}" class="sheet-input"></div>
         <div class="fld"><label for="f-al">al</label><input type="date" id="f-al" value="${b.al || ''}" class="sheet-input"></div>
       </div>
@@ -74,19 +74,19 @@ export const renderBollettaForm = async (root) => {
 
     <div class="section-lbl"><span>Dettaglio costi <span class="opt">· facoltativo</span></span></div>
     <div class="card">
-      <div class="frow">
+      <div class="due-campi">
         <div class="fld"><label for="f-materia">Materia energia (€)</label><input type="text" inputmode="decimal" id="f-materia" value="${val(b.materia)}" class="sheet-input" style="color:var(--blue-2)"></div>
         <div class="fld"><label for="f-trasp">Trasporto (€)</label><input type="text" inputmode="decimal" id="f-trasp" value="${val(b.trasporto)}" class="sheet-input"></div>
       </div>
-      <div class="frow">
+      <div class="due-campi">
         <div class="fld"><label for="f-oneri">Oneri (€)</label><input type="text" inputmode="decimal" id="f-oneri" value="${val(b.oneri)}" class="sheet-input"></div>
         <div class="fld"><label for="f-accise">Accise (€)</label><input type="text" inputmode="decimal" id="f-accise" value="${val(b.accise)}" class="sheet-input"></div>
       </div>
-      <div class="frow">
+      <div class="due-campi">
         <div class="fld"><label for="f-iva">IVA (€)</label><input type="text" inputmode="decimal" id="f-iva" value="${val(b.iva)}" class="sheet-input"></div>
         <div class="fld"><label for="f-canone">Canone TV (€)</label><input type="text" inputmode="decimal" id="f-canone" value="${val(b.canone)}" class="sheet-input"></div>
       </div>
-      <div class="fld"><label for="f-altri">Altri importi (€, anche negativi per sconti)</label><input type="text" inputmode="decimal" id="f-altri" value="${val(b.altri)}" class="sheet-input"></div>
+      <div class="fld"><label for="f-altri">Altri importi (€, sconti col meno)</label><input type="text" inputmode="decimal" id="f-altri" value="${val(b.altri)}" class="sheet-input"></div>
     </div>
 
     <div class="u-mt-18"><button class="btn btn-primary" id="f-salva">${esistente ? 'Salva modifiche' : 'Salva bolletta'}</button></div>
@@ -144,9 +144,9 @@ export const renderBollettaForm = async (root) => {
           const { salvaConsumiMensili } = await import('../services/energiaService.js');
           const esito = await salvaConsumiMensili(mensili);
           if (esito.conflitti.length) {
-            nota = ` · ATTENZIONE: ${esito.conflitti.length} mesi non coincidono con l'archivio`;
+            nota = ` · ATTENZIONE: ${conta(esito.conflitti.length, 'mese', 'mesi')} con valori diversi dall'archivio`;
           } else if (esito.nuovi) {
-            nota = ` · ${esito.nuovi} mesi di consumo reale aggiunti`;
+            nota = ` · ${conta(esito.nuovi, 'mese', 'mesi')} di consumo reale in più`;
           }
         }
         toast(campiTrovati >= 3
@@ -163,7 +163,7 @@ export const renderBollettaForm = async (root) => {
   }
 
   root.querySelector('#f-salva').addEventListener('click', async () => {
-    const numF = (id) => { const v = root.querySelector(id).value.trim().replace(',', '.'); return v === '' ? null : parseFloat(v); };
+    const numF = (id) => { const v = root.querySelector(id).value.trim().replace('−', '-').replace(',', '.'); return v === '' ? null : parseFloat(v); };
     const intF = (id) => { const v = root.querySelector(id).value.trim(); return v === '' ? 0 : parseInt(v) || 0; };
     const forn = root.querySelector('#f-forn').value.trim();
     const dal = root.querySelector('#f-dal').value, al = root.querySelector('#f-al').value;
@@ -222,8 +222,8 @@ export const renderBollettaDettaglio = async (root) => {
 
     <div class="det-grid">
       <div class="det-cell"><div class="k">Consumo</div><div class="v num">${b.kwhTot}<span class="u-fs-11"> kWh</span></div></div>
-      <div class="det-cell"><div class="k">€/kWh medio</div><div class="v num">${k ? k.eurKwh.toFixed(3) : '—'}</div></div>
-      <div class="det-cell"><div class="k">€/giorno</div><div class="v num">${k && k.eurGiorno != null ? k.eurGiorno.toFixed(2) : '—'}</div></div>
+      <div class="det-cell"><div class="k">€/kWh medio</div><div class="v num">${k ? fmtNum(k.eurKwh, 3) : '—'}</div></div>
+      <div class="det-cell"><div class="k">€/giorno</div><div class="v num">${k && k.eurGiorno != null ? fmtNum(k.eurGiorno, 2) : '—'}</div></div>
     </div>
 
     ${totFasce > 0 ? `
@@ -240,7 +240,7 @@ export const renderBollettaDettaglio = async (root) => {
       ${comp.map(v => `<div class="ecomp-row">
         <div class="ecomp-nm">${escapeHtml(v.nome)}</div>
         <div class="ecomp-bar"><div class="ecomp-fill" style="width:${v.pct}%;background:${v.colore}"></div></div>
-        <div class="ecomp-val num">${v.val.toFixed(2)}</div>
+        <div class="ecomp-val num">${fmtEUR(v.val)}</div>
       </div>`).join('')}
     </div>` : ''}
 

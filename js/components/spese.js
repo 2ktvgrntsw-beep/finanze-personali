@@ -2,7 +2,7 @@
 // Vista per periodo (Settimana/Mese/Anno) delle spese per categoria, con drill-down.
 
 import { state, movimentiDelMese } from '../core/store.js';
-import { fmtEUR, fmtEUR0, fmtPct, nomeMese, annomese, todayISO, toISO, escapeHtml } from '../core/utils.js';
+import { fmtEUR, fmtEUR0, fmtPct, nomeMese, annomese, todayISO, toISO, escapeHtml, fmtCorto } from '../core/utils.js';
 import { iconaMacro, UI_SVG } from '../core/icons.js';
 import { navigate } from '../core/router.js';
 import {
@@ -210,7 +210,6 @@ export const renderSpese = async (root) => {
 // in corso come se fosse finito: a metà mese mostrava un crollo che non c'era, in
 // contraddizione col "+x% vs ritmo abituale" del riquadro sopra.
 const G = { W: 320, H: 168, L: 34, R: 10, T: 12, B: 24 };
-const _k = (n) => n >= 1000 ? (Math.round(n / 100) / 10).toString().replace('.', ',') + 'k' : String(Math.round(n));
 const _scala = (r) => {
   const yMax = Math.max(1, ...r.cumulato, ...r.p75, ...(r.precedente || []), r.proiezione) * 1.08;
   return {
@@ -238,7 +237,7 @@ const _ritmoCard = (r, nomeM, nomePrec) => {
   let griglia = '';
   for (let v = 0; v < yMax; v += passo) {
     griglia += `<line x1="${G.L}" x2="${G.W - G.R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="rg"/>`
-      + `<text x="${G.L - 6}" y="${(y(v) + 3.5).toFixed(1)}" class="ry">${_k(v)}</text>`;
+      + `<text x="${G.L - 6}" y="${(y(v) + 3.5).toFixed(1)}" class="ry">${fmtCorto(v)}</text>`;
   }
   // asse: giorni 1-10-20-fine per il mese; iniziali dei mesi (al giorno 1 di ciascuno) per l'anno
   const ticks = r.anno

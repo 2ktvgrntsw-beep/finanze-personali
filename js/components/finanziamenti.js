@@ -2,7 +2,7 @@
 // (residuo, barra avanzamento, rate pagate/totali, prossima, scadenza, piano espandibile).
 
 import { state } from '../core/store.js';
-import { fmtEUR, escapeHtml, fmtData, todayISO } from '../core/utils.js';
+import { fmtEUR, escapeHtml, fmtData, todayISO, conta, fmtPct } from '../core/utils.js';
 import { statoPrestito, saveFinanziamento, deleteFinanziamento } from '../services/prestitiService.js';
 import { apriSheet, apriDataNativa, apriSelettoreCategoria, conferma } from './shared.js';
 import { toast } from '../core/utils.js';
@@ -36,7 +36,7 @@ export const renderFinanziamenti = async (root) => {
       </div>`;
   }).join('');
 
-  root.innerHTML = (cards || `<div class="empty"><div class="big-ic">${UI_SVG.conto}</div>Nessun finanziamento attivo</div>`) +
+  root.innerHTML = (cards || `<div class="empty"><div class="big-ic">${UI_SVG.prestito}</div>Nessun finanziamento attivo</div>`) +
     `<div class="u-mt-16"><button class="btn btn-primary" id="nuovo">Nuovo finanziamento</button></div>`;
 
   root.querySelectorAll('[data-fin]').forEach(el => el.addEventListener('click', () => { _apertoId = el.dataset.fin; renderFinanziamenti(root); }));
@@ -70,8 +70,8 @@ const _renderDettaglio = (root, f) => {
     <div class="section-lbl"><span>Dettagli</span><span class="u-c-accent u-fs-11 u-cur-pointer" id="edit">Modifica</span></div>
     <div class="card">
       <div style="display:flex;justify-content:space-between;padding:6px 0"><span class="meta">Importo iniziale</span><span class="num">${fmtEUR(f.importo_iniziale)}</span></div>
-      <div style="display:flex;justify-content:space-between;padding:6px 0"><span class="meta">Tasso annuo</span><span class="num">${f.tasso}%</span></div>
-      <div style="display:flex;justify-content:space-between;padding:6px 0"><span class="meta">Durata</span><span class="num">${f.durata_mesi} mesi</span></div>
+      <div style="display:flex;justify-content:space-between;padding:6px 0"><span class="meta">Tasso annuo</span><span class="num">${fmtPct(f.tasso)}</span></div>
+      <div style="display:flex;justify-content:space-between;padding:6px 0"><span class="meta">Durata</span><span class="num">${conta(f.durata_mesi, 'mese', 'mesi')}</span></div>
       <div style="display:flex;justify-content:space-between;padding:6px 0"><span class="meta">Prossima rata</span><span class="num">${s.prossimaData ? fmtData(s.prossimaData) : '—'}</span></div>
       <div style="display:flex;justify-content:space-between;padding:6px 0"><span class="meta">Conto</span><span>${escapeHtml(f.conto || '—')}</span></div>
     </div>

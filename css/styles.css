@@ -164,7 +164,7 @@ body{
 
 .bottom-nav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--txt-3);
   font-size:11px;font-weight:600;text-decoration:none;cursor:pointer;position:relative;padding-top:4px;transition:color .15s;min-width:0;white-space:nowrap}
-@media (max-width:359px){.bottom-nav a{font-size:9.5px;letter-spacing:-.02em}}
+@media (max-width:359px){.bottom-nav a{font-size:11px;letter-spacing:-.04em}}
 
 .bottom-nav a .ni{width:24px;height:24px;display:flex;align-items:center;justify-content:center}
 
@@ -242,15 +242,10 @@ body{
 
 /* ------------------------------------------------------------ Ricorrenti */
 
-.rec-hero{background:linear-gradient(150deg,#1A1730,#0E0C18);border-radius:var(--r);padding:22px;position:relative;overflow:hidden;margin-bottom:4px}
 
-.rec-hero::after{content:'';position:absolute;right:-40px;top:-40px;width:160px;height:160px;background:radial-gradient(circle,var(--accent-glow),transparent 70%);pointer-events:none}
 
-.rec-hero .lbl{font-size:12px;color:var(--txt-2);text-transform:uppercase;letter-spacing:.05em}
 
-.rec-hero .big{font-size:32px;font-weight:850;margin:6px 0 2px}
 
-.rec-hero .sub{font-size:13px;color:var(--txt-2)}
 
 .recrow{display:flex;align-items:center;gap:14px;padding:13px 4px}
 
@@ -337,11 +332,11 @@ body{
 
 .yearchart{background:var(--surface);border-radius:var(--r);padding:20px 14px 12px;margin-top:16px;border:1px solid rgba(38,38,47,.6)}
 
-.yc-bars{display:flex;align-items:flex-end;gap:6px;height:130px}
+.yc-bars{display:flex;align-items:flex-end;gap:6px}
 
-.yc-bars .yb{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;cursor:pointer}
+.yc-bars .yb{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;justify-content:flex-end;cursor:pointer}
 
-.yc-bars .yb span{font-size:10px;color:var(--txt-3)}
+.yc-bars .yb span{font-size:11px;line-height:1.1;color:var(--txt-3);white-space:nowrap}
 
 
 /* ------------------------------------------------------------- Buttons */
@@ -459,7 +454,7 @@ input[type=date]{color-scheme:dark}
 
 /* input generico nei bottom sheet */
 
-.sheet-input{width:100%;padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);color:var(--txt);font-size:15px;margin:6px 0 12px;font-family:var(--font)}
+.sheet-input{width:100%;padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);color:var(--txt);font-size:16px;margin:6px 0 12px;font-family:var(--font)}
 
 select.sheet-input{color-scheme:dark}
 
@@ -640,7 +635,7 @@ button,.hbtn,.numpad button,.seg button,.mov,.catrow,.chip,.frow .fval,.type-swi
 
 .app-header.sub #btn-add{order:7;margin-left:auto}
 
-#head-seg .seg{margin:0;padding:3px;max-width:270px;width:100%}
+#head-seg .seg{margin:0;padding:3px;width:178px}
 
 #head-seg .seg button{padding:8px 0;font-size:12.5px;border-radius:9px}
 
@@ -685,11 +680,8 @@ button,.hbtn,.numpad button,.seg button,.mov,.catrow,.chip,.frow .fval,.type-swi
 .rio-riga.dragging{opacity:.6;border-color:var(--accent);background:var(--surface-2)}
 
 
-/* percorso della categoria DENTRO la card statistiche */
 
-.card-crumb{width:100%;padding:12px 16px 8px;border-bottom:1px solid var(--line);cursor:pointer;text-align:left}
 
-.card-crumb .cc-nome{display:block;font-size:17px;font-weight:750;margin-top:1px}
 
 
 /* analisi tag: suggerimenti a discesa + chip selezionati in cima */
@@ -725,15 +717,10 @@ button,.hbtn,.numpad button,.seg button,.mov,.catrow,.chip,.frow .fval,.type-swi
 input[type=date].sheet-input{-webkit-appearance:none;appearance:none}
 
 
-/* card-crumb centrata (analisi drill): nome al centro, freccia risalita a sx */
 
-.card-crumb-center{position:relative;text-align:center;padding:11px 40px 9px}
 
-.card-crumb-center .cc-up{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:22px;color:var(--txt-2)}
 
-.card-crumb-center .cc-nome{display:block;font-size:17px;font-weight:750;line-height:1.1}
 
-.card-crumb-center .cc-ctx{display:block;font-size:11px;color:var(--txt-3);margin-top:1px}
 
 
 /* titolo header centrato (pagine di modifica): margini laterali per non toccare Annulla/pulsanti */
@@ -1095,7 +1082,7 @@ input[type=date].sheet-input{-webkit-appearance:none;appearance:none}
 
 .net-filtro-riga{display:flex;align-items:center;justify-content:space-between;padding:8px 2px;font-size:14px;color:var(--txt)}
 
-.net-filtro-riga input{width:20px;height:20px;accent-color:var(--blue)}
+.net-filtro-riga input{accent-color:var(--blue)}
 
 /* wrap grafico a scomparsa */
 
@@ -1141,7 +1128,6 @@ input[type=date].sheet-input{-webkit-appearance:none;appearance:none}
 
 .obiettivo-set:active{transform:scale(.96)}
 
-.obiettivo-vuoto{color:var(--txt-2);font-size:13px;line-height:1.5;margin-bottom:10px}
 
 .obiettivo-attuale{color:var(--txt-2);font-size:13px}
 
@@ -1187,11 +1173,11 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 /* ═══════════════ SEZIONE ENERGIA ═══════════════ */
 .energia-hero{background:radial-gradient(120% 120% at 100% 0%,rgba(46,155,255,.10),transparent 55%),var(--surface-2)}
 .energia-hero .net-row{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px}
-.ehero-forn{font-size:12.5px;color:var(--txt-2);line-height:1.5}
+.ehero-forn{text-align:left;font-size:12.5px;color:var(--txt-2);line-height:1.5}
 .ehero-forn b{color:var(--txt);font-weight:600}
 .ebadge{background:rgba(34,227,154,.12);color:var(--up);font-size:11px;font-weight:600;padding:4px 9px;border-radius:8px;white-space:nowrap}
 .ehero-imp{font-size:40px;font-weight:700;line-height:1}
-.ehero-meta{display:flex;gap:14px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.ehero-meta{display:grid;grid-template-columns:auto auto auto;justify-content:space-between;text-align:left;gap:14px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .ehero-meta .k{font-size:11px;color:var(--txt-3);text-transform:uppercase;letter-spacing:.04em}
 .ehero-meta .v{font-size:16px;font-weight:600;margin-top:2px}
 .ehero-meta > div{min-width:0}
@@ -1203,8 +1189,8 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 .ekpi .v{font-size:22px;font-weight:700}
 @media (max-width:359px){.ekpi .v{font-size:18px}.ekpi{padding:12px}}
 .ekpi .v small{font-size:12px;color:var(--txt-2)}
-.ekpi .d{font-size:11px;margin-top:3px}
-.ekpi .d.up{color:var(--down)}.ekpi .d.down{color:var(--up)}
+.ekpi .d{font-size:11px;margin-top:3px;color:var(--txt-3)}
+.ekpi .d.bene{color:var(--up)}.ekpi .d.male{color:var(--down)}
 
 .eyear{display:flex;align-items:center;gap:2px;background:var(--surface-3);border:1px solid var(--line);border-radius:10px;padding:0 2px}
 .eyear button{background:none;border:0;color:var(--txt-2);font-size:20px;cursor:pointer;padding:0;line-height:1;min-width:36px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:8px}
@@ -1217,12 +1203,12 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 .estack{display:block}
 .ebars-area{display:flex;align-items:flex-end;gap:6px}
 .escol{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;cursor:pointer;transition:opacity .15s}
-.ebars-area.has-sel .escol:not(.sel){opacity:.35}
+.ebars-area.has-sel .escol:not(.sel) .ebar-wrap{opacity:.6}
 .escol.sel .ebar-wrap{outline:1.5px solid var(--blue-2);outline-offset:2px}
-.estot{font-size:9.5px;color:var(--txt-2);font-weight:600;letter-spacing:-.02em}
+.estot{font-size:11px;white-space:nowrap;color:var(--txt-2);font-weight:600;letter-spacing:-.02em}
 .ebar-wrap{width:100%;max-width:30px;margin:0 auto;display:flex;flex-direction:column-reverse;border-radius:5px 5px 0 0;overflow:hidden}
 .ebar-seg{width:100%}
-.eslbl{font-size:10px;color:var(--txt-3);font-weight:600}
+.eslbl{font-size:11px;color:var(--txt-3);font-weight:600}
 .ebar-detail{margin-top:12px;padding:10px 12px;background:var(--surface-3);border-radius:11px;min-height:40px}
 .ebar-detail:empty{display:none}
 .ebar-detail .ed-title{font-size:12.5px;font-weight:700;margin-bottom:6px}
@@ -1323,9 +1309,10 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 .lbl-link .lbl-chev{font-size:14px;line-height:1}
 .hm-grid{display:grid;gap:3px}
 .hm-cell,.hm-head{min-width:0;overflow:hidden}
-.hm-head{font-size:9.5px;color:var(--txt-2);text-align:center;font-weight:600;padding-bottom:2px}
-.hm-lbl{font-size:9.5px;color:var(--txt-3);display:flex;align-items:center;font-weight:600}
-.hm-cell{border-radius:5px;font-size:8.5px;font-weight:600;display:flex;align-items:center;justify-content:center;min-height:24px;letter-spacing:-.02em}
+.hm-head{font-size:11px;color:var(--txt-2);text-align:center;font-weight:600;padding-bottom:2px}
+.hm-lbl{font-size:11px;color:var(--txt-3);display:flex;align-items:center;font-weight:600}
+.hm-cell{border-radius:5px;font-size:11px;font-weight:600;color:var(--txt);cursor:pointer;display:flex;align-items:center;justify-content:center;min-height:30px;letter-spacing:-.04em}
+.hm-cell.sel{outline:1.5px solid var(--txt);outline-offset:-1px}
 .hm-cell.vuota{background:var(--surface-3);opacity:.35}
 .fr-row{padding:9px 0;border-bottom:1px solid var(--line)}
 .fr-row:last-of-type{border-bottom:0}
@@ -1513,7 +1500,7 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 .kpi-chart{width:100%;height:auto;display:block;margin-bottom:10px}
 .kpi-chart .kpi-base{stroke:var(--line);stroke-width:1}
 .kpi-chart .kpi-obj{stroke:var(--txt-2);stroke-width:1;stroke-dasharray:4 4}
-.kpi-chart .kpi-ax{fill:var(--txt-3);font-size:10px}
+.kpi-chart .kpi-ax{fill:var(--txt-3);font-size:11px;paint-order:stroke;stroke:var(--surface-2);stroke-width:3px}
 .kpi-chart .kpi-lab{fill:var(--txt);font-size:11px;font-weight:600}
 .kpi-tab{width:100%;border-collapse:collapse;font-size:13px}
 .kpi-tab th{color:var(--txt-3);font-weight:500;text-align:right;padding:4px 4px 6px}
@@ -1523,13 +1510,19 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 /* v3.39 — Bilancio: grafico del tasso, tabella, dettaglio a cascata */
 .bil-ch{display:flex;align-items:stretch;gap:5px;margin-top:10px}
 .bil-col{flex:1;display:flex;flex-direction:column;align-items:center;cursor:pointer;min-width:0}
-.bil-col-v{font-size:10px;line-height:14px;white-space:nowrap}
+.bil-col-v{font-size:11px;line-height:16px;letter-spacing:-.02em;white-space:nowrap}
 .bil-col-area{width:100%;display:flex;flex-direction:column;justify-content:flex-end;flex:none}
 .bil-col-bar{width:100%;background:var(--up);border-radius:3px 3px 0 0}
 .bil-col-neg{width:100%;border-top:1px solid var(--line);flex:none}
 .bil-col.on .bil-col-bar,.bil-col.on .bil-col-neg>div{outline:1.5px solid var(--txt);outline-offset:1px}
-.bil-ch-lbl{display:flex;gap:5px;margin-top:4px}
-.bil-ch-lbl span{flex:1;text-align:center;font-size:10px}
+.bil-ch-lbl{font-size:11px;color:var(--txt-3);margin-top:4px}
+.elegend i.tratto{width:14px;height:0;border-radius:0;border-top:1.5px dashed var(--txt-2);background:none}
+.ng-tit{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:16px 0 10px}
+.spark-testa{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.spark-testa .spark-title{margin:0}
+.spark-ax{fill:var(--txt-3);font:600 11px var(--font-inst)}
+.spark-ax.fine{fill:var(--blue-2)}
+.spark-riga{stroke:var(--line);stroke-width:1}
 .bil-tr{display:grid;grid-template-columns:52px 1fr 1fr 1fr 42px;gap:4px;align-items:center;padding:9px 4px;border-top:1px solid var(--line);font-size:13px;cursor:pointer}
 .bil-tr.h{border-top:0;color:var(--txt-2);font-size:11px;cursor:default}
 .bil-tr span{text-align:right;white-space:nowrap}
@@ -1551,7 +1544,7 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 .bp-campo:last-child{border-bottom:0}
 .bp-lbl{flex:1;min-width:0;font-size:14.5px;color:var(--txt);line-height:1.3}
 .bp-lbl small{display:block;font-size:11.5px;color:var(--txt-3);margin-top:2px}
-.bp-in{flex:none;width:128px;height:38px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--txt);font-family:var(--font);font-size:15px;text-align:right;outline:none}
+.bp-in{flex:none;width:128px;height:38px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--txt);font-family:var(--font);font-size:16px;text-align:right;outline:none}
 .bp-in:focus{border-color:var(--accent)}
 .bp-in.pdf{border-color:rgba(46,155,255,.55);background:rgba(46,155,255,.08)}
 .bp-sel{width:150px;text-align:left;text-align-last:right;appearance:none;-webkit-appearance:none}
@@ -1568,7 +1561,7 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 .ritmo-graf{position:relative;margin-top:10px}
 .ritmo-svg{width:100%;height:auto;display:block;touch-action:pan-y}
 .ritmo-svg .rg{stroke:var(--line);stroke-width:1}
-.ritmo-svg .ry,.ritmo-svg .rx{fill:var(--txt-3);font-size:9.5px;font-family:var(--font)}
+.ritmo-svg .ry,.ritmo-svg .rx{fill:var(--txt-3);font-size:11px;font-family:var(--font)}
 .ritmo-svg .ry{text-anchor:end}
 .ritmo-svg .rx{text-anchor:middle}
 .ritmo-svg .rf{fill:rgba(139,150,171,.13);stroke:none}
@@ -1613,7 +1606,7 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 .app-header.sub .title .crumb{display:none}
 .hbtn.back{height:36px;padding:0 4px 0 0;margin-left:-8px}
 .hbtn.back .back-chev{font-size:30px;font-weight:300;line-height:1;margin-top:-3px}
-.hbtn.back .back-lbl{font-size:16px;font-weight:450;max-width:84px;letter-spacing:-.01em}
+.hbtn.back .back-lbl{font-size:16px;font-weight:450;max-width:78px;letter-spacing:-.01em}
 .hbtn.back:active{background:transparent;opacity:.5;transform:none}
 
 /* Una tantum (3.60): riga in fondo alla card Andamento e pagina #/una-tantum */
@@ -1694,7 +1687,6 @@ input.sw:checked::after{transform:translateX(20px)}
 .u-fw-700{font-weight:700!important}
 .u-fw-750{font-weight:750!important}
 .u-fwr-wrap{flex-wrap:wrap!important}
-.u-lh-1_5{line-height:1.5!important}
 .u-m-10-4{margin:10px 4px!important}
 .u-m-4-0-12{margin:4px 0 12px!important}
 .u-m-6-0-0{margin:6px 0 0!important}
@@ -1817,3 +1809,47 @@ input.sw:checked::after{transform:translateX(20px)}
 .cf-nat div{display:flex;flex-direction:column;gap:2px}
 .cf-nat .lbl2{font-size:12px;color:var(--txt-2)}
 .cf-nat b{font-size:16px}
+.u-m-0{margin:0}
+
+/* ═══ 3.84: zone di tocco. Il segno resta piccolo, il dito trova almeno 44px ═══ */
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+.act,.section-lbl > span[id],.month-nav .arr,.sel-mini,.eyear button,.eprice-toggle button,.obiettivo-set,.kpi-obiettivo,.filtri-btn,.q-clear,#clear-filtro,#btn-annulla,.sheet-close,.bil-nav .hbtn,.app-header .hbtn{position:relative}
+.act::after,.section-lbl > span[id]::after,.month-nav .arr::after,.sel-mini::after,.eyear button::after,.eprice-toggle button::after,.obiettivo-set::after,.kpi-obiettivo::after,.filtri-btn::after,.q-clear::after,#clear-filtro::after,#btn-annulla::after,.sheet-close::after,.bil-nav .hbtn::after,.app-header .hbtn::after{content:'';position:absolute;inset:-9px -5px}
+.act::after,.section-lbl > span[id]::after{inset:-15px -8px}
+.month-nav .arr::after{inset:-7px -14px}
+.filtri-btn,.q-clear{position:absolute}
+.month-nav.withsel .sel-mini{position:absolute}
+.q-clear::after{inset:-12px -8px}
+#clear-filtro::after{inset:-14px -10px}
+.net-filtro-riga{min-height:44px;cursor:pointer}
+.net-filtro-riga input{width:24px;height:24px}
+@media (max-width:345px){#view-title:has(~ #head-seg .seg){display:none!important}}
+.mese-head{display:flex;align-items:baseline;gap:8px;min-height:48px;padding:13px 4px;border-bottom:1px solid var(--line);cursor:pointer;font-weight:650}
+.mese-head .meta{flex:1}
+.mese-head i{font-style:normal;color:var(--txt-3);transition:transform .15s}
+.mese-head.on i{transform:rotate(90deg)}
+
+/* ═══ Telefoni stretti ═══ */
+@media (max-width:359px){
+  .hero-spese{padding-left:14px;padding-right:14px}
+  .metrics-row .val{font-size:15px;letter-spacing:-.02em}
+  .metrics-row .lbl{letter-spacing:.02em}
+  .month-nav.withsel{gap:8px;padding-right:40px}
+  .month-nav.withsel .m{min-width:110px}
+  .tab-analisi{padding-left:8px;padding-right:8px}
+  .bil-tr{grid-template-columns:44px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 34px;gap:3px;padding-left:0;padding-right:0;font-size:12px;letter-spacing:-.03em}
+  .kpi-tab{font-size:12px;letter-spacing:-.03em}
+  .kpi-tab th,.kpi-tab td{padding-left:2px;padding-right:2px}
+  .tab-analisi button{font-size:12px;letter-spacing:-.02em;padding-left:0;padding-right:0}
+}
+
+/* ═══ Due valori affiancati (Ricorrenti) e campi a coppie (bolletta) ═══ */
+.due-valori{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);text-align:left}
+.due-valori > div + div{border-left:1px solid var(--line);padding-left:16px}
+.due-valori .v{font-family:var(--font-inst);font-size:24px;font-weight:700;margin:6px 0 4px}
+.due-valori .v.tr{color:var(--transfer)}
+.due-campi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.fld{min-width:0}
+.fld > label{display:block;font-size:13px;color:var(--txt-2)}
+.fld .seg-tab{margin:6px 0 14px}
+.fld .fasce-in{margin-top:8px}

@@ -4,13 +4,13 @@
 // tocco e toccando un movimento si apre la sua modifica. Numeri: kpiService.unaTantumAnno.
 
 import { navigate } from '../core/router.js';
-import { fmtEUR, todayISO, toast } from '../core/utils.js';
+import { fmtEUR, fmtNum, todayISO, toast } from '../core/utils.js';
 import { safeWrite } from '../core/db.js';
 import { unaTantumAnno, anniConMovimenti } from '../services/kpiService.js';
 import { togliTagBulk, TAG_UNA_TANTUM } from '../services/movimentiService.js';
 import { rigaMovimentoHTML, conferma } from './shared.js';
 
-const _pct = (t) => (t == null ? '—' : t.toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%');
+const _pct = (t) => (t == null ? '—' : fmtNum(t, 1) + '%');
 
 export const renderUnaTantum = (root, params = {}) => {
   document.getElementById('view-title').textContent = 'Una tantum';
@@ -50,8 +50,7 @@ export const renderUnaTantum = (root, params = {}) => {
         : '<div class="meta" style="padding:8px 2px">Nessuna nel ' + anno + '</div>'}
     </div>
 
-    <button class="btn btn-ghost u-w-100pc u-mt-12" id="ut-cerca">Cerca un movimento da segnare ›</button>
-    <p class="meta u-m-10-4">Restano nei totali; escono da risparmio libero e desideri.</p>`;
+    <button class="btn btn-ghost u-w-100pc u-mt-12" id="ut-cerca">Cerca un movimento da segnare ›</button>`;
 
   const vaiAnno = (a) => navigate('una-tantum', { anno: a });
   root.querySelector('#ut-prev').addEventListener('click', () => { if (i < anni.length - 1) vaiAnno(anni[i + 1]); });

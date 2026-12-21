@@ -3,7 +3,7 @@
 // "solo questa / future / anche passate").
 
 import { state } from '../core/store.js';
-import { fmtEUR, escapeHtml, round2, todayISO, fmtGiornoMese, fmtMeseAnno, fmtEURint } from '../core/utils.js';
+import { fmtEUR, escapeHtml, round2, todayISO, fmtGiornoMese, fmtMeseAnno, fmtEURint, conta } from '../core/utils.js';
 import { iconaMacro, iconaTipo, UI_SVG } from '../core/icons.js';
 import { ricorrentiAttive, saveRicorrente, deleteRicorrente, FREQUENZE, infoRicorrenza, costoAnnuoAbbonamenti } from '../services/ricorrentiService.js';
 import { applicaModificaAmbito } from '../services/movimentiService.js';
@@ -76,17 +76,17 @@ export const renderRicorrenti = async (root) => {
   };
 
   root.innerHTML = `
-    <div class="rec-hero" style="display:flex;gap:0;padding:0;overflow:hidden">
-      <div style="flex:1;padding:20px 16px;border-right:1px solid rgba(255,255,255,.08)">
-        <div class="lbl" style="color:var(--txt-2);font-size:11px;text-transform:uppercase;letter-spacing:.04em;min-height:26px;display:flex;align-items:flex-end">Spese questo mese</div>
-        <div class="num" style="font-size:24px;font-weight:850;margin-top:4px;color:var(--down)">${fmtEUR(totSpese)}</div>
-        <div class="sub u-fs-11_5 u-c-txtm2 u-mt-2">${spese.length} ricorrenze</div>
-        ${annuoAbb > 0 ? `<div class="sub u-fs-11_5 u-c-txtm2 u-mt-2">Abbonamenti <span class="num">${fmtEURint(annuoAbb)}</span>/anno</div>` : ''}
+    <div class="net-card due-valori">
+      <div>
+        <div class="lbl2">Spese del mese</div>
+        <div class="v num u-c-down">${fmtEUR(totSpese)}</div>
+        <div class="meta">${conta(spese.length, 'ricorrenza', 'ricorrenze')}</div>
+        ${annuoAbb > 0 ? `<div class="meta">Abbonamenti <span class="num">${fmtEURint(annuoAbb)}</span>/anno</div>` : ''}
       </div>
-      <div style="flex:1;padding:20px 16px">
-        <div class="lbl" style="color:var(--txt-2);font-size:11px;text-transform:uppercase;letter-spacing:.04em;min-height:26px;display:flex;align-items:flex-end">Accantonato questo mese</div>
-        <div class="num" style="font-size:24px;font-weight:850;margin-top:4px;color:var(--transfer)">${fmtEUR(totTrasf)}</div>
-        <div class="sub u-fs-11_5 u-c-txtm2 u-mt-2">${trasf.length} trasferimenti</div>
+      <div>
+        <div class="lbl2">Accantonato</div>
+        <div class="v num tr">${fmtEUR(totTrasf)}</div>
+        <div class="meta">${conta(trasf.length, 'trasferimento', 'trasferimenti')}</div>
       </div>
     </div>
 
@@ -115,8 +115,7 @@ const _modificaRic = (root, id) => {
   if (r.origineMutuo) {
     const isMutuo = r.origineMutuo === 'mutuo-principale';
     apriSheet(escapeHtml(r.nome), `
-      <p class="meta u-mb-8">Questa ricorrenza è <b>collegata al ${isMutuo ? 'Mutuo' : 'Finanziamento'}</b>: importo, date e classificazione seguono automaticamente la scheda del prestito.</p>
-      <p class="meta u-mb-14">Per modificarla (rata, conto, descrizione delle rate, categoria) apri la scheda: le modifiche si rifletteranno qui da sole.</p>
+      <p class="meta u-mb-14">Segue la scheda del ${isMutuo ? 'mutuo' : 'finanziamento'}</p>
       <button class="btn btn-primary" id="lr-apri">Apri la scheda del ${isMutuo ? 'Mutuo' : 'Finanziamento'}</button>
     `, (body, chiudi) => {
       body.querySelector('#lr-apri').addEventListener('click', () => { chiudi(); navigate(isMutuo ? 'mutuo' : 'finanziamenti'); });

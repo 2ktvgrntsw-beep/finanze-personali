@@ -1,17 +1,17 @@
 // andamento.js — La card "Andamento" di Analisi e la pagina di dettaglio di ogni voce.
 // Solo disegno: i numeri vengono tutti da kpiService.
 
-import { escapeHtml, fmtEUR0, nomeMese, fmtGiornoMese, toast, todayISO } from '../core/utils.js';
+import { escapeHtml, fmtEUR0, fmtNum, nomeMese, fmtGiornoMese, toast, todayISO } from '../core/utils.js';
 import { navigate } from '../core/router.js';
 import { andamentoAnno, storicoKpi, kpiAnno, vocePer, unaTantumAnno, mattoniKpi, quotaObiettivo, obiettivoDi, obiettivoPredefinito, impostaObiettivo } from '../services/kpiService.js';
 import { apriSheet } from './shared.js';
 import { UI_SVG } from '../core/icons.js';
 
 // ─── formati ────────────────────────────────────────────────────────────────
-const _uno = (n) => (Math.round(n * 10) / 10).toFixed(1).replace('.', ',');
+const _uno = (n) => fmtNum(Math.round(n * 10) / 10, 1);
 export const fmtKpi = (v, unita, dettaglio = false) => {
   if (v == null) return '—';
-  if (unita === '%') return (dettaglio ? _uno(v) : Math.round(v)) + '%';
+  if (unita === '%') return (dettaglio ? _uno(v) : fmtNum(Math.round(v))) + '%';
   return _uno(v);
 };
 const _colStato = { ok: 'var(--up)', quasi: 'var(--warn)', no: 'var(--down)' };
@@ -115,13 +115,15 @@ const _grafico = (righe, def) => {
   const dati = righe.slice().reverse().filter(k => k.valore != null);
   if (dati.length < 2) return '';
   const obiettivo = righe[0].obiettivo;
-  const W = 340, H = 150, top = 14, bottom = 22, left = 4;
+  const W = 320, H = 154, top = 18, bottom = 22, left = 0;
   const vals = dati.map(k => k.valore);
   const max = Math.max(...vals, obiettivo || 0) * 1.1 || 1;
   const min = Math.min(0, ...vals);
   const y = (v) => top + (max - v) / (max - min) * (H - top - bottom);
   const passo = (W - left) / dati.length;
   const larg = Math.max(4, Math.min(22, passo - 4));
+  const testi = dati.map(k => fmtKpi(k.valore, def.unita));
+  const tuttiValori = Math.max(...testi.map(t => t.length)) * 6.4 <= passo;
   const barre = dati.map((k, i) => {
     const x = left + i * passo + (passo - larg) / 2;
     const y0 = y(0), y1 = y(k.valore);
@@ -129,18 +131,19 @@ const _grafico = (righe, def) => {
     const ultimo = i === dati.length - 1;
     return `<g><title>${k.anno}: ${fmtKpi(k.valore, def.unita, true)}${def.unita !== '%' ? ' ' + def.unita : ''}</title>
       <rect x="${x}" y="${Math.min(y0, y1)}" width="${larg}" height="${h}" rx="4" fill="${ultimo ? 'var(--accent)' : 'var(--accent-deep)'}" opacity="${ultimo ? 1 : 0.55}"/>
-      ${ultimo || i === 0 || i % 2 === dati.length % 2 ? `<text x="${x + larg / 2}" y="${H - 6}" text-anchor="middle" class="kpi-ax">'${String(k.anno).slice(2)}</text>` : ''}
-      ${ultimo ? `<text x="${x + larg / 2}" y="${Math.min(y0, y1) - 4}" text-anchor="middle" class="kpi-lab">${fmtKpi(k.valore, def.unita)}</text>` : ''}</g>`;
+      <text x="${x + larg / 2}" y="${H - 6}" text-anchor="middle" class="kpi-ax">'${String(k.anno).slice(2)}</text>
+      ${ultimo || tuttiValori ? `<text x="${x + larg / 2}" y="${Math.min(y0, y1) - 5}" text-anchor="middle" class="${ultimo ? 'kpi-lab' : 'kpi-ax'}">${testi[i]}</text>` : ''}</g>`;
   }).join('');
   const linea = obiettivo != null && obiettivo <= max
-    ? `<line x1="${left}" x2="${W}" y1="${y(obiettivo)}" y2="${y(obiettivo)}" class="kpi-obj"/><text x="${left}" y="${y(obiettivo) - 4}" class="kpi-ax">${def.voce === 'desideri' ? 'tetto' : 'obiettivo'}</text>` : '';
-  return `<svg class="kpi-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeHtml(def.etichetta)} per anno">
-    <line x1="${left}" x2="${W}" y1="${y(0)}" y2="${y(0)}" class="kpi-base"/>${barre}${linea}</svg>`;
+    ? `<line x1="${left}" x2="${W}" y1="${y(obiettivo)}" y2="${y(obiettivo)}" class="kpi-obj"/>` : '';
+  const legenda = linea ? `<div class="elegend"><span><i class="tratto"></i>${def.voce === 'desideri' ? 'tetto' : 'obiettivo'} ${_num(obiettivo)}${def.unita === '%' ? '%' : ` ${def.unita}`}</span></div>` : '';
+  return `${legenda}<svg class="kpi-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeHtml(def.etichetta)} per anno">
+    <line x1="${left}" x2="${W}" y1="${y(0)}" y2="${y(0)}" class="kpi-base"/>${linea}${barre}</svg>`;
 };
 
 // Sheet per cambiare l'obiettivo della voce (per i desideri: il tetto, lo stesso di Bisogni)
 const UNITA_OBIETTIVO = { risparmio: '% delle entrate', desideri: '% delle entrate', emergenza: 'mesi', investito: 'anni di spesa' };
-const _apriObiettivo = (def, dopo) => {
+export const apriObiettivo = (def, dopo) => {
   const attuale = obiettivoDi(def.voce), pred = obiettivoPredefinito(def.voce);
   const nome = def.voce === 'desideri' ? 'Tetto' : 'Obiettivo';
   const togli = pred != null ? (attuale !== pred ? `Ripristina ${_num(pred)}` : '') : (attuale != null ? 'Rimuovi' : '');
@@ -163,7 +166,7 @@ const _apriObiettivo = (def, dopo) => {
 
 export const renderAndamento = (root, params = {}) => {
   const def = vocePer(params.voce) || vocePer('risparmio');
-  document.getElementById('view-title').textContent = def.etichetta;
+  document.getElementById('view-title').textContent = def.titolo || def.etichetta;
   const oggi = todayISO();
   const righe = storicoKpi(def.voce, oggi);
   const k = righe[0] || kpiAnno(def.voce, oggi.slice(0, 4), oggi);
@@ -198,6 +201,6 @@ export const renderAndamento = (root, params = {}) => {
     <button class="btn btn-ghost u-w-100pc" id="kpi-link">${testoLink} ›</button>`;
 
   root.querySelector('#kpi-link').addEventListener('click', () => navigate(rotta));
-  root.querySelector('#kpi-obiettivo').addEventListener('click', () => _apriObiettivo(def, () => renderAndamento(root, params)));
+  root.querySelector('#kpi-obiettivo').addEventListener('click', () => apriObiettivo(def, () => renderAndamento(root, params)));
   bindAndamento(root);
 };

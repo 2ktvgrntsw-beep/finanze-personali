@@ -23,7 +23,7 @@ import {
 // cronologico della prima busta. Il colore va per posizione: il primo datore prende
 // il primo colore della tavolozza, e cosi' via.
 // ─────────────────────────────────────────────────────────────────────────────
-export const PALETTA_DATORI = ['#1E56D6', '#E2001A', '#AEB7C4', '#3DCD58', '#FFB020', '#7B6CFF', '#22E39A', '#FF6B8A'];
+export const PALETTA_DATORI = ['#1E56D6', '#D9607A', '#AEB7C4', '#3DCD58', '#FFB020', '#7B6CFF', '#22E39A', '#FF6B8A'];
 export const datori = () => {
   const primo = {};
   for (const b of state.stipendi) {
@@ -73,8 +73,8 @@ export const stipendiAnno = (anno) =>
 // quei soldi sono stati incassati e quelle trattenute pagate davvero.
 
 // Aggregato per un anno: totali + netto per datore.
-export const aggregatoAnno = (anno) => {
-  const buste = stipendiAnno(anno);
+export const aggregatoAnno = (anno) => _aggregaBuste(anno, stipendiAnno(anno));
+const _aggregaBuste = (anno, buste) => {
   if (!buste.length) return null;
   const somma = (arr, campo) => round2(arr.reduce((s, b) => s + (b[campo] || 0), 0));
   const netto = round2(somma(buste, 'netto') + somma(buste, 'addebiti_netti'));  // netto guadagnato
@@ -86,7 +86,7 @@ export const aggregatoAnno = (anno) => {
   for (const b of buste) perDatore[b.datore] = round2((perDatore[b.datore] || 0) + nettoGuadagnato(b));
   const datorePrevalente = Object.entries(perDatore).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
   return {
-    anno: String(anno), mesi: buste.length,
+    anno: String(anno), mesi: buste.filter(b => !eTredicesima(b)).length,
     netto, nettoInBanca, lordo, trattenute,
     tfr: somma(buste, 'tfr_a_fondo_pensione'),
     cometaDip: somma(buste, 'cometa_dipendente'),
@@ -111,9 +111,19 @@ export const aggregatoAnno = (anno) => {
   };
 };
 
-// Variazione % anno su anno per un KPI ('netto'|'lordo'|'trattenute'|'nettoMedio'|'aliquotaEff'...).
+// Variazione % sull'anno prima per un KPI ('netto'|'lordo'|'nettoMedio'|'aliquotaEff'...).
+// A PARITA' DI MESI (3.82): se di quest'anno manca la busta di dicembre, si toglie anche
+// quella dell'anno prima (senza, un aumento sembrava un calo). La tredicesima a parte
+// conta solo se c'e' in tutti e due gli anni. null se l'anno prima non ha quei mesi.
 export const variazioneAnno = (anno, campo) => {
-  const cur = aggregatoAnno(anno), prev = aggregatoAnno(String(Number(anno) - 1));
+  const ora = stipendiAnno(anno), prima = stipendiAnno(Number(anno) - 1);
+  const mesi = new Set(ora.filter(b => !eTredicesima(b)).map(b => b.mese));
+  const mesiPrima = new Set(prima.filter(b => !eTredicesima(b)).map(b => b.mese));
+  if (![...mesi].every(m => mesiPrima.has(m))) return null;
+  const stessi = mesi.size === mesiPrima.size;
+  const con13 = stessi || (ora.some(eTredicesima) && prima.some(eTredicesima));
+  const tieni = (b) => (eTredicesima(b) ? con13 : mesi.has(b.mese));
+  const cur = _aggregaBuste(anno, ora.filter(tieni)), prev = _aggregaBuste(Number(anno) - 1, prima.filter(tieni));
   if (!cur || !prev || !prev[campo]) return null;
   return round2(((cur[campo] - prev[campo]) / prev[campo]) * 100);
 };
@@ -256,8 +266,8 @@ export const heatmapNetto = () => {
     const k = `${b.anno}-${b.mese}`;
     // se in un mese ci fossero due datori (transizione) tengo il netto sommato e il datore prevalente
     if (celle[k]) {
-      celle[k].netto = round2(celle[k].netto + (b.netto || 0));
-      if ((b.netto || 0) > celle[k]._top) { celle[k]._top = b.netto || 0; celle[k].datore = b.datore; }
+      celle[k].netto = round2(celle[k].netto + nettoGuadagnato(b));
+      if (nettoGuadagnato(b) > celle[k]._top) { celle[k]._top = nettoGuadagnato(b); celle[k].datore = b.datore; }
     } else {
       celle[k] = { netto: nettoGuadagnato(b), datore: b.datore, _top: nettoGuadagnato(b) };
     }
@@ -456,7 +466,7 @@ export const cassaRealeAnnuale = () => anniDisponibili().slice().reverse().map(a
     anno, netto, rimborsoIncassato,
     // un anno con meno di dodici buste e' in corso (o troncato da un cambio lavoro):
     // il totale non va confrontato con gli anni pieni senza dirlo.
-    mesi: buste.length, parziale: buste.length < 12,
+    mesi: buste.length, parziale: buste.filter(b => !eTredicesima(b)).length < 12,
     // quello che il 730 di quell'anno prevedeva di far arrivare in busta
     rimborsoPrevisto: attesa ? attesa.rimborsoBusta : null,
     annoImpostaRimborso: attesa ? attesa.anno : null,

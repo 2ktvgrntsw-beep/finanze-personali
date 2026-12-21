@@ -14,7 +14,7 @@ import {
   dichiarazioni, dichiarazioneDi, creditiInMaturazione, dedottoDi, aliquotaMarginale,
   irpefPerScaglioni, detrazioneLavoroDipendente, detrazionePluriennaleCalcolata,
 } from '../core/dichiarazioni.js';
-import { round2 } from '../core/utils.js';
+import { round2, fmtEUR } from '../core/utils.js';
 import { rimborsoDi, verificaFiscale, stipendiAnno, eTredicesima, plafondFondo } from './stipendiService.js';
 import { volontariTotale } from './fondoPensioneService.js';
 
@@ -136,7 +136,7 @@ export const prospetto730 = (anno) => {
   const v = verificaFiscale().find(x => x.anno === d.anno) || {};
   const avvisi = [
     ...(Math.abs(v.scartoArchivio || 0) > 1
-      ? [`Le buste sommano ${round2(v.sommaIrpef)} € di IRPEF contro ${round2(d.ritenute)} € certificati.`] : []),
+      ? [`Le buste sommano ${fmtEUR(v.sommaIrpef)} di IRPEF contro ${fmtEUR(d.ritenute)} certificati.`] : []),
     ...(v.daVerificare || []),
   ];
   return {

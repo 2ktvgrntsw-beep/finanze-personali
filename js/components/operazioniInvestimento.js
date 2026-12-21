@@ -13,7 +13,7 @@ import {
 
 // importo scritto a mano: accetta "1.234,56", "1234,56" e "1234.56"
 export const leggiImporto = (v) => {
-  let t = String(v || '').trim().replace(/\s|€/g, '');
+  let t = String(v || '').trim().replace(/\s|€/g, '').replace('−', '-');
   if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
   const n = parseFloat(t);
   return Number.isFinite(n) ? n : NaN;
@@ -62,7 +62,6 @@ export const apriVersa = (preId, onFatto) => {
     <input type="text" inputmode="decimal" id="op-imp" placeholder="100" class="sheet-input">
     <label class="meta">Data</label>
     <input type="date" id="op-data" value="${todayISO()}" class="sheet-input">
-    <p class="meta u-m-4-0-12">Esce dal conto ed entra nel versato dello strumento. Non è una spesa.</p>
     <button class="btn btn-primary" id="op-ok">Versa</button>
   `, (body, chiudi) => {
     const selS = body.querySelector('#op-s'), selC = body.querySelector('#op-c');
@@ -102,7 +101,6 @@ export const apriSposta = (preId, onFatto) => {
     <input type="text" inputmode="decimal" id="op-arr" class="sheet-input">
     <label class="meta">Data</label>
     <input type="date" id="op-data" value="${todayISO()}" class="sheet-input">
-    <p class="meta u-m-4-0-12">Non è spesa né entrata. Se su B arriva più del versato tolto, la differenza va nel risultato realizzato e diventa versato di B.</p>
     <button class="btn btn-primary" id="op-ok">Sposta</button>
   `, (body, chiudi) => {
     const selA = body.querySelector('#op-a'), selB = body.querySelector('#op-b');
@@ -114,12 +112,13 @@ export const apriSposta = (preId, onFatto) => {
       selB.innerHTML = _opzStrumenti(altri, null) + '<option value="__nuovo">+ Nuovo strumento</option>';
       boxNuovo.style.display = selB.value === '__nuovo' ? 'block' : 'none';
     };
-    const proponi = () => { const s = strumentoById(selA.value); const v = _fmtInput(versato(s)); tolto.value = v; arr.value = v; };
+    const proponi = () => { const s = strumentoById(selA.value); const v = _fmtInput(versato(s)); tolto.placeholder = `tutto: ${v}`; arr.placeholder = 'come sopra'; };
     riempiB(); proponi();
     selA.addEventListener('change', () => { riempiB(); proponi(); });
     selB.addEventListener('change', () => { boxNuovo.style.display = selB.value === '__nuovo' ? 'block' : 'none'; });
     body.querySelector('#op-ok').addEventListener('click', async () => {
-      const t = leggiImporto(tolto.value), a = leggiImporto(arr.value);
+      const t = leggiImporto(tolto.value), a = arr.value.trim() ? leggiImporto(arr.value) : t;
+      if (!(t > 0)) { toast('Scrivi quanto spostare'); return; }
       const nuovo = selB.value === '__nuovo' ? { nome: body.querySelector('#op-nome').value, contoId: body.querySelector('#op-conto').value, tipologia: tipNuovo() } : null;
       let esito = null;
       const ok = await _esegui(async () => { esito = await sposta({ daId: selA.value, aId: nuovo ? null : selB.value, nuovo, tolto: t, arrivato: a, data: body.querySelector('#op-data').value }); }, 'Spostamento non salvato');
@@ -147,14 +146,14 @@ export const apriDisinvesti = (preId, onFatto) => {
     <select id="op-c" class="sheet-input">${liquidi.map(c => `<option value="${escapeHtml(c.nome)}">${escapeHtml(c.nome)}</option>`).join('')}</select>
     <label class="meta">Data</label>
     <input type="date" id="op-data" value="${todayISO()}" class="sheet-input">
-    <p class="meta u-m-4-0-12">Il versato scende, il conto sale di quanto incassi. La differenza va nel risultato realizzato. Non è un'entrata.</p>
     <button class="btn btn-primary" id="op-ok">Disinvesti</button>
   `, (body, chiudi) => {
     const selS = body.querySelector('#op-s'), tolto = body.querySelector('#op-tolto');
-    const proponi = () => { tolto.value = _fmtInput(versato(strumentoById(selS.value))); };
+    const proponi = () => { tolto.placeholder = `tutto: ${_fmtInput(versato(strumentoById(selS.value)))}`; };
     proponi(); selS.addEventListener('change', proponi);
     body.querySelector('#op-ok').addEventListener('click', async () => {
       const t = leggiImporto(tolto.value), inc = leggiImporto(body.querySelector('#op-inc').value);
+      if (!(t > 0)) { toast('Scrivi quanto versato esce'); return; }
       if (!Number.isFinite(inc)) { toast('Inserisci quanto hai incassato'); return; }
       let esito = null;
       const ok = await _esegui(async () => { esito = await disinvesti({ strumentoId: selS.value, tolto: t, incassato: inc, contoArrivo: body.querySelector('#op-c').value, data: body.querySelector('#op-data').value }); }, 'Disinvestimento non salvato');

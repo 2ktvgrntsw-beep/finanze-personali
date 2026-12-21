@@ -176,6 +176,5 @@ export const apriRealizzato = () => {
         <div class="body"><div class="d1">${escapeHtml(r.desc)}${r.strumento ? ` · ${escapeHtml(r.strumento)}` : ''}</div><div class="d2">${r.data.split('-').reverse().join('/')}</div></div>
         <div class="amt num" style="color:${r.ris >= 0 ? 'var(--up)' : 'var(--down)'}">${_segno(r.ris)}</div>
       </div>`).join('') : '<div class="empty">Nessuna operazione</div>'}
-    <p class="meta u-mt-12 u-lh-1_5">Nasce da solo da <b>Sposta</b> e <b>Disinvesti</b>: è la differenza tra quanto arriva o incassi e il versato che esce. Non è un'entrata: il patrimonio sale perché la liquidità cresce più di quanto cala il versato.</p>
   `);
 };

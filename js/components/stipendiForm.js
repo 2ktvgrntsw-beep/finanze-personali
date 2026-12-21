@@ -67,9 +67,7 @@ const _render = (root) => {
       <div class="section-lbl" style="margin:0 0 8px"><span>Da PDF</span></div>
       <button class="btn btn-secondary" id="pick-pdf">Carica il PDF della busta</button>
       <input type="file" id="pdf-file" accept="application/pdf" hidden>
-      <div class="eprice-note u-mt-8" id="pdf-esito">
-        Solo PDF Zucchetti digitali; le scansioni vanno compilate a mano.
-      </div>
+      <div class="eprice-note u-mt-8" id="pdf-esito">Solo PDF Zucchetti digitali</div>
     </div>
 
     <div class="section-lbl"><span>Periodo</span></div>
