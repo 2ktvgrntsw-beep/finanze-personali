@@ -3,7 +3,7 @@
 // dal drill-down o dall'icona di una categoria. Senza filtri mostra il mese corrente.
 
 import { state, movimentiDelMese } from '../core/store.js';
-import { fmtEUR, fmtDataEstesa, nomeMese, annomese, todayISO, escapeHtml, gruppoPer, toISO } from '../core/utils.js';
+import { fmtEUR, fmtDataEstesa, nomeMese, annomese, todayISO, escapeHtml, gruppoPer, toISO, fmtNum } from '../core/utils.js';
 import { iconaMacro, iconaTipo, UI_SVG } from '../core/icons.js';
 import { navigate } from '../core/router.js';
 import { deleteMovimento, movimentiDiVoce, partiSottotitolo } from '../services/movimentiService.js';
@@ -15,6 +15,7 @@ import { creaSelezione } from './selezioneMultipla.js';
 
 let _mese = annomese(todayISO());
 let _periodo = 'mese';   // 'settimana' | 'mese' | 'anno'
+let _mesiAperti = new Set(), _chiaveMesi = '';   // vista per anno: mesi aperti
 let _sel = null;         // controller selezione multipla (creato al primo render)
 
 export const renderMovimenti = async (root, params = {}) => {
@@ -120,7 +121,7 @@ export const renderMovimenti = async (root, params = {}) => {
   }
 
   const principale = contoPrincipale()?.nome;
-  const listaHTML = giorni.length ? giorni.map(g => {
+  const giorniHTML = (elenco) => elenco.map(g => {
     const items = perGiorno[g];
     const totGiorno = items.reduce((s, m) => s + (m.tipo === 'spesa' ? -m.imp : m.tipo === 'entrata' ? m.imp : 0), 0);
     const righe = items.map(m => {
@@ -146,9 +147,33 @@ export const renderMovimenti = async (root, params = {}) => {
         </div>`;
     }).join('');
     return `
-      <div class="day-head"><span>${fmtDataEstesa(g)}</span><b class="num">${totGiorno < 0 ? '−' : '+'}${fmtEUR(Math.abs(totGiorno))}</b></div>
+      <div class="day-head"><span>${fmtDataEstesa(g)}</span>${totGiorno ? `<b class="num">${totGiorno < 0 ? '−' : '+'}${fmtEUR(Math.abs(totGiorno))}</b>` : ''}</div>
       ${righe}`;
-  }).join('') : `<div class="empty"><div class="big-ic">${UI_SVG.descrizione}</div>Nessun movimento in questo periodo</div>`;
+  }).join('');
+
+  // Un anno intero sono centinaia di righe: si raggruppa per MESE, aperto solo il piu'
+  // recente gia' iniziato (o tutti, se le righe sono poche). Le righe di un mese chiuso
+  // non si disegnano finche' non lo si apre.
+  const mesi = [...new Set(giorni.map(g => g.slice(0, 7)))];
+  const perMese = mesi.length > 1 && movs.length > 60;
+  const chiaveMesi = [anno, _periodo, macro, cat, sub, tipo, params.contoDest, params.da, params.a].join('|');
+  if (perMese && _chiaveMesi !== chiaveMesi) {
+    _chiaveMesi = chiaveMesi;
+    _mesiAperti = new Set([mesi.find(am => am <= annomese(todayISO())) || mesi[0]]);
+  }
+  const giorniDi = (am) => giorni.filter(g => g.startsWith(am));
+  const meseHTML = (am) => {
+    const righe = movs.filter(m => m.data.startsWith(am));
+    const netto = righe.reduce((t, m) => t + (m.tipo === 'spesa' ? -m.imp : m.tipo === 'entrata' ? m.imp : 0), 0);
+    const aperto = _mesiAperti.has(am);
+    return `<div class="mese-head ${aperto ? 'on' : ''}" data-mese="${am}" role="button" aria-expanded="${aperto}">
+        <i>›</i><span>${nomeMese(Number(am.slice(5)) - 1)}${intervallo ? ' ' + am.slice(0, 4) : ''}</span><span class="meta">${fmtNum(righe.length)}</span>
+        ${netto ? `<b class="num">${netto < 0 ? '−' : '+'}${fmtEUR(Math.abs(netto))}</b>` : ''}</div>
+      <div data-corpo="${am}">${aperto ? giorniHTML(giorniDi(am)) : ''}</div>`;
+  };
+  const listaHTML = !giorni.length
+    ? `<div class="empty"><div class="big-ic">${UI_SVG.descrizione}</div>Nessun movimento in questo periodo</div>`
+    : perMese ? mesi.map(meseHTML).join('') : giorniHTML(giorni);
 
   const labelPeriodo = _periodo === 'anno' ? anno
     : _periodo === 'settimana' ? 'Ultimi 7 giorni'
@@ -220,6 +245,15 @@ export const renderMovimenti = async (root, params = {}) => {
 
   // swipe-to-delete + tap per modifica + long-press per selezione multipla
   _abilitaInterazioni(root, refreshLista);
+  root.querySelectorAll('[data-mese]').forEach(h => h.addEventListener('click', () => {
+    const am = h.dataset.mese, aperto = !_mesiAperti.has(am);
+    if (aperto) _mesiAperti.add(am); else _mesiAperti.delete(am);
+    h.classList.toggle('on', aperto);
+    h.setAttribute('aria-expanded', aperto);
+    const corpo = root.querySelector(`[data-corpo="${am}"]`);
+    corpo.innerHTML = aperto ? giorniHTML(giorniDi(am)) : '';
+    if (aperto) _abilitaInterazioni(corpo, refreshLista);
+  }));
   const attivaSelBtn = root.querySelector('#attiva-sel');
   if (attivaSelBtn) attivaSelBtn.addEventListener('click', () => _sel.avvia());
   if (_sel.attiva()) {

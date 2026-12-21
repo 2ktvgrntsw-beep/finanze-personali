@@ -54,7 +54,7 @@ attiva = sua radice; un'altra scheda si ritrova dove la si era lasciata. **Una n
 sottopagina va aggiunta a `GENITORE`** (un test lo verifica). Non usare `history.back()`
 nei componenti: usare `indietro()`. Rotta sconosciuta
 → `spese`. `_updateChrome()` decide header/nav per ogni rotta (liste
-`ROTTE_PRINCIPALI` e `senzaPiu`): una nuova schermata va registrata in
+`ROTTE_PRINCIPALI` e `CON_PIU`): una nuova schermata va registrata in
 `registraRotte()` in `app.js` e, se serve, aggiunta a quelle liste.
 
 Stili (dalla 3.61): niente nuovi `style="…"` statici nei componenti. Usare le classi di
@@ -188,6 +188,12 @@ Grafici (3.83): testi mai sotto gli 11px, neanche nei grafici; importi che non c
 l'unica mappa mese × anno (Energia, Stipendi: tocco = valore esatto); `_barreAnni` (analisi.js)
 per le barre per anno. Sparkline: curva monotona (mai gobbe che nei dati non ci sono) e
 `fmtScala` per massimo e minimo. Colori delle voci di costo in `VOCI_COSTO`, unica tabella.
+Uso col dito (3.84): titolo in ogni pagina (`_updateChrome`); il "+" solo nelle rotte di `CON_PIU`
+(router.js), una pagina nuova non lo ha; ogni comando piccolo ha una zona di tocco allargata
+(`::after`, in fondo a styles.css): i nuovi vanno aggiunti a quella lista. Campi a 16px o piu'
+(sotto, iOS ingrandisce la pagina da solo). `apriSheet` si chiude da se' al cambio di pagina.
+Movimenti per anno: raggruppati per mese, righe disegnate solo nei mesi aperti; Cerca mostra
+100 righe per volta.
 Panieri (3.73): scheda "Panieri" di Analisi (Categoria · Anno · Tag · Panieri).
 `analisiPaniere(voci)` di panieriService: anni fino a oggi, primo anno incompleto senza %,
 confronto SENZA una tantum (che hanno un segmento loro), 4 voci colorate + Altro

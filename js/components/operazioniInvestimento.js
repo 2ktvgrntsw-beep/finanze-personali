@@ -114,12 +114,13 @@ export const apriSposta = (preId, onFatto) => {
       selB.innerHTML = _opzStrumenti(altri, null) + '<option value="__nuovo">+ Nuovo strumento</option>';
       boxNuovo.style.display = selB.value === '__nuovo' ? 'block' : 'none';
     };
-    const proponi = () => { const s = strumentoById(selA.value); const v = _fmtInput(versato(s)); tolto.value = v; arr.value = v; };
+    const proponi = () => { const s = strumentoById(selA.value); const v = _fmtInput(versato(s)); tolto.placeholder = `tutto: ${v}`; arr.placeholder = 'come sopra'; };
     riempiB(); proponi();
     selA.addEventListener('change', () => { riempiB(); proponi(); });
     selB.addEventListener('change', () => { boxNuovo.style.display = selB.value === '__nuovo' ? 'block' : 'none'; });
     body.querySelector('#op-ok').addEventListener('click', async () => {
-      const t = leggiImporto(tolto.value), a = leggiImporto(arr.value);
+      const t = leggiImporto(tolto.value), a = arr.value.trim() ? leggiImporto(arr.value) : t;
+      if (!(t > 0)) { toast('Scrivi quanto spostare'); return; }
       const nuovo = selB.value === '__nuovo' ? { nome: body.querySelector('#op-nome').value, contoId: body.querySelector('#op-conto').value, tipologia: tipNuovo() } : null;
       let esito = null;
       const ok = await _esegui(async () => { esito = await sposta({ daId: selA.value, aId: nuovo ? null : selB.value, nuovo, tolto: t, arrivato: a, data: body.querySelector('#op-data').value }); }, 'Spostamento non salvato');
@@ -151,10 +152,11 @@ export const apriDisinvesti = (preId, onFatto) => {
     <button class="btn btn-primary" id="op-ok">Disinvesti</button>
   `, (body, chiudi) => {
     const selS = body.querySelector('#op-s'), tolto = body.querySelector('#op-tolto');
-    const proponi = () => { tolto.value = _fmtInput(versato(strumentoById(selS.value))); };
+    const proponi = () => { tolto.placeholder = `tutto: ${_fmtInput(versato(strumentoById(selS.value)))}`; };
     proponi(); selS.addEventListener('change', proponi);
     body.querySelector('#op-ok').addEventListener('click', async () => {
       const t = leggiImporto(tolto.value), inc = leggiImporto(body.querySelector('#op-inc').value);
+      if (!(t > 0)) { toast('Scrivi quanto versato esce'); return; }
       if (!Number.isFinite(inc)) { toast('Inserisci quanto hai incassato'); return; }
       let esito = null;
       const ok = await _esegui(async () => { esito = await disinvesti({ strumentoId: selS.value, tolto: t, incassato: inc, contoArrivo: body.querySelector('#op-c').value, data: body.querySelector('#op-data').value }); }, 'Disinvestimento non salvato');

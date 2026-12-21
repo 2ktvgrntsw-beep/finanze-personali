@@ -669,21 +669,71 @@ try {
       cat: document.querySelector('#f-cat').value,
       categorie: [...document.querySelectorAll('#f-cat option')].map(o => o.value).filter(Boolean),
       btn: document.querySelector('#toggle-filtri').textContent.trim(),
-      righe: [...document.querySelectorAll('#ris [data-mov] .cls')].map(e => e.textContent),
+      righe: [...document.querySelectorAll('#ris [data-mov]')].map(e => e.dataset.mov),
     }));
+    // la riga non ripete la macro (e' l'icona): si controlla sul movimento vero
+    const tutte = (ids, campi) => page.evaluate(async ([ids, campi]) => {
+      const { state } = await import('./js/core/store.js');
+      return ids.every(id => { const m = state.movimenti.find(x => x.id === id); return Object.entries(campi).every(([k, v]) => m[k] === v); });
+    }, [ids, campi]);
     const dopoMacro = await leggi();
     ok('scelta la macro il pannello resta aperto e la tiene', dopoMacro.aperto && dopoMacro.macro === scelta && dopoMacro.btn === 'Filtri · 1', JSON.stringify({ ...dopoMacro, righe: dopoMacro.righe.length }));
-    ok('...e mostra solo i movimenti di quella macro', dopoMacro.righe.length > 0 && dopoMacro.righe.every(c => c.startsWith(scelta)), String(dopoMacro.righe.length));
+    ok('...e mostra solo i movimenti di quella macro', dopoMacro.righe.length > 0 && await tutte(dopoMacro.righe, { macro: scelta }), String(dopoMacro.righe.length));
     if (dopoMacro.categorie.length) {
       await page.selectOption('#f-cat', dopoMacro.categorie[0]);
       await page.waitForFunction(() => !document.querySelector('#f-sub').disabled, null, { timeout: 3000 }).catch(() => {});
       const dopoCat = await leggi();
       ok('scelta la categoria il pannello resta aperto e la tiene', dopoCat.aperto && dopoCat.cat === dopoMacro.categorie[0] && dopoCat.btn === 'Filtri · 2', JSON.stringify({ ...dopoCat, righe: dopoCat.righe.length }));
-      ok('...e mostra solo quella categoria', dopoCat.righe.length > 0 && dopoCat.righe.every(c => c.startsWith(scelta + ' › ' + dopoMacro.categorie[0])), String(dopoCat.righe.length));
+      ok('...e mostra solo quella categoria', dopoCat.righe.length > 0 && await tutte(dopoCat.righe, { macro: scelta, cat: dopoMacro.categorie[0] }), String(dopoCat.righe.length));
     }
     await page.click('#f-reset');
     const dopoReset = await leggi();
     ok('Azzera filtri svuota i filtri ma lascia il pannello aperto', dopoReset.aperto && dopoReset.btn === 'Filtri' && dopoReset.macro === '', JSON.stringify({ ...dopoReset, righe: dopoReset.righe.length }));
+    ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
+  }
+
+  console.log('\nuso col dito (3.84): indietro in Analisi, schede che si chiudono, anno per mesi');
+  {
+    errori.length = 0;
+    const rotta = (h) => page.waitForFunction((h) => (document.body.dataset.rotta || '') === h, h);
+    const vai = async (h) => { await page.evaluate((h) => { location.hash = h; }, h); await rotta(h); };
+    await vai('#/analisi');
+    await page.click('.cat-cell[data-macro="Casa"]');
+    await rotta('#/analisi?macro=Casa');
+    const drill = await page.evaluate(() => ({ t: document.getElementById('view-title').textContent, b: getComputedStyle(document.getElementById('btn-back')).display }));
+    ok('dentro una categoria: titolo col nome e indietro visibile', drill.t === 'Casa' && drill.b !== 'none', JSON.stringify(drill));
+    await page.click('#btn-back'); await rotta('#/analisi');
+    ok("l'indietro risale alle categorie", true);
+
+    await vai('#/investimenti');
+    await page.click('#btn-add');
+    await page.waitForSelector('.sheet');
+    await page.evaluate(() => { location.hash = '#/patrimonio'; }); await rotta('#/patrimonio');
+    ok('cambiando pagina la scheda aperta si chiude', !(await page.$('.sheet')));
+    await vai('#/investimenti');
+    const sposta = page.locator('#app-root button', { hasText: 'Sposta' }).first();
+    await sposta.click(); await page.waitForSelector('#op-tolto');
+    ok('Sposta: importo vuoto, il totale solo come suggerimento', await page.$eval('#op-tolto', e => e.value === '' && e.placeholder.startsWith('tutto')));
+    await page.click('.sheet-close');
+
+    await vai('#/movimenti?periodo=anno');
+    const anno = () => page.evaluate(() => ({ mesi: document.querySelectorAll('.mese-head').length, aperti: document.querySelectorAll('.mese-head.on').length, righe: document.querySelectorAll('[data-mov]').length }));
+    const a0 = await anno();
+    ok('anno diviso per mesi, uno solo aperto', new Date().getMonth() === 0 || (a0.mesi > 1 && a0.aperti === 1 && a0.righe > 0), JSON.stringify(a0));
+    if (a0.mesi > 1) {
+      await page.locator('.mese-head:not(.on)').first().click();
+      const a1 = await anno();
+      ok('toccando un mese chiuso compaiono le sue righe', a1.aperti === 2 && a1.righe > a0.righe, JSON.stringify(a1));
+      await page.click('#attiva-sel');
+      ok('la selezione conserva i mesi aperti', (await anno()).aperti === 2);
+      await page.click('.sel-esci');
+    }
+    const piu = {};
+    for (const h of ['#/spese', '#/movimenti', '#/mutuo', '#/categorie', '#/analisi', '#/impostazioni']) {
+      await vai(h); piu[h.slice(2)] = await page.$eval('#btn-add', e => e.style.display !== 'none');
+    }
+    ok('il + solo dove si aggiunge qualcosa', piu.spese && piu.movimenti && !piu.mutuo && !piu.categorie && !piu.analisi && !piu.impostazioni, JSON.stringify(piu));
+    await vai('#/movimenti?periodo=mese');
     ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
   }
 

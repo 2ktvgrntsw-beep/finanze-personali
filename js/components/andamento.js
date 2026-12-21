@@ -166,7 +166,7 @@ const _apriObiettivo = (def, dopo) => {
 
 export const renderAndamento = (root, params = {}) => {
   const def = vocePer(params.voce) || vocePer('risparmio');
-  document.getElementById('view-title').textContent = def.etichetta;
+  document.getElementById('view-title').textContent = def.titolo || def.etichetta;
   const oggi = todayISO();
   const righe = storicoKpi(def.voce, oggi);
   const k = righe[0] || kpiAnno(def.voce, oggi.slice(0, 4), oggi);

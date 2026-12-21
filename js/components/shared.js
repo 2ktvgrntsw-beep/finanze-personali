@@ -8,6 +8,7 @@ import { TIPOLOGIE, MACRO_INVESTIMENTI } from '../services/strumentiService.js';
 import { importaBackup, caricaXlsx } from '../services/excelService.js';
 import { importaJSON } from '../services/backupService.js';
 import { state } from '../core/store.js';
+import { sincronizzaPrestiti } from '../services/prestitiService.js';
 import { contoPrincipale } from '../services/contiService.js';
 import { sottotitoloMovimento } from '../services/movimentiService.js';
 import { toast } from '../core/utils.js';
@@ -56,7 +57,11 @@ export const apriSheet = (titolo, contenutoHTML, onMount, onClose) => {
     <div class="sheet-body">${contenutoHTML}</div>
   </div>`;
   document.body.appendChild(bg);
-  const chiudi = () => { bg.remove(); if (onClose) { const f = onClose; onClose = null; f(); } };
+  // cambiando pagina (indietro, swipe) la scheda si chiude: prima restava sopra alla nuova
+  const qui = location.hash;
+  const seCambia = () => { if (location.hash !== qui) chiudi(); };
+  window.addEventListener('hashchange', seCambia);
+  const chiudi = () => { window.removeEventListener('hashchange', seCambia); bg.remove(); if (onClose) { const f = onClose; onClose = null; f(); } };
   bg.addEventListener('click', (e) => { if (e.target === bg) chiudi(); });
   bg.querySelector('.sheet-close').addEventListener('click', chiudi);
   if (onMount) onMount(bg.querySelector('.sheet-body'), chiudi);
@@ -265,6 +270,8 @@ export const ripristinaDaFile = async (file) => {
       const lista = r.preservati.filter(s => pieni.has(s)).map(s => nomi[s] || s);
       if (lista.length) msg += ` · ${lista.join(', ')} mantenuti dal dispositivo`;
     }
+    // le ricorrenze dei prestiti seguono subito il piano, senza aspettare il prossimo avvio
+    try { await sincronizzaPrestiti(); } catch (e) { console.error('Allineamento prestiti non riuscito:', e); }
     toast(msg);
     navigate('spese');
     return true;

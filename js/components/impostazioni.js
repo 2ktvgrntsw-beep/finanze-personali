@@ -17,7 +17,7 @@ import { apriAnalisiTag } from './analisi.js';
 import { toast } from '../core/utils.js';
 
 export const renderImpostazioni = async (root) => {
-  document.getElementById('view-title').textContent = 'Impostazioni';
+  document.getElementById('view-title').textContent = 'Altro';
 
   const nMov = state.movimenti.length;
   const nConti = state.conti.length;

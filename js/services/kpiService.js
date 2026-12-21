@@ -47,7 +47,7 @@ export const VOCI = [
   { voce: 'risparmio', etichetta: 'Risparmio libero', verso: 'alto', unita: '%' },
   { voce: 'desideri', etichetta: 'Desideri sulle entrate', verso: 'basso', unita: '%' },
   { voce: 'emergenza', etichetta: 'Mesi di emergenza', verso: 'alto', unita: 'mesi' },
-  { voce: 'investito', etichetta: 'Investito in anni di spesa', verso: 'alto', unita: 'anni' },
+  { voce: 'investito', etichetta: 'Investito in anni di spesa', titolo: 'Anni investiti', verso: 'alto', unita: 'anni' },
 ];
 export const vocePer = (voce) => VOCI.find(v => v.voce === voce) || null;
 

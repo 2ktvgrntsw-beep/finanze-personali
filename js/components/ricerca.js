@@ -1,11 +1,12 @@
 // ricerca.js — Ricerca full-text con totale aggregato + selezione multipla e
 // modifica massiva di qualsiasi campo (categoria, conto, da/a conto, descrizione, tag).
 
-import { fmtEUR, escapeHtml, fmtDataEstesaAnno, conta } from '../core/utils.js';
+import { fmtEUR, escapeHtml, fmtGiornoMese, fmtNum, conta } from '../core/utils.js';
 import { iconaMacro, iconaTipo, UI_SVG } from '../core/icons.js';
 import { navigate } from '../core/router.js';
 import { state } from '../core/store.js';
-import { cercaMovimenti } from '../services/movimentiService.js';
+import { cercaMovimenti, partiSottotitolo } from '../services/movimentiService.js';
+import { contoPrincipale } from '../services/contiService.js';
 import { categorieDi, sottocategorieDi } from '../services/categorieService.js';
 import { creaSelezione } from './selezioneMultipla.js';
 
@@ -18,6 +19,8 @@ let _preserva = false;  // true quando si apre una modifica dai risultati: al ri
 let _q = '';
 let _filtri = { tipo: '', macro: '', cat: '', sub: '', conto: '', da: '', a: '', min: '', max: '' };
 let _filtriAperti = false;
+const PASSO_RIGHE = 100;   // righe mostrate per volta
+let _limite = PASSO_RIGHE, _chiaveLimite = '';
 
 export const renderRicerca = async (root, params = {}) => {
   document.getElementById('view-title').textContent = 'Cerca';
@@ -153,19 +156,25 @@ export const renderRicerca = async (root, params = {}) => {
       ? _sel.toolbarHTML()
       : `<div class="search-summary"><div class="summary-head"><div class="n">${conta(count, 'movimento trovato', 'movimenti trovati')}</div>${count ? `<button class="sel-mini" id="attiva-sel" aria-label="Seleziona risultati"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 12l2.2 2.2L15.5 9.5"/></svg></button>` : ''}</div><div style="font-size:14.5px;line-height:1.7">${pezzi.join(' · ') || '—'}</div></div>`;
 
-    box.innerHTML = toolbar + '<div>' + risultati.slice(0, 300).map(m => {
+    // si parte da 100 righe; una ricerca nuova riparte da capo
+    const chiave = JSON.stringify([_q, _filtri]);
+    if (chiave !== _chiaveLimite) { _chiaveLimite = chiave; _limite = PASSO_RIGHE; }
+    const principale = contoPrincipale()?.nome;
+    box.innerHTML = toolbar + '<div>' + risultati.slice(0, _limite).map(m => {
       const segno = m.tipo === 'spesa' ? '−' : m.tipo === 'entrata' ? '+' : '⇄ ';
       const cls = m.tipo === 'spesa' ? 'sp' : m.tipo === 'entrata' ? 'en' : 'tr';
       const icona = m.macro ? iconaMacro(m.macro) : iconaTipo(m.tipo);
-      const classif = [m.macro, m.cat, m.sub].filter(Boolean).join(' › ') || m.tipo;
+      const { testo: classif, conto } = partiSottotitolo(m, principale);
       const isSel = selMode && _sel.ha(m.id);
       return `<div class="mov tipo-${m.tipo} ${selMode ? 'selectable' : ''} ${isSel ? 'sel' : ''}" data-mov="${m.id}">
         ${selMode ? `<div class="selbox">${isSel ? '✓' : ''}</div>` : ''}
         <div class="ic">${icona}</div>
-        <div class="body"><div class="d1">${escapeHtml(m.desc || classif)}</div><div class="d2"><span class="cls">${escapeHtml(classif)}</span> <span class="cnt">· ${fmtDataEstesaAnno(m.data)}${m.conto ? ' · ' + escapeHtml(m.conto) : ''}</span></div></div>
+        <div class="body"><div class="d1">${escapeHtml(m.desc || classif)}</div><div class="d2"><span class="cnt">${fmtGiornoMese(m.data)} ${m.data.slice(0, 4)} · </span><span class="cls">${escapeHtml(classif)}</span>${conto ? ` <span class="cnt">· ${escapeHtml(conto)}</span>` : ''}</div></div>
         <div class="amt ${cls} num">${segno}${fmtEUR(m.imp)}</div>
       </div>`;
-    }).join('') + '</div>';
+    }).join('') + '</div>' + (count > _limite ? `<button class="btn btn-secondary" id="ris-altri">Mostra altri (${fmtNum(count - _limite)})</button>` : '');
+    const altri = box.querySelector('#ris-altri');
+    if (altri) altri.addEventListener('click', () => { _limite += PASSO_RIGHE; esegui(); });
 
     // interazioni righe: tap (modifica o toggle selezione) + long-press (avvia selezione)
     box.querySelectorAll('[data-mov]').forEach(el => {

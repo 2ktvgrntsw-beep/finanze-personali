@@ -1793,5 +1793,15 @@ console.log('\nGrafici leggibili (3.83)');
   ok('nessun testo sotto gli 11px, grafici compresi', !piccoli.length, piccoli.join());
 }
 
+console.log('\nUso col dito (3.84)');
+{
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  ok('si puo\' ingrandire con due dita', !/user-scalable=no|maximum-scale/.test(html));
+  const css = readFileSync(new URL('../css/styles.css', import.meta.url), 'utf8');
+  const campi = [...css.matchAll(/^([^\n{]*(?:sheet-input|\.bp-in|\.fld|searchbar input)[^\n{]*)\{([^}]*)\}/gm)]
+    .map(m => [m[1], (m[2].match(/font-size:([\d.]+)px/) || [])[1]]).filter(([, f]) => f && Number(f) < 16);
+  ok('campi a 16px: iOS non ingrandisce la pagina scrivendo', !campi.length, JSON.stringify(campi));
+}
+
 console.log(`\n${passati} passati, ${falliti} falliti\n`);
 process.exit(falliti ? 1 : 0);

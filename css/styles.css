@@ -459,7 +459,7 @@ input[type=date]{color-scheme:dark}
 
 /* input generico nei bottom sheet */
 
-.sheet-input{width:100%;padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);color:var(--txt);font-size:15px;margin:6px 0 12px;font-family:var(--font)}
+.sheet-input{width:100%;padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);color:var(--txt);font-size:16px;margin:6px 0 12px;font-family:var(--font)}
 
 select.sheet-input{color-scheme:dark}
 
@@ -640,7 +640,7 @@ button,.hbtn,.numpad button,.seg button,.mov,.catrow,.chip,.frow .fval,.type-swi
 
 .app-header.sub #btn-add{order:7;margin-left:auto}
 
-#head-seg .seg{margin:0;padding:3px;max-width:270px;width:100%}
+#head-seg .seg{margin:0;padding:3px;width:178px}
 
 #head-seg .seg button{padding:8px 0;font-size:12.5px;border-radius:9px}
 
@@ -685,11 +685,8 @@ button,.hbtn,.numpad button,.seg button,.mov,.catrow,.chip,.frow .fval,.type-swi
 .rio-riga.dragging{opacity:.6;border-color:var(--accent);background:var(--surface-2)}
 
 
-/* percorso della categoria DENTRO la card statistiche */
 
-.card-crumb{width:100%;padding:12px 16px 8px;border-bottom:1px solid var(--line);cursor:pointer;text-align:left}
 
-.card-crumb .cc-nome{display:block;font-size:17px;font-weight:750;margin-top:1px}
 
 
 /* analisi tag: suggerimenti a discesa + chip selezionati in cima */
@@ -725,15 +722,10 @@ button,.hbtn,.numpad button,.seg button,.mov,.catrow,.chip,.frow .fval,.type-swi
 input[type=date].sheet-input{-webkit-appearance:none;appearance:none}
 
 
-/* card-crumb centrata (analisi drill): nome al centro, freccia risalita a sx */
 
-.card-crumb-center{position:relative;text-align:center;padding:11px 40px 9px}
 
-.card-crumb-center .cc-up{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:22px;color:var(--txt-2)}
 
-.card-crumb-center .cc-nome{display:block;font-size:17px;font-weight:750;line-height:1.1}
 
-.card-crumb-center .cc-ctx{display:block;font-size:11px;color:var(--txt-3);margin-top:1px}
 
 
 /* titolo header centrato (pagine di modifica): margini laterali per non toccare Annulla/pulsanti */
@@ -1095,7 +1087,7 @@ input[type=date].sheet-input{-webkit-appearance:none;appearance:none}
 
 .net-filtro-riga{display:flex;align-items:center;justify-content:space-between;padding:8px 2px;font-size:14px;color:var(--txt)}
 
-.net-filtro-riga input{width:20px;height:20px;accent-color:var(--blue)}
+.net-filtro-riga input{accent-color:var(--blue)}
 
 /* wrap grafico a scomparsa */
 
@@ -1558,7 +1550,7 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 .bp-campo:last-child{border-bottom:0}
 .bp-lbl{flex:1;min-width:0;font-size:14.5px;color:var(--txt);line-height:1.3}
 .bp-lbl small{display:block;font-size:11.5px;color:var(--txt-3);margin-top:2px}
-.bp-in{flex:none;width:128px;height:38px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--txt);font-family:var(--font);font-size:15px;text-align:right;outline:none}
+.bp-in{flex:none;width:128px;height:38px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--txt);font-family:var(--font);font-size:16px;text-align:right;outline:none}
 .bp-in:focus{border-color:var(--accent)}
 .bp-in.pdf{border-color:rgba(46,155,255,.55);background:rgba(46,155,255,.08)}
 .bp-sel{width:150px;text-align:left;text-align-last:right;appearance:none;-webkit-appearance:none}
@@ -1620,7 +1612,7 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 .app-header.sub .title .crumb{display:none}
 .hbtn.back{height:36px;padding:0 4px 0 0;margin-left:-8px}
 .hbtn.back .back-chev{font-size:30px;font-weight:300;line-height:1;margin-top:-3px}
-.hbtn.back .back-lbl{font-size:16px;font-weight:450;max-width:84px;letter-spacing:-.01em}
+.hbtn.back .back-lbl{font-size:16px;font-weight:450;max-width:78px;letter-spacing:-.01em}
 .hbtn.back:active{background:transparent;opacity:.5;transform:none}
 
 /* Una tantum (3.60): riga in fondo alla card Andamento e pagina #/una-tantum */
@@ -1825,3 +1817,32 @@ input.sw:checked::after{transform:translateX(20px)}
 .cf-nat .lbl2{font-size:12px;color:var(--txt-2)}
 .cf-nat b{font-size:16px}
 .u-m-0{margin:0}
+
+/* ═══ 3.84: zone di tocco. Il segno resta piccolo, il dito trova almeno 44px ═══ */
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+.act,.section-lbl > span[id],.month-nav .arr,.sel-mini,.eyear button,.eprice-toggle button,.obiettivo-set,.kpi-obiettivo,.filtri-btn,.q-clear,#clear-filtro,#btn-annulla,.sheet-close,.bil-nav .hbtn,.app-header .hbtn{position:relative}
+.act::after,.section-lbl > span[id]::after,.month-nav .arr::after,.sel-mini::after,.eyear button::after,.eprice-toggle button::after,.obiettivo-set::after,.kpi-obiettivo::after,.filtri-btn::after,.q-clear::after,#clear-filtro::after,#btn-annulla::after,.sheet-close::after,.bil-nav .hbtn::after,.app-header .hbtn::after{content:'';position:absolute;inset:-9px -5px}
+.act::after,.section-lbl > span[id]::after{inset:-15px -8px}
+.month-nav .arr::after{inset:-7px -14px}
+.filtri-btn,.q-clear{position:absolute}
+.month-nav.withsel .sel-mini{position:absolute}
+.q-clear::after{inset:-12px -8px}
+#clear-filtro::after{inset:-14px -10px}
+.net-filtro-riga{min-height:44px;cursor:pointer}
+.net-filtro-riga input{width:24px;height:24px}
+@media (max-width:345px){#view-title:has(~ #head-seg .seg){display:none!important}}
+.mese-head{display:flex;align-items:baseline;gap:8px;min-height:48px;padding:13px 4px;border-bottom:1px solid var(--line);cursor:pointer;font-weight:650}
+.mese-head .meta{flex:1}
+.mese-head i{font-style:normal;color:var(--txt-3);transition:transform .15s}
+.mese-head.on i{transform:rotate(90deg)}
+
+/* ═══ Telefoni stretti ═══ */
+@media (max-width:359px){
+  .hero-spese{padding-left:14px;padding-right:14px}
+  .metrics-row .val{font-size:15px;letter-spacing:-.02em}
+  .metrics-row .lbl{letter-spacing:.02em}
+  .month-nav.withsel{gap:8px;padding-right:40px}
+  .month-nav.withsel .m{min-width:110px}
+  .tab-analisi{padding-left:8px;padding-right:8px}
+  .tab-analisi button{font-size:12px;letter-spacing:-.02em;padding-left:0;padding-right:0}
+}

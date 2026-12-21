@@ -117,6 +117,8 @@ export const renderCurrent = async () => {
   window.scrollTo(0, 0);
 };
 
+const CON_PIU = ['spese', 'movimenti', 'drill', 'patrimonio', 'ricorrenti', 'conti', 'investimenti', 'dettaglio-investimento'];
+
 // Aggiorna barra di navigazione attiva e visibilità del tasto indietro
 const _updateChrome = (name, params = {}) => {
   // la scheda evidenziata è quella in cui si è, anche nelle sottopagine
@@ -128,8 +130,8 @@ const _updateChrome = (name, params = {}) => {
   const isInserimento = name === 'nuovo' || name === 'modifica';
   const isRicerca = name === 'ricerca';
   // indietro: in ogni sottopagina, comprese le principali aperte con un filtro
-  // (es. Movimenti di una categoria); Analisi risale col suo percorso
-  const conIndietro = !eRadice(name, params) && !isInserimento && !isRicerca && name !== 'analisi';
+  // (es. Movimenti di una categoria, una categoria in Analisi)
+  const conIndietro = !eRadice(name, params) && !isInserimento && !isRicerca;
   const back = document.getElementById('btn-back');
   if (back) {
     back.style.display = conIndietro ? 'flex' : 'none';
@@ -138,44 +140,24 @@ const _updateChrome = (name, params = {}) => {
     if (lbl) lbl.textContent = d ? d.titolo : '';
     back.setAttribute('aria-label', d ? `Indietro a ${d.titolo}` : 'Indietro');
   }
-  // HEADER COMPATTO: nelle pagine principali il titolo è ridondante (c'è il tab
-  // evidenziato sotto) e sparisce; resta nelle sottopagine come breadcrumb.
-  // La lente vive solo nei Movimenti. Il selettore periodo (head-seg) vive
-  // nell'header in Spese e Movimenti; il + si sposta a destra nelle sottopagine.
+  // Titolo in ogni pagina (3.84). In Spese e Movimenti divide lo spazio col selettore
+  // del periodo (head-seg); con un filtro attivo c'è l'indietro e il titolo lascia posto.
   const titolo = document.getElementById('view-title');
   if (titolo) {
-    // Patrimonio mostra il titolo nell'header (col filtro a sinistra); le altre
-    // principali no. Le sottopagine sì.
-    const mostraTitolo = !(ROTTE_PRINCIPALI.includes(name) && name !== 'patrimonio' && name !== 'analisi') && name !== 'nuovo';
-    titolo.style.display = mostraTitolo ? 'block' : 'none';
-    if (name === 'patrimonio') titolo.textContent = 'Patrimonio';
-    if (name === 'analisi') titolo.textContent = 'Analisi';
+    const conSelettore = name === 'spese' || name === 'movimenti';
+    titolo.style.display = name === 'nuovo' || (conSelettore && conIndietro) ? 'none' : 'block';
+    if (ROTTE_PRINCIPALI.includes(name)) titolo.textContent = ETICHETTA_TAB[name];
     // titolo centrato nelle pagine con Annulla a sinistra (modifica, modifica ricorrenza)
     titolo.classList.toggle('center', isInserimento && name !== 'nuovo');
   }
-  // lente: VISIBILE solo nei Movimenti; nelle altre principali resta invisibile ma
-  // occupa il suo spazio (il selettore centrale rimane perfettamente centrato).
+  // lente: solo nei Movimenti
   const lente = document.getElementById('btn-search');
-  if (lente) {
-    if (name === 'patrimonio' || name === 'analisi' || conIndietro) {
-      lente.style.display = 'none';   // in Patrimonio al suo posto c'è il filtro
-    } else if (ROTTE_PRINCIPALI.includes(name)) {
-      lente.style.display = 'flex';
-      lente.style.visibility = name === 'movimenti' ? 'visible' : 'hidden';
-      lente.style.pointerEvents = name === 'movimenti' ? 'auto' : 'none';
-    } else {
-      lente.style.display = 'none';
-    }
-  }
+  if (lente) lente.style.display = name === 'movimenti' && !conIndietro ? 'flex' : 'none';
   // + e Annulla: gestiti con isInserimento/isRicerca
   const addBtn = document.getElementById('btn-add');
-  // Energia e Stipendi hanno il loro pulsante dedicato in fondo alla pagina: il "+"
-  // in alto (che crea un MOVIMENTO) lì confonde e basta.
-  const senzaPiu = ['energia', 'energia-bollette', 'energia-anno', 'bolletta-dettaglio',
-    'stipendi', 'stipendi-anno', 'stipendi-storico', 'stipendi-fondo', 'bilancio', 'bisogni', 'andamento', 'una-tantum',
-    'fisco', 'fisco-dichiarazioni', 'deduzione',
-    'stipendio-dettaglio', 'stipendio-nuovo'].includes(name);
-  if (addBtn) addBtn.style.display = (isInserimento || isRicerca || senzaPiu) ? 'none' : 'flex';
+  // Il "+" crea un MOVIMENTO (uno strumento, in Investimenti): solo dove serve davvero.
+  // Una pagina nuova non lo ha, se non la si aggiunge qui.
+  if (addBtn) addBtn.style.display = CON_PIU.includes(name) ? 'flex' : 'none';
   const annulla = document.getElementById('btn-annulla');
   if (annulla) annulla.style.display = (isInserimento || isRicerca) ? 'flex' : 'none';
   // filtro patrimonio: visibile SOLO nella pagina Patrimonio, a sinistra del titolo
@@ -188,9 +170,9 @@ const _updateChrome = (name, params = {}) => {
     if (!usaSeg) seg.innerHTML = '';
   }
   const spacer = document.getElementById('head-spacer');
-  if (spacer) spacer.style.display = (ROTTE_PRINCIPALI.includes(name) && !['spese', 'movimenti'].includes(name)) ? 'block' : 'none';
+  if (spacer) spacer.style.display = (ROTTE_PRINCIPALI.includes(name) && !conIndietro && !['spese', 'movimenti'].includes(name)) ? 'block' : 'none';
   const headerEl = document.getElementById('app-header');
-  if (headerEl) headerEl.classList.toggle('sub', !ROTTE_PRINCIPALI.includes(name));
+  if (headerEl) headerEl.classList.toggle('sub', !ROTTE_PRINCIPALI.includes(name) || (name === 'analisi' && conIndietro));
 };
 
 // Swipe dal BORDO SINISTRO = indietro, in ogni sottopagina (l'app aperta dalla

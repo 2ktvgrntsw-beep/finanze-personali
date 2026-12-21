@@ -8,7 +8,7 @@
 import { state } from '../core/store.js';
 import { fmtEUR, fmtEUR0, escapeHtml, nomeMese, annoDi, todayISO, conta, fmtCorto } from '../core/utils.js';
 import { iconaMacro, UI_SVG } from '../core/icons.js';
-import { navigate, buildHash } from '../core/router.js';
+import { navigate, buildHash, indietro } from '../core/router.js';
 import { abilitaSwipeIndietro } from './shared.js';
 import { spesePerAnno, aggregaPerLivello, soloSpese, tipoPrevalenteMacro, confrontoAnnoPrima, eUnaTantum, eAnnoFuturo } from '../services/movimentiService.js';
 import { panieriSezioneHTML, bindPanieri } from './panieri.js';
@@ -58,9 +58,7 @@ export const renderAnalisi = async (root, params = {}) => {
   // titolo "Analisi" nell'header; le schede stanno in una barra sotto (3.81: nell'header
   // non ci stavano piu')
   const vt0 = document.getElementById('view-title');
-  if (vt0) { vt0.textContent = 'Analisi'; vt0.style.display = 'block'; vt0.onclick = null; }
-  const bb0 = document.getElementById('btn-back');
-  if (bb0) bb0.style.display = 'none';
+  if (vt0) { vt0.textContent = _cSub || _cCat || _cMacro || 'Analisi'; vt0.style.display = 'block'; vt0.onclick = null; }
   const SCHEDE = [['categoria', 'Categorie'], ['anno', 'Anni'], ['tag', 'Tag'], ['panieri', 'Panieri'], ['confronta', 'Confronta']];
   root.innerHTML = `
     <div class="tab-analisi" role="tablist">${SCHEDE.map(([t, n]) =>
@@ -171,16 +169,6 @@ const _renderCategoriaTempo = (body, root) => {
   }
   const maxSotto = sottoVoci.length ? sottoVoci[0].tot : 1;
 
-  // il nome della categoria vive DENTRO la card delle statistiche, col percorso
-  // cliccabile per risalire di livello.
-  const bb = document.getElementById('btn-back');
-  if (bb) bb.style.display = 'none';
-  const suDiLivello = () => {
-    if (_cSub) location.hash = buildHash('analisi', { macro: _cMacro, cat: _cCat });
-    else if (_cCat) location.hash = buildHash('analisi', { macro: _cMacro });
-    else location.hash = buildHash('analisi', {});
-  };
-
   body.innerHTML = `
     <div class="month-nav u-m-8-0-4">
       <button class="arr" id="ca-prev" ${prevAnno ? '' : 'disabled'}>‹</button>
@@ -189,11 +177,6 @@ const _renderCategoriaTempo = (body, root) => {
     </div>
 
     <div class="triple u-fd-column u-p-0">
-      <div class="card-crumb card-crumb-center" id="card-crumb">
-        ${_cCat || _cSub ? '<span class="cc-up">‹</span>' : ''}
-        <span class="cc-nome">${escapeHtml(_cSub || _cCat || _cMacro)}</span>
-        ${_cCat ? `<span class="cc-ctx">${escapeHtml(_cMacro)}${_cSub ? ' › ' + escapeHtml(_cCat) : ''}</span>` : ''}
-      </div>
       <div style="display:flex;width:100%">
       <div class="cell"><div class="lbl">${lblTipo} ${_cAnno === String(new Date().getFullYear()) ? `al ${_giornoOggi()}` : _cAnno}</div><div class="val ${clsTipo} num">${fmtEUR(totaleAnno)}</div>${deltaAnno}</div>
       <div class="cell"><div class="lbl">Media/anno</div><div class="val sa num">${fmtEUR0(mediaAnnua)}</div></div>
@@ -227,9 +210,8 @@ const _renderCategoriaTempo = (body, root) => {
   if (cap && prevAnno) cap.addEventListener('click', () => { _cAnno = prevAnno; renderAnalisi(root, ancora); });
   if (can && nextAnno) can.addEventListener('click', () => { _cAnno = nextAnno; renderAnalisi(root, ancora); });
 
-  // percorso nella card: TAP per risalire di livello; SWIPE destro fa lo stesso
-  body.querySelector('#card-crumb').addEventListener('click', suDiLivello);
-  abilitaSwipeIndietro(body, suDiLivello);
+  // swipe verso destra ovunque nella pagina = indietro, come il ‹ dell'header
+  abilitaSwipeIndietro(body, indietro);
   // tocco barra anno -> seleziona quell'anno
   body.querySelectorAll('[data-anno-bar]').forEach(el => el.addEventListener('click', () => { _cAnno = el.dataset.annoBar; renderAnalisi(root, ancora); }));
   // drill nelle sotto-voci: naviga via hash (cronologia + swipe-back iOS)
