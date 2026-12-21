@@ -75,14 +75,13 @@ export const renderPatrimonio = async (root) => {
   const debiti = [];
   if (state.mutuo) {
     const s = statoPrestito(state.mutuo, state.eventiMutuo);
-    if (s) debiti.push({ vai: 'mutuo', nome: state.mutuo.nome || 'Mutuo', residuo: s.residuo * (state.mutuo.quota_utente || 100) / 100, icona: UI_SVG.casa || iconaMacro('Casa'), max: state.mutuo.importo_iniziale });
+    if (s) debiti.push({ vai: 'mutuo', nome: state.mutuo.nome || 'Mutuo', residuo: s.residuo * (state.mutuo.quota_utente || 100) / 100, icona: UI_SVG.casa || iconaMacro('Casa'), pct: s.pctCompletamento });
   }
   for (const f of state.finanziamenti) {
     if (f.attivo === false) continue;
     const s = statoPrestito(f, []);
-    if (s) debiti.push({ vai: 'finanziamenti', nome: f.nome, residuo: s.residuo * (f.quota_utente || 100) / 100, icona: UI_SVG.excel, max: f.importo_iniziale });
+    if (s) debiti.push({ vai: 'finanziamenti', nome: f.nome, residuo: s.residuo * (f.quota_utente || 100) / 100, icona: UI_SVG.excel, pct: s.pctCompletamento });
   }
-  const maxDeb = debiti.length ? Math.max(...debiti.map(x => x.max)) : 1;
 
   const NOMI_TIPO = { liquidita: 'Liquidità', risparmio: 'Risparmio', investimenti: 'Investimenti', asset: 'Beni / Asset' };
   const tipiDisponibili = composizioneAttivita().map(r => r.tipo);
@@ -134,7 +133,8 @@ export const renderPatrimonio = async (root) => {
           <div class="icon" style="background:rgba(255,107,94,.15)">${x.icona}</div>
           <div class="body">
             <div class="row1"><span class="name">${escapeHtml(x.nome)}</span><span class="amt neg num">−${fmtEUR(x.residuo)}</span></div>
-            <div class="bar red"><span style="width:${Math.max(1.5, x.residuo / maxDeb * 100)}%"></span></div>
+            <div class="bar"><span style="width:${Math.max(1.5, x.pct)}%"></span></div>
+            <div class="meta u-mt-4">${x.pct}% restituito</div>
           </div>
         </div>`).join('')}` : ''}
   `;

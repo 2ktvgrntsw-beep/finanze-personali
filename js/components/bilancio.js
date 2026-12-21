@@ -12,7 +12,7 @@
 // Le vecchie barre orizzontali di lunghezza diversa sono sparite: confrontavano due
 // cose insieme (quanto è entrato e come è stato diviso) e non se ne leggeva bene nessuna.
 
-import { fmtEUR, fmtEUR0, escapeHtml, nomeMese } from '../core/utils.js';
+import { fmtEUR, fmtEUR0, escapeHtml, nomeMese, conta } from '../core/utils.js';
 import { navigate } from '../core/router.js';
 import { bilancioAnnuale, bilancioComplessivo, SOGLIA_SCARTO_MESE } from '../services/bilancioService.js';
 
@@ -101,7 +101,7 @@ export const renderBilancio = async (root) => {
         const nomeM = (am) => `${nomeMese(Number(am.slice(5)) - 1).toLowerCase()}${am.slice(0, 4) !== r.anno ? ' ' + am.slice(0, 4) : ''}`;
         const fuori = r.riscontroFuori;
         return `<div class="eprice-note" style="margin:8px 0 0">
-          <b>Riscontro con le buste paga</b>: ${fuori.length ? 'qualche mese non torna.' : `i ${r.mesiConCedolino} mesi con cedolino tornano (scarto entro ${SOGLIA_SCARTO_MESE} €).`}
+          <b>Riscontro con le buste paga</b>: ${fuori.length ? 'qualche mese non torna.' : `i mesi con cedolino (${r.mesiConCedolino}) tornano (scarto entro ${SOGLIA_SCARTO_MESE} €).`}
           ${fuori.map(g => `<div class="u-mt-4">${g.mesi.map(nomeM).join('–')}: registrati ${fmtEUR(g.registrato)} · cedolino ${fmtEUR(g.cedolino)} · <b class="u-c-warn">${g.scarto > 0 ? '+' : '−'}${fmtEUR(Math.abs(g.scarto))}</b>${g.mesi.length > 1 ? ' <span class="u-c-txtm3">(accredito a cavallo dei mesi)</span>' : ''}</div>`).join('')}
           <div class="u-mt-6 u-c-txtm3">Cedolino = netto + addebiti in busta. ${r.extraStipendio ? `Buoni pasto e welfare (${fmtEUR(r.extraStipendio)}) non sono nel netto e restano fuori dal confronto.` : ''}</div>
         </div>`;
@@ -110,7 +110,7 @@ export const renderBilancio = async (root) => {
 
   root.innerHTML = `
     ${tot ? `<div class="net-card u-mt-8">
-      <div class="lbl2">Risparmiato in ${tot.anni} anni completi</div>
+      <div class="lbl2">Risparmiato in ${conta(tot.anni, 'anno completo', 'anni completi')}</div>
       <div class="num u-fs-30 u-fw-750">${fmtEUR0(tot.risparmiato)}</div>
       <div class="meta u-mt-4">${Math.round(tot.tasso)}% di quanto è entrato · ${tot.dal}-${tot.al}</div>
     </div>` : ''}

@@ -11,7 +11,7 @@
 // tetto di quanto ha lasciato sul tavolo, fino a +2.582,29 l'anno. L'incremento non è
 // stato ritoccato nel 2026, quindi da quest'anno il massimo raggiungibile è 7.882,29.
 
-import { fmtEUR, fmtEUR0 } from '../core/utils.js';
+import { fmtEUR, fmtEUR0, conta } from '../core/utils.js';
 import { plafondFondo } from '../services/stipendiService.js';
 import { fondoEntroDicembre } from '../services/fiscoService.js';
 
@@ -54,7 +54,7 @@ export const renderDeduzione = async (root, params = {}) => {
         <div class="num u-fs-30 u-fw-750">${fmtEUR(r.dedotto)}</div>
         <div class="meta u-mt-4">${r.dichiarato
     ? `${r.quota}% del tetto ordinario di ${fmtEUR(r.tetto)}`
-    : `${r.nBuste} buste${r.volontari ? ` + ${fmtEUR(r.volontari)} volontari` : ''} · ${r.quota}% del tetto`}</div>
+    : `${conta(r.nBuste, 'busta', 'buste')}${r.volontari ? ` + ${fmtEUR(r.volontari)} volontari` : ''} · ${r.quota}% del tetto`}</div>
         ${!r.dichiarato && r.volontari ? '<div class="meta u-mt-4 u-c-warn">Volontari da indicare nel 730</div>' : ''}
       </div>
 

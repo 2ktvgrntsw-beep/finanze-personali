@@ -6,7 +6,7 @@
 //  3. Tag: confronto tra tag (pronto per quando ci saranno).
 
 import { state } from '../core/store.js';
-import { fmtEUR, fmtEUR0, escapeHtml, nomeMese, annoDi, todayISO } from '../core/utils.js';
+import { fmtEUR, fmtEUR0, escapeHtml, nomeMese, annoDi, todayISO, conta } from '../core/utils.js';
 import { iconaMacro, UI_SVG } from '../core/icons.js';
 import { navigate, buildHash } from '../core/router.js';
 import { abilitaSwipeIndietro } from './shared.js';
@@ -187,7 +187,7 @@ const _renderCategoriaTempo = (body, root) => {
       <div style="display:flex;width:100%">
       <div class="cell"><div class="lbl">${lblTipo} ${_cAnno === String(new Date().getFullYear()) ? `al ${_giornoOggi()}` : _cAnno}</div><div class="val ${clsTipo} num">${fmtEUR(totaleAnno)}</div>${deltaAnno}</div>
       <div class="cell"><div class="lbl">Media/anno</div><div class="val sa num">${fmtEUR0(mediaAnnua)}</div></div>
-      <div class="cell"><div class="lbl">Totale ${anni.length} anni</div><div class="val sa num">${fmtEUR0(totale)}</div></div>
+      <div class="cell"><div class="lbl">Totale ${conta(anni.length, 'anno', 'anni')}</div><div class="val sa num">${fmtEUR0(totale)}</div></div>
       </div>
     </div>
 
@@ -414,7 +414,7 @@ const _renderTag = (body, root) => {
           <div class="icon u-bg-surfacem2">${UI_SVG.hashtag}</div>
           <div class="body">
             <div class="row1"><span class="name">${escapeHtml(t.nome)}</span><span class="amt num">${t.speso ? fmtEUR0(t.speso) : ''}</span></div>
-            <div class="meta u-fs-12">${t.movimenti ? `${t.movimenti} mov · ${_periodo(t.primo, t.ultimo)}` : `${t.ricorrenze} ricorrenze`}</div>
+            <div class="meta u-fs-12">${t.movimenti ? `${t.movimenti} mov · ${_periodo(t.primo, t.ultimo)}` : `${conta(t.ricorrenze, 'ricorrenza', 'ricorrenze')}`}</div>
           </div>
           <div class="chev">›</div>
         </div>`).join('')}</div>` : '<div class="empty">Nessun tag trovato</div>'}`;

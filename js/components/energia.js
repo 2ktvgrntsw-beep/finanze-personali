@@ -5,8 +5,9 @@
 // RIEPILOGO ANNO: stesse card + fasce e scomposizione costi MESE per MESE.
 
 import { state } from '../core/store.js';
-import { fmtEUR, escapeHtml, fmtNum } from '../core/utils.js';
+import { fmtEUR, escapeHtml, fmtNum, conta } from '../core/utils.js';
 import { navigate } from '../core/router.js';
+import { deltaKpiHTML } from './shared.js';
 import { costruisciSparkline, agganciaSparkline } from '../core/sparkline.js';
 import {
   ultimaBolletta, kpiBolletta, aggregatoAnno, anniDisponibili, variazioneAnno,
@@ -31,8 +32,6 @@ const _fmtPeriodo = (dal, al) => {
   const [, m1, g1] = dal.split('-'); const [, m2, g2] = al.split('-');
   return `${g1}/${m1}–${g2}/${m2}`;
 };
-const _fmtVar = (v) => v == null ? '' : `${v > 0 ? '+' : ''}${v.toFixed(0)}%`;
-const _clsVar = (v) => v == null ? '' : (v < 0 ? 'down' : 'up');   // scendere = verde
 
 // ═══════════════════════════════════════════════════════════════════════════
 // HOME
@@ -68,7 +67,7 @@ export const renderEnergia = async (root) => {
       <div class="ehero-meta">
         <div><div class="k">Periodo</div><div class="v num">${_fmtPeriodo(u.dal, u.al)}</div></div>
         <div><div class="k">Consumo</div><div class="v num">${u.kwhTot} kWh</div></div>
-        <div><div class="k">€/kWh</div><div class="v num">${k.eurKwh.toFixed(3)}</div></div>
+        <div><div class="k">€/kWh</div><div class="v num">${fmtNum(k.eurKwh, 3)}</div></div>
       </div>
     </div>
 
@@ -232,7 +231,7 @@ export const renderEnergiaAnno = async (root) => {
 // ═══════════════════════════════════════════════════════════════════════════
 export const _rigaBollettaHTML = (b) => {
   const [y1, m1] = b.dal.split('-'); const [y2, m2] = b.al.split('-');
-  const periodo = y1 === y2 ? `${mese3(+m1)} – ${mese3(+m2)} ${y2}` : `${mese3(+m1)} ${y1} – ${mese3(+m2)} ${y2}`;
+  const periodo = b.dal.slice(0, 7) === b.al.slice(0, 7) ? `${mese3(+m1)} ${y1}` : y1 === y2 ? `${mese3(+m1)} – ${mese3(+m2)} ${y2}` : `${mese3(+m1)} ${y1} – ${mese3(+m2)} ${y2}`;
   return `<div class="eboll" data-bolletta="${escapeHtml(b.id)}">
     <div class="eboll-ic">${FULMINE}</div>
     <div class="eboll-body">
@@ -300,14 +299,14 @@ export const _barreImpilate = (cont, dati, segmenti, fmtTip, fmtTot) => {
 const _renderKpiIn = (cont, anno) => {
   const agg = aggregatoAnno(anno);
   if (!agg) { cont.innerHTML = `<div class="empty" style="grid-column:1/-1;padding:20px 0">Nessuna bolletta nel ${anno}</div>`; return; }
-  const prec = Number(anno) - 1;
+  const contro = agg.mesi.length < 12 ? `stessi mesi ${anno - 1}` : anno - 1;
   const vG = variazioneAnno(anno, 'eurGiorno'), vP = variazioneAnno(anno, 'eurKwh');
   const vS = variazioneAnno(anno, 'spesa'), vC = variazioneAnno(anno, 'consumo');
   cont.innerHTML = `
-    <div class="ekpi"><div class="k">Costo/giorno</div><div class="v num">${fmtEUR(agg.eurGiorno)}</div>${vG != null ? `<div class="d ${_clsVar(vG)}">${_fmtVar(vG)} vs ${prec}</div>` : ''}</div>
-    <div class="ekpi"><div class="k">Prezzo medio</div><div class="v num">${agg.eurKwh.toFixed(3)}<small> €/kWh</small></div>${vP != null ? `<div class="d ${_clsVar(vP)}">${_fmtVar(vP)} vs ${prec}</div>` : ''}</div>
-    <div class="ekpi"><div class="k">Spesa ${anno}</div><div class="v num">${fmtEUR(agg.spesa)}</div>${vS != null ? `<div class="d ${_clsVar(vS)}">${_fmtVar(vS)} vs ${prec}</div>` : ''}</div>
-    <div class="ekpi"><div class="k">Consumo ${anno}</div><div class="v num">${fmtNum(agg.consumo)}<small> kWh</small></div>${vC != null ? `<div class="d ${_clsVar(vC)}">${_fmtVar(vC)} vs ${prec}</div>` : ''}</div>`;
+    <div class="ekpi"><div class="k">Costo/giorno</div><div class="v num">${fmtEUR(agg.eurGiorno)}</div>${deltaKpiHTML(vG, contro)}</div>
+    <div class="ekpi"><div class="k">Prezzo medio</div><div class="v num">${fmtNum(agg.eurKwh, 3)}<small> €/kWh</small></div>${deltaKpiHTML(vP, contro)}</div>
+    <div class="ekpi"><div class="k">Spesa ${anno}</div><div class="v num">${fmtEUR(agg.spesa)}</div>${deltaKpiHTML(vS, contro)}</div>
+    <div class="ekpi"><div class="k">Consumo ${anno}</div><div class="v num">${fmtNum(agg.consumo)}<small> kWh</small></div>${deltaKpiHTML(vC, contro)}</div>`;
 };
 const _renderKpi = (root) => _renderKpiIn(root.querySelector('#ekpis'), _annoKpi);
 
@@ -323,7 +322,7 @@ const _renderSpike = (root) => {
     larghezzaLinea: 2.2, mostraEtichette: true, mostraUltimoPunto: true,
   });
   cont.innerHTML = `<div class="spark spark-energia" ${dataAttr}>${svg}<div class="spark-vline"></div><div class="spark-tip"></div></div>`;
-  agganciaSparkline(cont.querySelector('.spark'), (v) => v.toFixed(3) + ' €/kWh');
+  agganciaSparkline(cont.querySelector('.spark'), (v) => fmtNum(v, 3) + ' €/kWh');
 };
 
 // Heatmap consumi mese x anno: scala TERMICA ambra -> rosso (più caldo = più
@@ -363,10 +362,10 @@ const _renderFornitori = (cont, fornAttuale) => {
     return `<div class="fr-row">
       <div class="fr-head">
         <span class="fr-nome">${escapeHtml(f.fornitore)}${attuale ? ' <span class="fr-badge">attuale</span>' : ''}</span>
-        <span class="fr-val num">${f.eurKwh.toFixed(3)} €/kWh</span>
+        <span class="fr-val num">${fmtNum(f.eurKwh, 3)} €/kWh</span>
       </div>
       <div class="fr-bar"><div class="fr-fill" style="width:${w}%;background:${migliore ? 'linear-gradient(90deg,#22E39A,#5FC3FF)' : 'linear-gradient(90deg,#1C7BE0,#2E9BFF)'}"></div></div>
-      <div class="fr-sub">'${f.dal.slice(2, 4)}–'${f.al.slice(2, 4)} · ${f.n} bollette · ${fmtNum(f.kwh)} kWh · ${fmtEUR(f.spesa)}</div>
+      <div class="fr-sub">'${f.dal.slice(2, 4)}–'${f.al.slice(2, 4)} · ${conta(f.n, 'bolletta', 'bollette')} · ${fmtNum(f.kwh)} kWh · ${fmtEUR(f.spesa)}</div>
     </div>`;
   }).join('') + `<div class="eprice-note u-mt-6">€/kWh medio · tutto compreso</div>`;
 };

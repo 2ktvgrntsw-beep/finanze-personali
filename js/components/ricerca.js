@@ -1,7 +1,7 @@
 // ricerca.js — Ricerca full-text con totale aggregato + selezione multipla e
 // modifica massiva di qualsiasi campo (categoria, conto, da/a conto, descrizione, tag).
 
-import { fmtEUR, escapeHtml, fmtDataEstesaAnno } from '../core/utils.js';
+import { fmtEUR, escapeHtml, fmtDataEstesaAnno, conta } from '../core/utils.js';
 import { iconaMacro, iconaTipo, UI_SVG } from '../core/icons.js';
 import { navigate } from '../core/router.js';
 import { state } from '../core/store.js';
@@ -151,7 +151,7 @@ export const renderRicerca = async (root, params = {}) => {
     const selMode = _sel && _sel.attiva();
     const toolbar = selMode
       ? _sel.toolbarHTML()
-      : `<div class="search-summary"><div class="summary-head"><div class="n">${count} movimenti trovati</div>${count ? `<button class="sel-mini" id="attiva-sel" aria-label="Seleziona risultati"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 12l2.2 2.2L15.5 9.5"/></svg></button>` : ''}</div><div style="font-size:14.5px;line-height:1.7">${pezzi.join(' · ') || '—'}</div></div>`;
+      : `<div class="search-summary"><div class="summary-head"><div class="n">${conta(count, 'movimento trovato', 'movimenti trovati')}</div>${count ? `<button class="sel-mini" id="attiva-sel" aria-label="Seleziona risultati"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 12l2.2 2.2L15.5 9.5"/></svg></button>` : ''}</div><div style="font-size:14.5px;line-height:1.7">${pezzi.join(' · ') || '—'}</div></div>`;
 
     box.innerHTML = toolbar + '<div>' + risultati.slice(0, 300).map(m => {
       const segno = m.tipo === 'spesa' ? '−' : m.tipo === 'entrata' ? '+' : '⇄ ';

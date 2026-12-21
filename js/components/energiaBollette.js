@@ -2,14 +2,14 @@
 // form inserimento/modifica bolletta, dettaglio singola bolletta, storico completo.
 
 import { state } from '../core/store.js';
-import { fmtEUR, escapeHtml, round2, fmtNum } from '../core/utils.js';
+import { fmtEUR, escapeHtml, round2, fmtNum, conta } from '../core/utils.js';
 import { navigate, currentRoute } from '../core/router.js';
 import { toast } from '../core/utils.js';
 import { safeWrite } from '../core/db.js';
 import { conferma } from './shared.js';
 import {
   bollettaById, kpiBolletta, composizioneBolletta, componiBolletta, giorniTra, salvaBolletta, eliminaBolletta,
-  fornitoriUsati, bolletteComplete, aggregatoAnno, anniDisponibili, mese3, bolletteOrdinate,
+  fornitoriUsati, bolletteComplete, anniDisponibili, mese3, bolletteOrdinate,
 } from '../services/energiaService.js';
 import { _rigaBollettaHTML } from './energia.js';
 
@@ -144,9 +144,9 @@ export const renderBollettaForm = async (root) => {
           const { salvaConsumiMensili } = await import('../services/energiaService.js');
           const esito = await salvaConsumiMensili(mensili);
           if (esito.conflitti.length) {
-            nota = ` · ATTENZIONE: ${esito.conflitti.length} mesi non coincidono con l'archivio`;
+            nota = ` · ATTENZIONE: ${conta(esito.conflitti.length, 'mese', 'mesi')} con valori diversi dall'archivio`;
           } else if (esito.nuovi) {
-            nota = ` · ${esito.nuovi} mesi di consumo reale aggiunti`;
+            nota = ` · ${conta(esito.nuovi, 'mese', 'mesi')} di consumo reale in più`;
           }
         }
         toast(campiTrovati >= 3
@@ -222,8 +222,8 @@ export const renderBollettaDettaglio = async (root) => {
 
     <div class="det-grid">
       <div class="det-cell"><div class="k">Consumo</div><div class="v num">${b.kwhTot}<span class="u-fs-11"> kWh</span></div></div>
-      <div class="det-cell"><div class="k">€/kWh medio</div><div class="v num">${k ? k.eurKwh.toFixed(3) : '—'}</div></div>
-      <div class="det-cell"><div class="k">€/giorno</div><div class="v num">${k && k.eurGiorno != null ? k.eurGiorno.toFixed(2) : '—'}</div></div>
+      <div class="det-cell"><div class="k">€/kWh medio</div><div class="v num">${k ? fmtNum(k.eurKwh, 3) : '—'}</div></div>
+      <div class="det-cell"><div class="k">€/giorno</div><div class="v num">${k && k.eurGiorno != null ? fmtNum(k.eurGiorno, 2) : '—'}</div></div>
     </div>
 
     ${totFasce > 0 ? `
@@ -240,7 +240,7 @@ export const renderBollettaDettaglio = async (root) => {
       ${comp.map(v => `<div class="ecomp-row">
         <div class="ecomp-nm">${escapeHtml(v.nome)}</div>
         <div class="ecomp-bar"><div class="ecomp-fill" style="width:${v.pct}%;background:${v.colore}"></div></div>
-        <div class="ecomp-val num">${v.val.toFixed(2)}</div>
+        <div class="ecomp-val num">${fmtEUR(v.val)}</div>
       </div>`).join('')}
     </div>` : ''}
 

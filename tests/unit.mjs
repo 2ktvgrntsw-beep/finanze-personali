@@ -1707,5 +1707,70 @@ console.log('\nAnalisi › Confronta (3.81)');
   state.movimenti = prima.m; state.natura = prima.n;
 }
 
+console.log('\nNumeri coerenti (3.82)');
+{
+  const U = await import('../js/core/utils.js');
+  const EN = await import('../js/services/energiaService.js');
+  const ST = await import('../js/services/stipendiService.js');
+  const RI = await import('../js/services/ricorrentiService.js');
+  const PA = await import('../js/services/patrimonioService.js');
+  const { deltaKpiHTML } = await import('../js/components/shared.js');
+  const { costruisciSparkline } = await import('../js/core/sparkline.js');
+  const prima = Object.fromEntries(['bollette', 'consumiMensili', 'stipendi', 'movimenti', 'conti', 'snapshot', '_idxContoByNome', '_idxMovByMese'].map(k => [k, state[k]]));
+
+  ok('plurali: 1 bolletta, 5 bollette, 1.234 movimenti',
+    U.conta(1, 'bolletta', 'bollette') === '1 bolletta' && U.conta(5, 'bolletta', 'bollette') === '5 bollette' && U.conta(1234, 'movimento', 'movimenti') === '1.234 movimenti');
+  const comp = readdirSync(new URL('../js/components/', import.meta.url)).filter(f => f.endsWith('.js'));
+  const plurali = comp.flatMap(f => [...readFileSync(new URL(`../js/components/${f}`, import.meta.url), 'utf8')
+    .matchAll(/\$\{[\w.]+\} (movimenti|operazioni|voci|bollette|buste|ricorrenze|categorie)\b/g)].map(m => `${f}: ${m[0]}`));
+  ok('plurali: nei componenti si passa da conta()', !plurali.length, plurali.join(' | '));
+
+  // bollette bimestrali a cavallo d'anno: 60 € e 100 kWh al mese nel 2024, 120 € e 200 kWh nel 2025
+  const b = (id, dal, al, tot, kwh) => ({ id, dal, al, giorni: EN.giorniTra(dal, al), completa: true, totale: tot, kwhTot: kwh, kwhF1: kwh, kwhF2: 0, kwhF3: 0, materia: tot / 2, fornitore: 'Prova' });
+  state.consumiMensili = [];
+  state.bollette = [
+    ...Array.from({ length: 12 }, (_, i) => { const m = String(i + 1).padStart(2, '0'); return b('a' + m, `2024-${m}-01`, `2024-${m}-${new Date(2024, i + 1, 0).getDate()}`, 60, 100); }),
+    b('b1', '2025-01-01', '2025-01-31', 120, 200), b('b2', '2025-02-01', '2025-02-28', 120, 200),
+  ];
+  ok('energia: anno a meta\' contro gli STESSI MESI dell\'anno prima', EN.variazioneAnno('2025', 'spesa') === 100 && EN.variazioneAnno('2025', 'consumo') === 100, String(EN.variazioneAnno('2025', 'spesa')));
+  ok('energia: primo anno senza confronto', EN.variazioneAnno('2024', 'spesa') === null);
+  state.bollette = [b('c', '2024-12-01', '2025-01-31', 62, 124)];
+  ok('energia: bolletta a cavallo divisa fra i due anni', EN.aggregatoAnno('2024').consumo === 62 && EN.aggregatoAnno('2025').consumo === 62 && EN.aggregatoAnno('2024').spesa === 31);
+  state.bollette = [b('d', '2025-01-01', '2025-01-31', 23.4, 100)];
+  ok('energia: prezzo con tre decimali', EN.aggregatoAnno('2025').eurKwh === 0.234 && EN.kpiBolletta(state.bollette[0]).eurKwh === 0.234);
+
+  // stipendi: dicembre non ancora arrivato
+  const busta = (anno, mese, netto, tipo) => ({ id: `${anno}-${mese}${tipo || ''}`, anno, mese, netto, lordo: netto * 1.5, datore: 'Alfa Spa', ...(tipo ? { tipo } : {}) });
+  state.stipendi = [...Array.from({ length: 12 }, (_, i) => busta(2024, i + 1, 1000)), busta(2024, 12, 900, 'tredicesima'),
+    ...Array.from({ length: 11 }, (_, i) => busta(2025, i + 1, 1050))];
+  ok('stipendi: aumento del 5% anche senza la busta di dicembre', ST.variazioneAnno(2025, 'netto') === 5, String(ST.variazioneAnno(2025, 'netto')));
+  ok('stipendi: la tredicesima a parte non e\' un mese', ST.aggregatoAnno(2024).mesi === 12);
+  ok('variazioni: netto che sale verde, costo che sale rosso, zero neutro',
+    deltaKpiHTML(5, '2024', true).includes('bene') && deltaKpiHTML(5, '2024').includes('male') && !/bene|male/.test(deltaKpiHTML(0.2, '2024')) && deltaKpiHTML(null, '2024') === '');
+
+  ok('ricorrenze: 31 gen, 28 feb, 31 mar', RI.prossimaData('2025-01-31', 'mensile', 31) === '2025-02-28' && RI.prossimaData('2025-02-28', 'mensile', 31) === '2025-03-31');
+  ok('ricorrenze: il 28 voluto resta 28', RI.prossimaData('2025-02-28', 'mensile', 28) === '2025-03-28');
+
+  // patrimonio: un movimento datato l'anno prossimo non allunga il grafico nel futuro
+  const oggi = U.oggiAnnomese(), dopo = `${Number(oggi.slice(0, 4)) + 1}-01`;
+  const c = { id: 'c1', nome: 'Prova', tipo: 'corrente', saldo_iniziale: 0 };
+  state.conti = [c]; state._idxContoByNome = { Prova: c }; state.snapshot = []; state.stipendi = [];
+  state.movimenti = [
+    { id: 'm1', data: `${oggi}-01`, annomese: oggi, tipo: 'entrata', imp: 100, conto: 'Prova', tag: [] },
+    { id: 'm2', data: `${dopo}-10`, annomese: dopo, tipo: 'spesa', imp: 30, conto: 'Prova', tag: [] }];
+  const serie = PA.serieStoricoPatrimonio().punti;
+  ok('patrimonio: il grafico finisce col mese in corso', serie.at(-1).annomese === oggi && serie.at(-1).valore === PA.patrimonioNetto(), JSON.stringify(serie));
+
+  ok('grafico: una serie piatta resta visibile', costruisciSparkline([{ label: 'a', valore: 2 }, { label: 'b', valore: 2 }]).svg.includes('gradientUnits="userSpaceOnUse"'));
+  ok('bisogni: niente anni futuri', readFileSync(new URL('../js/components/bisogni.js', import.meta.url), 'utf8').includes('!eAnnoFuturo('));
+  Object.assign(state, prima);
+}
+
+console.log('\nRate dei prestiti nel giorno del piano (3.82)');
+{
+  const src = readFileSync(new URL('../js/services/prestitiService.js', import.meta.url), 'utf8');
+  ok('prestiti: la ricorrenza prende la data dal piano', /prossima:.*prossimaDi\(/.test(src));
+}
+
 console.log(`\n${passati} passati, ${falliti} falliti\n`);
 process.exit(falliti ? 1 : 0);

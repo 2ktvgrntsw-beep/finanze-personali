@@ -20,6 +20,7 @@ import { apriSheet } from './shared.js';
 import {
   aggregaNatura, daClassificare, impostaNaturaCategoria, SEP, vociTra, tettoDesideri, impostaTettoDesideri,
 } from '../services/naturaService.js';
+import { eAnnoFuturo } from '../services/movimentiService.js';
 import { bilancioAnnuale, quotaDesideriSuEntrate } from '../services/bilancioService.js';
 
 export const COL_NATURA = { B: 'var(--bisogni)', D: 'var(--desideri)', N: 'var(--txt-3)' };
@@ -58,7 +59,7 @@ const _periodi = () => {
   };
 };
 const _lblMese = (am) => { const [y, m] = am.split('-'); return `${nomeMese(+m - 1).slice(0, 3)} ${y.slice(2)}`; };
-const _anni = () => [...new Set(state.movimenti.filter(m => m.tipo === 'spesa').map(m => m.data.slice(0, 4)))].sort().reverse();
+const _anni = () => [...new Set(state.movimenti.filter(m => m.tipo === 'spesa' && !eAnnoFuturo(m.data.slice(0, 4))).map(m => m.data.slice(0, 4)))].sort().reverse();
 
 export const renderBisogni = async (root, params = {}) => {
   document.getElementById('view-title').textContent = 'Bisogni e desideri';
@@ -105,7 +106,7 @@ const _disegna = (root) => {
       <div class="section-lbl"><span>${titolo}</span><span>vs ${escapeHtml(P.etichettaPrima)}</span></div>
       <div class="card u-p-4-14">
         ${mostra.map(rigaVoce).join('')}
-        ${voci.length > 5 ? `<div class="conto-riga" data-apri="${nat}"><div class="conto-nome u-c-accent">${_aperte[nat] ? 'Mostra meno' : `Mostra tutte le ${voci.length} voci`}</div></div>` : ''}
+        ${voci.length > 5 ? `<div class="conto-riga" data-apri="${nat}"><div class="conto-nome u-c-accent">${_aperte[nat] ? 'Mostra meno' : `Mostra tutte le voci (${voci.length})`}</div></div>` : ''}
       </div>`;
   };
 

@@ -1203,8 +1203,8 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 .ekpi .v{font-size:22px;font-weight:700}
 @media (max-width:359px){.ekpi .v{font-size:18px}.ekpi{padding:12px}}
 .ekpi .v small{font-size:12px;color:var(--txt-2)}
-.ekpi .d{font-size:11px;margin-top:3px}
-.ekpi .d.up{color:var(--down)}.ekpi .d.down{color:var(--up)}
+.ekpi .d{font-size:11px;margin-top:3px;color:var(--txt-3)}
+.ekpi .d.bene{color:var(--up)}.ekpi .d.male{color:var(--down)}
 
 .eyear{display:flex;align-items:center;gap:2px;background:var(--surface-3);border:1px solid var(--line);border-radius:10px;padding:0 2px}
 .eyear button{background:none;border:0;color:var(--txt-2);font-size:20px;cursor:pointer;padding:0;line-height:1;min-width:36px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:8px}

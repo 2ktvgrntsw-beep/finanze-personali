@@ -1,7 +1,7 @@
 // mutuo.js — Scheda mutuo: stato, piano di ammortamento, eventi.
 
 import { state } from '../core/store.js';
-import { fmtEUR, escapeHtml, fmtData, todayISO, fmtMeseAnno } from '../core/utils.js';
+import { fmtEUR, escapeHtml, fmtData, todayISO, fmtMeseAnno, conta, fmtPct } from '../core/utils.js';
 import { leggiImporto } from './operazioniInvestimento.js';
 import { statoPrestito, interessiPrestito, simulaEstinzione, saveMutuo, saveEventoMutuo, eventiMutuo, deleteEventoMutuo } from '../services/prestitiService.js';
 import { apriSheet, apriDataNativa, montaTastierino, apriSelettoreCategoria, conferma } from './shared.js';
@@ -34,8 +34,8 @@ export const renderMutuo = async (root) => {
     <div class="section-lbl"><span>Dettagli</span><span class="u-c-accent u-fs-11 u-cur-pointer" id="edit">Modifica</span></div>
     <div class="card">
       <div class="mutuo-kv"><span class="meta">Importo iniziale</span><span class="num">${fmtEUR(m.importo_iniziale)}</span></div>
-      <div class="mutuo-kv"><span class="meta">Tasso annuo</span><span class="num">${m.tasso}%</span></div>
-      <div class="mutuo-kv"><span class="meta">Durata</span><span class="num">${m.durata_mesi} mesi</span></div>
+      <div class="mutuo-kv"><span class="meta">Tasso annuo</span><span class="num">${fmtPct(m.tasso)}</span></div>
+      <div class="mutuo-kv"><span class="meta">Durata</span><span class="num">${conta(m.durata_mesi, 'mese', 'mesi')}</span></div>
       <div class="mutuo-kv"><span class="meta">Prossima rata</span><span class="num">${s.prossimaData ? fmtData(s.prossimaData) : '—'}</span></div>
       ${m.banca ? `<div class="mutuo-kv"><span class="meta">Banca</span><span>${escapeHtml(m.banca)}</span></div>` : ''}
     </div>

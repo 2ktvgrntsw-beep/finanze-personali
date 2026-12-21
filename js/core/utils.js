@@ -25,6 +25,9 @@ export const fmtEURint = (n) => (Number.isInteger(round2(Number(n) || 0)) ? fmtN
 // Versione compatta senza decimali per numeri grandi (es. card patrimonio): 1.247€
 export const fmtEUR0 = (n) => fmtNum(Math.round(Number(n) || 0), 0) + '€';
 
+// "1 bolletta", "5 bollette", "1.234 movimenti": mai "1 bollette"
+export const conta = (n, uno, molti) => `${fmtNum(n)} ${Number(n) === 1 ? uno : molti}`;
+
 export const fmtPct = (n) => (Math.round((Number(n) || 0) * 10) / 10).toString().replace('.', ',') + '%';
 
 // --- Date ---

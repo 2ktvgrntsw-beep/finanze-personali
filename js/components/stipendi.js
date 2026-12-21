@@ -9,8 +9,9 @@
 // stessa resa e stesse interazioni della sezione Energia, zero logica duplicata.
 
 import { state } from '../core/store.js';
-import { fmtEUR, escapeHtml, fmtNum } from '../core/utils.js';
+import { fmtEUR, escapeHtml, fmtNum, conta } from '../core/utils.js';
 import { navigate } from '../core/router.js';
+import { deltaKpiHTML } from './shared.js';
 import { _barreImpilate } from './energia.js';
 import { contoFondo } from '../services/fondoPensioneService.js';
 import {
@@ -38,10 +39,6 @@ const segDatori = () => datori().map(d => ({ k: d.nome, nome: d.nome, colore: d.
 let _annoKpi = null;    // anno selezionato per le card KPI (home)
 let _annoRiep = null;   // anno selezionato nella pagina Riepilogo
 
-const _fmtVar = (v) => v == null ? '' : `${v > 0 ? '+' : ''}${v.toFixed(0)}%`;
-// per il netto: salire = bene (verde). per l'aliquota/trattenute: salire = male (rosso).
-const _clsUp = (v) => v == null ? '' : (v >= 0 ? 'up' : 'down');
-const _clsDown = (v) => v == null ? '' : (v <= 0 ? 'up' : 'down');
 const _leg = (segmenti) => `<div class="elegend">${segmenti.map(s =>
   `<span><i style="background:${s.colore}"></i>${escapeHtml(s.nome)}</span>`).join('')}</div>`;
 
@@ -112,7 +109,7 @@ export const renderStipendi = async (root) => {
       <div class="dich-body" data-cassabody>
         ${cassa.map(c => `
           <div class="paniere-anno-riga">
-            <span class="num anno">${c.anno}${c.parziale ? ` <span class="meta">${c.mesi} buste</span>` : ''}</span>
+            <span class="num anno">${c.anno}${c.parziale ? ` <span class="meta">${conta(c.mesi, 'busta', 'buste')}</span>` : ''}</span>
             <b class="num">${fmtEUR(c.tot)}</b>
             <span class="delta ${c.rimborsoIncassato ? 'ok' : ''} num">${c.rimborsoIncassato ? '+' + fmtEUR(c.rimborsoIncassato) : '—'}</span>
           </div>`).join('')}
@@ -226,7 +223,7 @@ export const renderStipendiFondo = async (root) => {
     <div class="net-card u-mt-4">
       <div class="lbl2">Totale versato a Cometa</div>
       <div class="num u-fs-30 u-fw-750">${fmtEUR(t.tot)}</div>
-      <div class="meta u-mt-4">${state.stipendi.length} buste · dal 2016 a oggi${t.vol ? ` · ${fmtEUR(t.vol)} volontari` : ''}</div>
+      <div class="meta u-mt-4">${conta(state.stipendi.length, 'busta', 'buste')} · dal ${anniDisponibili().slice(-1)[0] || ''} a oggi${t.vol ? ` · ${fmtEUR(t.vol)} volontari` : ''}</div>
     </div>
 
     <div class="card eboll u-cur-pointer" id="vai-deduzione">
@@ -272,7 +269,7 @@ export const renderStipendiFondo = async (root) => {
     <div class="card u-p-0 u-ov-hidden">
       <div class="dich-head ${_apertoDettaglioFondo ? 'on' : ''}" id="fondo-dett-head">
         <div class="b">
-          <div class="r1"><span class="nm">Dettaglio per anno</span><span class="imp num">${perAnno.length} anni</span></div>
+          <div class="r1"><span class="nm">Dettaglio per anno</span><span class="imp num">${conta(perAnno.length, 'anno', 'anni')}</span></div>
           <div class="r2">gli stessi numeri del grafico, in cifre</div>
         </div>
         <div class="dich-chev">›</div>
@@ -282,7 +279,7 @@ export const renderStipendiFondo = async (root) => {
           <div class="paniere-anno-riga">
             <span class="num anno">${a.anno}</span>
             <b class="num">${fmtEUR(a.tot)}</b>
-            <span class="delta num u-c-txtm3">${a.mesi} buste</span>
+            <span class="delta num u-c-txtm3">${conta(a.mesi, 'busta', 'buste')}</span>
           </div>
           <div class="fr-sub u-m-m4-0-8">TFR ${fmtEUR(a.tfr)} · tua ${fmtEUR(a.dip)} · datore ${fmtEUR(a.az)}${a.vol ? ` · volontari ${fmtEUR(a.vol)}` : ''}</div>
         `).join('')}
@@ -523,15 +520,15 @@ const _rigaStipendioHTML = (b) => {
 const _renderKpiIn = (cont, anno) => {
   const agg = aggregatoAnno(anno);
   if (!agg) { cont.innerHTML = `<div class="empty" style="grid-column:1/-1;padding:20px 0">Nessuna busta nel ${anno}</div>`; return; }
-  const prec = Number(anno) - 1;
+  const contro = agg.mesi < 12 ? `stessi mesi ${anno - 1}` : anno - 1;
   const vN = variazioneAnno(anno, 'netto'), vM = variazioneAnno(anno, 'nettoMedio');
   const vL = variazioneAnno(anno, 'lordo'), vA = variazioneAnno(anno, 'aliquotaEff');
-  const parziale = agg.mesi < 12 ? `<small> · ${agg.mesi} mesi</small>` : '';
+  const parziale = agg.mesi < 12 ? `<small> · ${conta(agg.mesi, 'mese', 'mesi')}</small>` : '';
   cont.innerHTML = `
-    <div class="ekpi"><div class="k">Netto ${anno}</div><div class="v num">${fmtEUR(agg.netto)}${parziale}</div>${vN != null ? `<div class="d ${_clsUp(vN)}">${_fmtVar(vN)} vs ${prec}</div>` : ''}</div>
-    <div class="ekpi"><div class="k">Netto per mensilità</div><div class="v num">${fmtEUR(agg.nettoMedio)}</div>${vM != null ? `<div class="d ${_clsUp(vM)}">${_fmtVar(vM)} vs ${prec}</div>` : ''}</div>
-    <div class="ekpi"><div class="k">Lordo ${anno}</div><div class="v num">${fmtEUR(agg.lordo)}</div>${vL != null ? `<div class="d ${_clsUp(vL)}">${_fmtVar(vL)} vs ${prec}</div>` : ''}</div>
-    <div class="ekpi"><div class="k">Fisco e contributi</div><div class="v num">${agg.aliquotaEff.toFixed(1)}<small> %</small></div>${agg.irpefEffettiva != null ? `<div class="d u-c-txtm3">IRPEF ${agg.irpefEffettiva.toFixed(1)}% sull'imponibile</div>` : (vA != null ? `<div class="d ${_clsDown(vA)}">${_fmtVar(vA)} vs ${prec}</div>` : '')}</div>`;
+    <div class="ekpi"><div class="k">Netto ${anno}</div><div class="v num">${fmtEUR(agg.netto)}${parziale}</div>${deltaKpiHTML(vN, contro, true)}</div>
+    <div class="ekpi"><div class="k">Netto per mensilità</div><div class="v num">${fmtEUR(agg.nettoMedio)}</div>${deltaKpiHTML(vM, contro, true)}</div>
+    <div class="ekpi"><div class="k">Lordo ${anno}</div><div class="v num">${fmtEUR(agg.lordo)}</div>${deltaKpiHTML(vL, contro, true)}</div>
+    <div class="ekpi"><div class="k">Fisco e contributi</div><div class="v num">${fmtNum(agg.aliquotaEff, 1)}<small> %</small></div>${agg.irpefEffettiva != null ? `<div class="d u-c-txtm3">IRPEF ${fmtNum(agg.irpefEffettiva, 1)}% sull'imponibile</div>` : deltaKpiHTML(vA, contro)}</div>`;
 };
 const _renderKpi = (root) => _renderKpiIn(root.querySelector('#skpis'), _annoKpi);
 
@@ -570,7 +567,7 @@ const _renderDatori = (cont, datoreAttuale) => {
         <span class="fr-val num">${fmtEUR(f.perMensilita)}/mensilità</span>
       </div>
       <div class="fr-bar"><div class="fr-fill" style="width:${w}%;background:${f.colore}"></div></div>
-      <div class="fr-sub">${mese3(+m1)} '${y1.slice(2)} – ${mese3(+m2)} '${y2.slice(2)} · ${f.mensilita} mensilità · netto guadagnato ${fmtEUR(f.guadagnato)}${f.addebiti ? ` (di cui ${fmtEUR(f.addebiti)} di addebiti: auto, mensa)` : ''}</div>
+      <div class="fr-sub">${mese3(+m1)} '${y1.slice(2)} – ${mese3(+m2)} '${y2.slice(2)} · ${fmtNum(f.mensilita, Number.isInteger(f.mensilita) ? 0 : 1)} mensilità · netto guadagnato ${fmtEUR(f.guadagnato)}${f.addebiti ? ` (di cui ${fmtEUR(f.addebiti)} di addebiti: auto, mensa)` : ''}</div>
     </div>`;
   }).join('') + `<div class="eprice-note u-mt-6">Netto per mensilità (13 l'anno), prima degli addebiti in busta.</div>`;
 };

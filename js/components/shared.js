@@ -1,6 +1,6 @@
 // shared.js — Componenti UI riutilizzabili (bottom sheet, righe, selettori).
 
-import { escapeHtml, fmtEUR, fmtDataEstesa, todayISO } from '../core/utils.js';
+import { escapeHtml, fmtEUR, fmtDataEstesa, todayISO, conta } from '../core/utils.js';
 import { iconaMacro, iconaTipo } from '../core/icons.js';
 import { listaMacro, categorieDi, sottocategorieDi } from '../services/categorieService.js';
 import { eContoFondo, contributiBusteFino } from '../services/fondoPensioneService.js';
@@ -37,6 +37,15 @@ export const rigaContributiFondoHTML = (conto, stile = 'padding-left:16px') => e
     <div class="conto-saldo num u-c-txtm2">${fmtEUR(contributiBusteFino())}</div>
     <div class="conto-chev">›</div>
   </div>` : '';
+
+// Riga "+4% vs 2025" sotto un numero: verde se la direzione e' quella buona, rosso se no,
+// grigio se non e' cambiato niente. Vuota senza un confronto onesto (v null).
+export const deltaKpiHTML = (v, contro, salireBene = false) => {
+  if (v == null) return '';
+  const n = Math.round(v);
+  const cls = n === 0 ? '' : (n > 0) === salireBene ? 'bene' : 'male';
+  return `<div class="d ${cls}">${n > 0 ? '+' : ''}${n}% vs ${contro}</div>`;
+};
 
 // --- Bottom sheet generico ---
 export const apriSheet = (titolo, contenutoHTML, onMount, onClose) => {
@@ -241,16 +250,19 @@ export const abilitaSwipeIndietro = (el, onBack) => {
 export const ripristinaDaFile = async (file) => {
   if (!file) return false;
   if (state.movimenti.length && !(await conferma('Il ripristino SOSTITUISCE i dati attuali con quelli presenti nel backup. Continuare?', { titolo: 'Ripristino backup', ok: 'Ripristina', danger: true }))) return false;
+  // solo gli elenchi che qui avevano davvero qualcosa (su un telefono nuovo: nessuno)
+  const pieni = new Set(Object.keys(state).filter(k => Array.isArray(state[k]) && state[k].length));
+  if (state.mutuo) pieni.add('mutuo');
   try {
     const isJSON = file.name.toLowerCase().endsWith('.json');
     if (!isJSON) {
       try { await caricaXlsx(); } catch { toast('Per i file Excel serve la connessione la prima volta. Usa un backup .json.'); return false; }
     }
     const r = isJSON ? await importaJSON(file) : await importaBackup(file);
-    let msg = `Ripristinati ${r.movimenti} movimenti`;
+    let msg = `Ripristinati ${conta(r.movimenti, 'movimento', 'movimenti')}`;
     if (r.preservati && r.preservati.length) {
       const nomi = { mutuo: 'mutuo', finanziamenti: 'finanziamenti', ricorrenti: 'ricorrenti', eventiMutuo: 'eventi', tag: 'tag' };
-      const lista = r.preservati.map(s => nomi[s] || s).filter(Boolean);
+      const lista = r.preservati.filter(s => pieni.has(s)).map(s => nomi[s] || s);
       if (lista.length) msg += ` · ${lista.join(', ')} mantenuti dal dispositivo`;
     }
     toast(msg);

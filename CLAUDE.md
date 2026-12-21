@@ -177,6 +177,12 @@ sotto l'header (`.tab-analisi`), non piu' nell'header. Confronta: `confrontoAbit
 confrontoService (per categoria totale, volte, media e `motivoCambio`; composizione per macro
 con `COLORI_PANIERE`; bisogni/desideri da `vociTra`), periodi da `periodiConfronto` (anni
 tagliati allo stesso giorno se uno e' l'anno in corso, 12 mesi, mese); una tantum fuori.
+Numeri (3.82): confronti di energia e stipendi a PARITA' DI MESI (`variazioneAnno`), con
+`deltaKpiHTML` di shared.js per colore e segno; le bollette sono ripartite sui mesi che coprono
+(`_mesiEnergia` di energiaService: anno, confronti e grafici partono da li'); prezzi €/kWh a
+tre decimali; singolare/plurale SEMPRE con `conta(n, uno, molti)` di utils (test). I movimenti
+gia' datati nel futuro restano nei saldi (scelta dell'utente); lo storico del patrimonio si
+ferma al mese in corso.
 Panieri (3.73): scheda "Panieri" di Analisi (Categoria · Anno · Tag · Panieri).
 `analisiPaniere(voci)` di panieriService: anni fino a oggi, primo anno incompleto senza %,
 confronto SENZA una tantum (che hanno un segmento loro), 4 voci colorate + Altro

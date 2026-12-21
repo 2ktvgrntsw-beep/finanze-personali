@@ -5,7 +5,7 @@
 //   #/dettaglio-investimento?conto=<nome>
 
 import { state } from '../core/store.js';
-import { fmtEUR, escapeHtml, nomeMese, toast } from '../core/utils.js';
+import { fmtEUR, escapeHtml, nomeMese, toast, conta } from '../core/utils.js';
 import { navigate } from '../core/router.js';
 import { costruisciSparkline, agganciaSparkline } from '../core/sparkline.js';
 import { apriSheet, conferma, rigaContributiFondoHTML, sceltaTipologiaHTML, agganciaSceltaTipologia } from './shared.js';
@@ -87,7 +87,7 @@ const _renderStrumento = (root, id) => {
       ${_grafico(punti)}
     </div>
 
-    <div class="section-lbl"><span>Storia</span><span class="meta">${storia.length} righe</span></div>
+    <div class="section-lbl"><span>Storia</span><span class="meta">${conta(storia.length, 'riga', 'righe')}</span></div>
     <div class="card u-p-4-14">
       ${lista.map(r => `
         <div class="conto-riga" ${r.evento ? `data-evento="${r.id}"` : `data-mov="${r.movId}"`}>
@@ -96,7 +96,7 @@ const _renderStrumento = (root, id) => {
           <div class="conto-chev">${r.evento ? '✕' : '›'}</div>
         </div>`).join('') || '<div class="empty u-p-8-0">Nessun movimento</div>'}
     </div>
-    ${storia.length > 15 && !_mostraTutto ? `<button class="btn btn-secondary" id="tutto">Mostra tutte le ${storia.length} righe</button>` : ''}
+    ${storia.length > 15 && !_mostraTutto ? `<button class="btn btn-secondary" id="tutto">Mostra tutte le righe (${storia.length})</button>` : ''}
 
     <p class="meta" style="text-align:center;margin:14px 4px;line-height:1.5">Capitale <b>versato</b>. Il valore di mercato lo trovi nell'app della piattaforma.</p>
     <button class="btn btn-secondary" id="gestisci">Rinomina, chiudi o elimina</button>
@@ -181,7 +181,7 @@ export const apriGestioneStrumento = (id, onFatto, onEliminato) => {
   const s = strumentoById(id); if (!s) return;
   const nMov = versamentiDi(s).length + (s.eventi || []).length;
   apriSheet(s.nome, `
-    <p class="meta u-mb-12">${escapeHtml(contoDiStrumento(s)?.nome || '')} · ${nMov} righe collegate · versato ${fmtEUR(versato(s))}</p>
+    <p class="meta u-mb-12">${escapeHtml(contoDiStrumento(s)?.nome || '')} · ${conta(nMov, 'riga collegata', 'righe collegate')} · versato ${fmtEUR(versato(s))}</p>
     <label class="meta">Nome</label>
     <input id="gs-nome" value="${escapeHtml(s.nome)}" class="sheet-input">
     <button class="btn btn-primary u-mb-14" id="gs-rin">Salva nome</button>

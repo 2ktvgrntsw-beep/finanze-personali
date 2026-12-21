@@ -54,7 +54,7 @@ export const saveRicorrente = async (r) => {
 export const deleteRicorrente = async (id) => { await dbDelete('ricorrenti', id); await refreshAll(); };
 
 // Calcola la data della prossima occorrenza dopo una certa data
-const prossimaData = (dataISO, frequenza) => {
+export const prossimaData = (dataISO, frequenza, giornoVoluto = null) => {
   const [y, m, g] = dataISO.split('-').map(Number);
   if (frequenza === 'giornaliera' || frequenza === 'settimanale') {
     const d = new Date(y, m - 1, g + (frequenza === 'giornaliera' ? 1 : 7));
@@ -64,11 +64,13 @@ const prossimaData = (dataISO, frequenza) => {
     const maxG = new Date(y + 1, m, 0).getDate();   // gestisce 29 feb
     return `${y + 1}-${String(m).padStart(2, '0')}-${String(Math.min(g, maxG)).padStart(2, '0')}`;
   }
-  // mensile: giorno voluto, o ULTIMO del mese se non esiste (31 gen -> 28 feb, non 3 mar)
+  // mensile: giorno voluto, o ULTIMO del mese se non esiste (31 gen -> 28 feb, non 3 mar).
+  // Se il mese prima l'aveva accorciato (28 feb) si torna al giorno voluto (31 mar).
   const ny = m === 12 ? y + 1 : y;
   const nm = m === 12 ? 1 : m + 1;
   const maxG = new Date(ny, nm, 0).getDate();
-  return `${ny}-${String(nm).padStart(2, '0')}-${String(Math.min(g, maxG)).padStart(2, '0')}`;
+  const accorciato = giornoVoluto > g && g === new Date(y, m, 0).getDate();
+  return `${ny}-${String(nm).padStart(2, '0')}-${String(Math.min(accorciato ? giornoVoluto : g, maxG)).padStart(2, '0')}`;
 };
 
 // Genera i movimenti per tutte le ricorrenze scadute fino a oggi.
@@ -119,7 +121,7 @@ export const generaScaduti = async () => {
         }
         contatore++;
       }
-      cursore = prossimaData(cursore, r.frequenza);
+      cursore = prossimaData(cursore, r.frequenza, r.giorno || Number((r.dataInizio || cursore).slice(8, 10)));
     }
     // aggiorna la prossima scadenza e il contatore della ricorrenza
     await dbAdd('ricorrenti', { ...r, prossima: cursore, generati: contatore, ultimaGenerazione: oggi });

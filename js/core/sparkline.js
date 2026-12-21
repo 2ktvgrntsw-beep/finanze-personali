@@ -78,7 +78,7 @@ export const costruisciSparkline = (punti, opzioni = {}) => {
 
   const svg = `<svg viewBox="0 0 ${o.vw} ${o.vh}" preserveAspectRatio="xMidYMid meet">
     <defs>
-      <linearGradient id="${o.idLinea}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${o.coloreLinea0}"/><stop offset="1" stop-color="${o.coloreLinea1}"/></linearGradient>
+      <linearGradient id="${o.idLinea}" gradientUnits="userSpaceOnUse" x1="${o.padX}" y1="0" x2="${o.vw - o.padX}" y2="0"><stop offset="0" stop-color="${o.coloreLinea0}"/><stop offset="1" stop-color="${o.coloreLinea1}"/></linearGradient>
       <linearGradient id="${o.idArea}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${o.coloreArea}"/><stop offset="1" stop-color="rgba(46,155,255,0)"/></linearGradient>
     </defs>
     <path d="${area}" fill="url(#${o.idArea})"/>

@@ -3,7 +3,7 @@
 import { UI_SVG } from '../core/icons.js';
 import { state, refreshAll } from '../core/store.js';
 import { APP_VERSION } from '../core/version.js';
-import { escapeHtml, fmtEUR, fmtDataEstesa, fmtDataEstesaAnno } from '../core/utils.js';
+import { escapeHtml, fmtEUR, fmtDataEstesa, fmtDataEstesaAnno, conta } from '../core/utils.js';
 import { navigate } from '../core/router.js';
 import { esportaBackup, caricaXlsx } from '../services/excelService.js';
 import { registraBackupExcelFatto, giorniDaUltimoBackupExcel, esportaJSON, backupDaFare } from '../services/backupService.js';
@@ -59,7 +59,7 @@ export const renderImpostazioni = async (root) => {
     <div class="card menu u-mt-20">
       <div class="menu-riga pericolo" id="reset" role="button"><div class="mt">Azzera tutti i dati</div></div>
     </div>
-    <p class="menu-piede num">${nMov} movimenti · versione ${APP_VERSION}</p>
+    <p class="menu-piede num">${conta(nMov, 'movimento', 'movimenti')} · versione ${APP_VERSION}</p>
   `;
 
   // export JSON (formato di recovery primario: nativo, senza librerie)
@@ -151,7 +151,7 @@ const _bulkTag = (root) => {
       if (!tag) { toast('Inserisci un tag'); return; }
       if (!selezionati.size) { toast('Seleziona almeno un movimento'); return; }
       const n = await applicaTagBulk(Array.from(selezionati), tag);
-      chiudi(); toast(`Tag applicato a ${n} movimenti`);
+      chiudi(); toast(`Tag applicato a ${conta(n, 'movimento', 'movimenti')}`);
     });
   });
 };

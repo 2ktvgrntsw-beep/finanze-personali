@@ -11,7 +11,7 @@
 //  · DICHIARAZIONI: un 730 alla volta, nell'ordine del modello (prospetto730).
 // Una regola di lettura: la riga mostra l'anno e UN numero, il resto si apre al tocco.
 
-import { fmtEUR, fmtEURint, escapeHtml, nomeMese } from '../core/utils.js';
+import { fmtEUR, fmtEURint, escapeHtml, nomeMese, conta } from '../core/utils.js';
 import { navigate } from '../core/router.js';
 import {
   fiscoTotale, storicoFiscale, saldoDichiarazioni, rimborsoAtteso, VOCI_IMPOSTE, plafondFondo,
@@ -114,7 +114,7 @@ export const renderFisco = async (root) => {
       ${st.lavDip ? `<div class="fx-sotto"><span class="n">Detrazione lavoro dipendente</span><span class="num">−${fmtEURint(Math.round(st.lavDip))}</span></div>` : ''}
       <div class="fx-sotto"><span class="n">Ritenute in busta</span><span class="num">−${fmtEURint(Math.round(st.ritenute))}</span></div>
       ${st.volontari ? `<div class="fx-sotto"><span class="n">Versamenti volontari dedotti</span><span class="num">${fmtEURint(Math.round(st.volontari))}</span></div>` : ''}
-      <div class="fr-sub">Stima dalle buste${st.mancanti ? ` · ${st.mancanti === 1 ? 'una busta stimata' : `${st.mancanti} buste stimate`}` : ''} · senza oneri al 19%</div>
+      <div class="fr-sub">Stima dalle buste${st.mancanti ? ` · ${st.mancanti === 1 ? 'una busta stimata' : `${conta(st.mancanti, 'busta', 'buste')} stimate`}` : ''} · senza oneri al 19%</div>
     </div>` : ''}
 
     ${rigaDed ? `
@@ -170,7 +170,7 @@ export const renderFiscoDichiarazioni = async (root, params = {}) => {
 
   root.innerHTML = `
     <div class="net-card u-mt-4">
-      <div class="lbl2">Rimborsato dai 730 · ${s.anni} anni</div>
+      <div class="lbl2">Rimborsato dai 730 · ${conta(s.anni, 'anno', 'anni')}</div>
       <div class="num u-fs-30 u-fw-750">${fmtEURint(s.rimborsatoTotale)}</div>
       <div class="meta u-mt-4">${s.inArrivo
     ? `${fmtEURint(s.incassato)} già in busta · <b class="u-c-up">${fmtEURint(s.inArrivo)}</b> in arrivo`

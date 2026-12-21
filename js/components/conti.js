@@ -6,7 +6,7 @@
 //  - Gli strumenti si gestiscono solo dalla pagina Investimenti (3.76).
 
 import { state } from '../core/store.js';
-import { fmtEUR, escapeHtml, todayISO, toast } from '../core/utils.js';
+import { fmtEUR, escapeHtml, todayISO, toast, conta } from '../core/utils.js';
 import {
   saldoStimato, saveConto, TIPI_CONTO, LABEL_TIPO, movimentiDelConto, rinominaConto,
   puoArchiviare, impostaArchiviato, puoEliminare, eliminaContoSicuro, dividiContiPerSaldo,
@@ -73,11 +73,11 @@ const _gestisciConto = (id, onFatto) => {
   const archOk = archiviato || puoArchiviare(c);
   const delOk = puoEliminare(c);
   apriSheet(c.nome, `
-    <p class="meta u-mb-12">${LABEL_TIPO[c.tipo] || c.tipo} · ${nMov} movimenti · ${c.tipo === 'investimenti' ? 'versato' : 'saldo'} ${fmtEUR(saldoStimato(c))}</p>
+    <p class="meta u-mb-12">${LABEL_TIPO[c.tipo] || c.tipo} · ${conta(nMov, 'movimento', 'movimenti')} · ${c.tipo === 'investimenti' ? 'versato' : 'saldo'} ${fmtEUR(saldoStimato(c))}</p>
     <label class="meta">Nome</label>
     <input id="gc-nome" value="${escapeHtml(c.nome)}" class="sheet-input">
     <button class="btn btn-primary" id="gc-rin" style="margin-bottom:6px">Salva nome</button>
-    <p class="meta u-fs-12 u-mb-14">Rinominando, i ${nMov} movimenti restano collegati al conto.</p>
+    <p class="meta u-fs-12 u-mb-14">Rinominando, i movimenti restano collegati al conto.</p>
     ${c.tipo === 'investimenti' ? `
     <label class="net-filtro-riga" style="padding:10px 0;margin-bottom:4px">
       <span>È il mio fondo pensione</span>
@@ -95,7 +95,7 @@ const _gestisciConto = (id, onFatto) => {
     body.querySelector('#gc-rin').addEventListener('click', async () => {
       let n = 0;
       try { n = await rinominaConto(id, body.querySelector('#gc-nome').value); } catch (e) { toast(e.message); return; }
-      chiudi(); toast(`Conto rinominato · ${n} movimenti aggiornati`); onFatto();
+      chiudi(); toast(`Conto rinominato · ${conta(n, 'movimento aggiornato', 'movimenti aggiornati')}`); onFatto();
     });
     const fondoCb = body.querySelector('#gc-fondo');
     if (fondoCb) fondoCb.addEventListener('change', async () => {

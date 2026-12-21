@@ -2,7 +2,7 @@
 // a tutti i record che lo portano (tagService). Dalla 3.72 non c'e' piu' una pagina
 // "Tag" a parte: l'elenco vive in Analisi › Tag, che apre questa scheda dal dettaglio.
 
-import { escapeHtml, fmtData, toast } from '../core/utils.js';
+import { escapeHtml, fmtData, toast, conta } from '../core/utils.js';
 import { safeWrite } from '../core/db.js';
 import { apriSheet, conferma } from './shared.js';
 import { elencoTag, rinominaTag, eliminaTag, controllaRinomina, eTagUnaTantum, normalizzaTag } from '../services/tagService.js';
@@ -39,25 +39,25 @@ export const apriGestioneTag = (t, dopo = () => {}) => {
       if (errore) { toast(errore); return; }
       const esiste = elencoTag().some(x => x.nome === nuovo);
       if (esiste && !(await conferma(`"${nuovo}" esiste già: i due tag verranno uniti in "${nuovo}". Continuare?`, { titolo: 'Unisci tag', ok: 'Unisci' }))) return;
-      if (eTagUnaTantum(nuovo) && !esiste && !(await conferma(`Con il nome "una tantum" questi ${t.movimenti} movimenti diventano straordinari: escono dal "solito" nei grafici e dal tasso ordinario del Bilancio. Continuare?`, { ok: 'Rinomina' }))) return;
+      if (eTagUnaTantum(nuovo) && !esiste && !(await conferma(`Con il nome "una tantum" questi movimenti (${t.movimenti}) diventano straordinari: escono dal "solito" nei grafici e dal tasso ordinario del Bilancio. Continuare?`, { ok: 'Rinomina' }))) return;
       let esito;
       const ok = await safeWrite(async () => { esito = await rinominaTag(t.nome, nuovo); }, 'Tag non rinominato');
       if (!ok) return;
       chiudi();
-      toast(`${esito.unito ? 'Uniti' : 'Rinominato'} · ${esito.movimenti} movimenti${esito.ricorrenze ? ` e ${esito.ricorrenze} ricorrenze` : ''} aggiornati`);
+      toast(`${esito.unito ? 'Uniti' : 'Rinominato'} · ${conta(esito.movimenti, 'movimento', 'movimenti')}${esito.ricorrenze ? ` · ${conta(esito.ricorrenze, 'ricorrenza', 'ricorrenze')}` : ''}`);
       dopo();
     });
 
     body.querySelector('#t-elimina').addEventListener('click', async () => {
       const msg = speciale
-        ? `Togliere "una tantum" da ${t.movimenti} movimenti? Torneranno a contare come spese ed entrate normali nel Bilancio e nei grafici.`
-        : tot ? `Togliere "${t.nome}" da ${t.movimenti} movimenti${t.ricorrenze ? ` e ${t.ricorrenze} ricorrenze` : ''}? I movimenti restano.` : `Eliminare "${t.nome}"?`;
+        ? `Togliere "una tantum" da ${conta(t.movimenti, 'movimento', 'movimenti')}? Torneranno a contare come spese ed entrate normali nel Bilancio e nei grafici.`
+        : tot ? `Togliere "${t.nome}" da ${conta(t.movimenti, 'movimento', 'movimenti')}${t.ricorrenze ? ` e ${conta(t.ricorrenze, 'ricorrenza', 'ricorrenze')}` : ''}? I movimenti restano.` : `Eliminare "${t.nome}"?`;
       if (!(await conferma(msg, { titolo: 'Elimina tag', danger: true, ok: 'Elimina' }))) return;
       let esito;
       const ok = await safeWrite(async () => { esito = await eliminaTag(t.nome); }, 'Tag non eliminato');
       if (!ok) return;
       chiudi();
-      toast(`Tag eliminato${esito.movimenti ? ` da ${esito.movimenti} movimenti` : ''}`);
+      toast(`Tag eliminato${esito.movimenti ? ` da ${conta(esito.movimenti, 'movimento', 'movimenti')}` : ''}`);
       dopo();
     });
   });

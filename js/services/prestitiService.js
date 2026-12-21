@@ -174,6 +174,11 @@ export const sincronizzaRicorrenzaPrestito = async (prestito, tipo) => {
     return;
   }
 
+  // La prossima scadenza segue il PIANO: stesso mese, giorno del piano. Le ricorrenze nate
+  // prima della correzione delle date (UTC) erano rimaste un giorno indietro
+  // rispetto alla pagina del prestito. Si tocca solo la data futura, mai i movimenti gia' registrati.
+  const prossimaDi = (r) => (piano.find(x => x.data.slice(0, 7) === (r.prossima || '').slice(0, 7)) || {}).data || r.prossima;
+
   const rec = {
     id: esistente ? esistente.id : uid(),
     nome: prestito.descMovimento || prestito.nome,
@@ -196,7 +201,7 @@ export const sincronizzaRicorrenzaPrestito = async (prestito, tipo) => {
     // PRESERVA lo stato di generazione se la ricorrenza esisteva già: altrimenti
     // ad ogni salvataggio rigenererebbe i movimenti già creati (doppioni).
     dataInizio: esistente ? esistente.dataInizio : prossimaRata.data,
-    prossima: esistente ? esistente.prossima : prossimaRata.data,
+    prossima: esistente ? prossimaDi(esistente) : prossimaRata.data,
     fineTipo: 'data',
     fineData: piano[piano.length - 1].data,
     fineConteggio: null,

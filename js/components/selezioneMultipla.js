@@ -11,7 +11,7 @@
 //   ... bind pulsanti toolbar: sel.bindToolbar(root, idsVisibili)
 
 import { state } from '../core/store.js';
-import { escapeHtml, toast } from '../core/utils.js';
+import { escapeHtml, toast, conta } from '../core/utils.js';
 import { apriSheet, apriSelettoreCategoria, conferma } from './shared.js';
 import { modificaMassiva, applicaTagBulk, deleteMovimento } from '../services/movimentiService.js';
 import { safeWrite } from '../core/db.js';
@@ -86,14 +86,14 @@ export const creaSelezione = (onChange) => {
 const _apriModificaMassiva = (sel, refresh) => {
   const n = sel.size();
   const finito = (msg) => { toast(msg); sel.esci(); };
-  apriSheet(`Modifica ${n} operazioni`, `
+  apriSheet(`Modifica ${conta(n, 'operazione', 'operazioni')}`, `
     <p class="conferma-testo u-mb-14">Scegli cosa modificare sulle operazioni selezionate.</p>
     <button class="btn btn-secondary mm-btn" id="mm-cat">${UI_SVG.tag} Categoria</button>
     <button class="btn btn-secondary mm-btn" id="mm-conto">${UI_SVG.conto} Conto</button>
     <button class="btn btn-secondary mm-btn" id="mm-desc">${UI_SVG.descrizione} Descrizione</button>
     <button class="btn btn-secondary mm-btn" id="mm-tag">${UI_SVG.hashtag} Aggiungi tag</button>
     <button class="btn btn-secondary mm-btn" id="mm-tipo">${UI_SVG.ripeti || ''} Tipo operazione</button>
-    <button class="btn btn-danger mm-btn" id="mm-del">Elimina le ${n} operazioni</button>
+    <button class="btn btn-danger mm-btn" id="mm-del">Elimina ${conta(n, 'operazione', 'operazioni')}</button>
   `, (body, chiudi) => {
     const ids = sel.ids();
 
@@ -101,14 +101,14 @@ const _apriModificaMassiva = (sel, refresh) => {
       chiudi();
       apriSelettoreCategoria(async (s) => {
         const k = await modificaMassiva(ids, { macro: s.macro, cat: s.cat, sub: s.sub });
-        finito(`Categoria aggiornata su ${k} operazioni`); refresh();
+        finito(`Categoria aggiornata su ${conta(k, 'operazione', 'operazioni')}`); refresh();
       });
     });
 
     body.querySelector('#mm-conto').addEventListener('click', () => {
       chiudi(); _scegliConto('Sposta su quale conto?', async (conto) => {
         const k = await modificaMassiva(ids, { conto });
-        finito(`Conto aggiornato su ${k} operazioni`); refresh();
+        finito(`Conto aggiornato su ${conta(k, 'operazione', 'operazioni')}`); refresh();
       });
     });
 
@@ -119,7 +119,7 @@ const _apriModificaMassiva = (sel, refresh) => {
           const desc = b2.querySelector('#mm-desc-inp').value.trim();
           if (!desc) return;
           const k = await modificaMassiva(ids, { desc });
-          c2(); finito(`Descrizione aggiornata su ${k} operazioni`); refresh();
+          c2(); finito(`Descrizione aggiornata su ${conta(k, 'operazione', 'operazioni')}`); refresh();
         });
       });
     });
@@ -131,7 +131,7 @@ const _apriModificaMassiva = (sel, refresh) => {
           const tag = b2.querySelector('#mm-tag-inp').value.trim();
           if (!tag) return;
           const k = await applicaTagBulk(ids, tag);
-          c2(); finito(`Tag applicato a ${k} operazioni`); refresh();
+          c2(); finito(`Tag applicato a ${conta(k, 'operazione', 'operazioni')}`); refresh();
         });
       });
     });
@@ -143,7 +143,7 @@ const _apriModificaMassiva = (sel, refresh) => {
         <button class="btn btn-secondary mm-btn" id="t-entrata">Entrata</button>
         <button class="btn btn-secondary mm-btn" id="t-trasf">Trasferimento</button>
       `, (b2, c2) => {
-        const applica = async (tipo) => { const k = await modificaMassiva(ids, { tipo }); c2(); finito(`Tipo aggiornato su ${k} operazioni`); refresh(); };
+        const applica = async (tipo) => { const k = await modificaMassiva(ids, { tipo }); c2(); finito(`Tipo aggiornato su ${conta(k, 'operazione', 'operazioni')}`); refresh(); };
         b2.querySelector('#t-spesa').addEventListener('click', () => applica('spesa'));
         b2.querySelector('#t-entrata').addEventListener('click', () => applica('entrata'));
         b2.querySelector('#t-trasf').addEventListener('click', () => applica('trasferimento'));
@@ -152,10 +152,10 @@ const _apriModificaMassiva = (sel, refresh) => {
 
     body.querySelector('#mm-del').addEventListener('click', async () => {
       chiudi();
-      if (!(await conferma(`Eliminare le ${ids.length} operazioni selezionate? L'azione non è reversibile.`, { danger: true, ok: 'Elimina tutte' }))) return;
+      if (!(await conferma(`Eliminare ${conta(ids.length, 'operazione', 'operazioni')}? L'azione non è reversibile.`, { danger: true, ok: 'Elimina tutte' }))) return;
       const ok = await safeWrite(async () => { for (const id of ids) await deleteMovimento(id); }, 'Eliminazione non riuscita');
       if (!ok) return;
-      finito(`${ids.length} operazioni eliminate`); refresh();
+      finito(`${conta(ids.length, 'operazione eliminata', 'operazioni eliminate')}`); refresh();
     });
   });
 };
