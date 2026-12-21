@@ -308,10 +308,10 @@ try {
     };
 
     await vaiTag();
-    ok('Altro › Tag apre Analisi › Tag', await page.evaluate(() => !!document.querySelector('.tab-analisi [data-t="tag"].on')));
+    ok('Altro › Tag apre Analisi › Tag', await page.evaluate(() => !!document.querySelector('.barra-schede [data-t="tag"].on')));
     // Analisi › Confronta (3.81): tre modi, righe per categoria, niente NaN e niente scorrimento di lato
     for (const modo of ['anni', '12mesi', 'mese']) {
-      await page.click('.tab-analisi [data-t="confronta"]');
+      await page.click('.barra-schede [data-t="confronta"]');
       await page.click(`#cf-modo [data-m="${modo}"]`);
       const st = await page.evaluate(() => ({ righe: document.querySelectorAll('.cf-riga').length, txt: document.querySelector('#analisi-body').innerText,
         lato: document.documentElement.scrollWidth > window.innerWidth + 1 }));
@@ -1030,7 +1030,8 @@ try {
     ok('cambiando mese il grafico resta aperto', await visibile('.ritmo-card'));
     ok('un mese passato mostra il riepilogo', /maggio chiuso a/i.test(await p.locator('.ritmo-tit').innerText()));
     // vista per anno (dalla 3.47): stesso pulsante, stesso grafico, conti sull'anno
-    await p.click('#head-seg button[data-p="anno"]');
+    await p.click('.barra-schede [data-t="anno"]');
+    ok('il "+" resta in fondo a destra dell\'header', await p.evaluate(() => innerWidth - document.getElementById('btn-add').getBoundingClientRect().right < 24));
     await p.waitForTimeout(100);
     ok('anche nella vista per anno c\'e\' il pulsante', !!(await p.$('.hero-spese #spark-toggle')));
     if (!(await visibile('.ritmo-card'))) await p.click('#spark-toggle');

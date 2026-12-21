@@ -217,7 +217,7 @@ export const renderStipendiFondo = async (root) => {
   root.innerHTML = `
     <div class="net-card u-mt-4">
       <div class="lbl2">Totale versato a Cometa</div>
-      <div class="num u-fs-30 u-fw-750">${fmtEUR(t.tot)}</div>
+      <div class="num u-fs-26 u-fw-750">${fmtEUR(t.tot)}</div>
       <div class="meta u-mt-4">${conta(state.stipendi.length, 'busta', 'buste')} · dal ${anniDisponibili().slice(-1)[0] || ''} a oggi${t.vol ? ` · ${fmtEUR(t.vol)} volontari` : ''}</div>
     </div>
 

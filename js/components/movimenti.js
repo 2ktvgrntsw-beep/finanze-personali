@@ -9,7 +9,7 @@ import { navigate } from '../core/router.js';
 import { deleteMovimento, movimentiDiVoce, partiSottotitolo } from '../services/movimentiService.js';
 import { contoPrincipale } from '../services/contiService.js';
 import { safeWrite } from '../core/db.js';
-import { conferma } from './shared.js';
+import { conferma, PERIODI, barraSchedeHTML, agganciaSchede } from './shared.js';
 import { toast } from '../core/utils.js';
 import { creaSelezione } from './selezioneMultipla.js';
 
@@ -191,6 +191,7 @@ export const renderMovimenti = async (root, params = {}) => {
   const toolbarHTML = _sel.attiva() ? _sel.toolbarHTML() : '';
 
   root.innerHTML = `
+    ${barraSchedeHTML(PERIODI, _periodo)}
     <div class="mov-sticky">
       ${_periodo !== 'settimana' ? `
         <div class="month-nav withsel" style="margin:6px 0">
@@ -211,16 +212,7 @@ export const renderMovimenti = async (root, params = {}) => {
   // cambiare periodo fa uscire dall'eventuale intervallo esplicito (da/a)
   const vaiA = (nuovi) => { const { da, a, ...resto } = params; renderMovimenti(root, { ...resto, ...nuovi }); };
 
-  // selettore periodo NELL'HEADER (compatto)
-  const headSeg = document.getElementById('head-seg');
-  if (headSeg) {
-    headSeg.innerHTML = `<div class="seg">
-      <button data-p="settimana" class="${_periodo === 'settimana' ? 'on' : ''}">Sett.</button>
-      <button data-p="mese" class="${_periodo === 'mese' ? 'on' : ''}">Mese</button>
-      <button data-p="anno" class="${_periodo === 'anno' ? 'on' : ''}">Anno</button>
-    </div>`;
-    headSeg.querySelectorAll('button').forEach(b => b.addEventListener('click', () => vaiA({ periodo: b.dataset.p, mese: _mese })));
-  }
+  agganciaSchede(root, (t) => vaiA({ periodo: t, mese: _mese }));
 
   // navigazione periodo (mese o anno)
   const vaiPrec = () => {

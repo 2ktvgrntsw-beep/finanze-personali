@@ -8,7 +8,7 @@ import { navigate } from '../core/router.js';
 import {
   totaliPeriodo, aggregaPerLivello, baselineSpeseMensile, soloSpese,
 } from '../services/movimentiService.js';
-import { calcolaDelta, ripristinaDaFile } from './shared.js';
+import { calcolaDelta, ripristinaDaFile, PERIODI, barraSchedeHTML, agganciaSchede } from './shared.js';
 import { ritmoMese, ritmoAnno } from '../services/ritmoService.js';
 import { giorniDaUltimoBackupExcel, backupDaFare } from '../services/backupService.js';
 
@@ -110,6 +110,7 @@ export const renderSpese = async (root) => {
     </div>` : '';
 
   root.innerHTML = `
+    ${barraSchedeHTML(PERIODI, _periodo)}
     ${avvisoBackup}
     ${_periodo !== 'settimana' ? `
       <div class="month-nav">
@@ -142,18 +143,7 @@ export const renderSpese = async (root) => {
   `;
 
   // --- eventi ---
-  // selettore periodo NELL'HEADER (compatto, come la vecchia app)
-  const headSeg = document.getElementById('head-seg');
-  if (headSeg) {
-    headSeg.innerHTML = `<div class="seg">
-      <button data-p="settimana" class="${_periodo === 'settimana' ? 'on' : ''}">Sett.</button>
-      <button data-p="mese" class="${_periodo === 'mese' ? 'on' : ''}">Mese</button>
-      <button data-p="anno" class="${_periodo === 'anno' ? 'on' : ''}">Anno</button>
-    </div>`;
-    headSeg.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
-      _periodo = b.dataset.p; renderSpese(root);
-    }));
-  }
+  agganciaSchede(root, (t) => { _periodo = t; renderSpese(root); });
 
   const vaiPrec = () => {
     _meseCorrente = _periodo === 'anno' ? `${parseInt(anno) - 1}-${mese}` : mesePrec(_meseCorrente);

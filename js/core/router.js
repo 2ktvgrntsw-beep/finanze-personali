@@ -140,12 +140,10 @@ const _updateChrome = (name, params = {}) => {
     if (lbl) lbl.textContent = d ? d.titolo : '';
     back.setAttribute('aria-label', d ? `Indietro a ${d.titolo}` : 'Indietro');
   }
-  // Titolo in ogni pagina (3.84). In Spese e Movimenti divide lo spazio col selettore
-  // del periodo (head-seg); con un filtro attivo c'è l'indietro e il titolo lascia posto.
+  // Titolo in ogni pagina (3.84); il periodo sta nella barra di schede sotto (3.88).
   const titolo = document.getElementById('view-title');
   if (titolo) {
-    const conSelettore = name === 'spese' || name === 'movimenti';
-    titolo.style.display = name === 'nuovo' || (conSelettore && conIndietro) ? 'none' : 'block';
+    titolo.style.display = name === 'nuovo' ? 'none' : 'block';
     if (ROTTE_PRINCIPALI.includes(name)) titolo.textContent = ETICHETTA_TAB[name];
     // titolo centrato nelle pagine con Annulla a sinistra (modifica, modifica ricorrenza)
     titolo.classList.toggle('center', isInserimento && name !== 'nuovo');
@@ -163,16 +161,10 @@ const _updateChrome = (name, params = {}) => {
   // filtro patrimonio: visibile SOLO nella pagina Patrimonio, a sinistra del titolo
   const filtroPat = document.getElementById('btn-filtro-pat');
   if (filtroPat) filtroPat.style.display = (name === 'patrimonio') ? 'flex' : 'none';
-  const seg = document.getElementById('head-seg');
-  if (seg) {
-    const usaSeg = name === 'spese' || name === 'movimenti';
-    seg.style.display = usaSeg ? 'flex' : 'none';
-    if (!usaSeg) seg.innerHTML = '';
-  }
   const spacer = document.getElementById('head-spacer');
-  if (spacer) spacer.style.display = (ROTTE_PRINCIPALI.includes(name) && !conIndietro && !['spese', 'movimenti'].includes(name)) ? 'block' : 'none';
+  if (spacer) spacer.style.display = (ROTTE_PRINCIPALI.includes(name) && !conIndietro) ? 'block' : 'none';
   const headerEl = document.getElementById('app-header');
-  if (headerEl) headerEl.classList.toggle('sub', !ROTTE_PRINCIPALI.includes(name) || (name === 'analisi' && conIndietro));
+  if (headerEl) headerEl.classList.toggle('sub', !ROTTE_PRINCIPALI.includes(name) || conIndietro);
 };
 
 // Swipe dal BORDO SINISTRO = indietro, in ogni sottopagina (l'app aperta dalla

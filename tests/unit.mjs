@@ -1843,5 +1843,13 @@ console.log('\nCaratteri del telefono (3.87)');
   ok('il primo carattere e\' quello del telefono', /--font:-apple-system/.test(css));
 }
 
+console.log('\nSchede e numeri (3.88)');
+{
+  const leggi = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  ok('schede: una barra sola per Spese, Movimenti e Analisi, niente selettore nell\'header', ['spese', 'movimenti', 'analisi'].every(f => leggi(`js/components/${f}.js`).includes('barraSchedeHTML('))
+    && !/head-seg/.test(leggi('js/app.js') + leggi('js/core/router.js')));
+  ok('Deduzione: niente didascalie', !/TFR conferito|chiesti come|Mai chiesto|va chiesto/.test(leggi('js/components/deduzione.js')));
+}
+
 console.log(`\n${passati} passati, ${falliti} falliti\n`);
 process.exit(falliti ? 1 : 0);

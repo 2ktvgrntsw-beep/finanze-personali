@@ -111,7 +111,7 @@ export const renderBilancio = async (root) => {
   root.innerHTML = `
     ${tot ? `<div class="net-card u-mt-8">
       <div class="lbl2">Risparmiato in ${conta(tot.anni, 'anno completo', 'anni completi')}</div>
-      <div class="num u-fs-30 u-fw-750">${fmtEUR0(tot.risparmiato)}</div>
+      <div class="num u-fs-26 u-fw-750">${fmtEUR0(tot.risparmiato)}</div>
       <div class="meta u-mt-4">${Math.round(tot.tasso)}% di quanto è entrato · ${tot.dal}-${tot.al}</div>
     </div>` : ''}
     ${grafico}
