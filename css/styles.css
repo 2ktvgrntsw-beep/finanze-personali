@@ -1197,7 +1197,7 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 .estack{display:block}
 .ebars-area{display:flex;align-items:flex-end;gap:6px}
 .escol{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;cursor:pointer;transition:opacity .15s}
-.ebars-area.has-sel .escol:not(.sel) .ebar-wrap{opacity:.75}
+.ebars-area.has-sel .escol:not(.sel) .ebar-wrap{filter:brightness(.75)}
 .escol.sel .ebar-wrap{outline:1.5px solid var(--blue-2);outline-offset:2px}
 .estot{font-size:11px;white-space:nowrap;color:var(--txt-2);font-weight:600;letter-spacing:-.02em}
 .ebar-wrap{width:100%;max-width:30px;margin:0 auto;display:flex;flex-direction:column-reverse;border-radius:5px 5px 0 0;overflow:hidden}
@@ -1555,6 +1555,7 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 .ritmo-graf{position:relative;margin-top:10px}
 .ritmo-svg{width:100%;height:auto;display:block;touch-action:pan-y}
 .ritmo-svg .rg{stroke:var(--line);stroke-width:1}
+.ritmo-svg .rgv{opacity:.55}
 .ritmo-svg .ry,.ritmo-svg .rx{fill:var(--txt-3);font-size:11px;font-family:var(--font)}
 .ritmo-svg .ry{text-anchor:end}
 .ritmo-svg .rx{text-anchor:middle}
@@ -1867,3 +1868,14 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 .hm-cell.piena{color:#0A0D14}
 .hm-scala{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:10px;font-size:11px;color:var(--txt-2)}
 .hm-scala i{width:90px;height:8px;border-radius:4px}
+
+/* Linee di riferimento dietro alle barre (3.92) */
+.ebars-area,.yc-bars{position:relative;padding-left:28px}
+.eslbl,.yc-bars .yb span:last-child{line-height:14px}
+.griglia{position:absolute;left:0;right:0;bottom:19px;pointer-events:none}
+.yc-bars .griglia{bottom:20px}
+.griglia i{position:absolute;left:28px;right:0;border-top:1px solid var(--line)}
+.griglia b{position:absolute;right:100%;top:-8px;margin-right:6px;font-size:11px;line-height:14px;font-style:normal;font-weight:600;letter-spacing:-.03em;color:var(--txt-3)}
+.escol,.yb{position:relative}
+.estot,.yc-bars .yb > .num{text-shadow:0 0 3px var(--surface),0 0 3px var(--surface),0 0 3px var(--surface)}
+@media (max-width:359px){.ebars-area,.yc-bars{padding-left:0}.griglia i{left:0}.griglia b{display:none}}

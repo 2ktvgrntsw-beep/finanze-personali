@@ -13,10 +13,10 @@
 //
 // `punti`: array di { label, valore }.
 // `opzioni`: { vw, vh, padX, padTop, padBot, gradiente, mostraEtichette, mostraDots,
-//              coloreLinea, coloreArea, colorePunto, fmtScala }.
-// `fmtScala(v)`: se c'e', il massimo e il minimo del periodo sono scritti a sinistra.
+//              coloreLinea, coloreArea, colorePunto, scala }.
+// `scala: true`: linee di riferimento a valori tondi, scritti a sinistra (3.92).
 
-import { escapeHtml } from './utils.js';
+import { escapeHtml, tacche, fmtTacca } from './utils.js';
 
 const MARGINE_SCALA = 40;   // spazio a sinistra per i valori della scala
 
@@ -65,8 +65,16 @@ export const costruisciSparkline = (punti, opzioni = {}) => {
   if (!punti || punti.length < 2) return { svg: '', dataAttr: '' };
 
   const vals = punti.map(p => p.valore);
-  const min = Math.min(...vals), max = Math.max(...vals), range = max - min || 1;
-  const sx = o.fmtScala ? MARGINE_SCALA : o.padX;
+  let min = Math.min(...vals), max = Math.max(...vals), linee = null;
+  if (o.scala) {
+    // il grafico va da una linea tonda all'altra: la curva sta sempre fra due riferimenti
+    if (max === min) { const d = Math.abs(max) * 0.1 || 1; max += d; if (min) min -= d; }
+    const { passo } = tacche(min, max);
+    min = Math.floor(min / passo + 1e-6) * passo; max = Math.ceil(max / passo - 1e-6) * passo;
+    linee = { passo, valori: tacche(min, max, (max - min) / passo).valori };
+  }
+  const range = max - min || 1;
+  const sx = o.scala ? MARGINE_SCALA : o.padX;
   const nx = i => sx + (i / (punti.length - 1)) * (o.vw - sx - o.padX);
   const ny = v => o.vh - o.padBot - ((v - min) / range) * (o.vh - o.padTop - o.padBot);
   const pts = punti.map((p, i) => [nx(i), ny(p.valore)]);
@@ -92,11 +100,10 @@ export const costruisciSparkline = (punti, opzioni = {}) => {
     labels = idxs.map(i => `<text x="${nx(i).toFixed(1)}" y="${o.vh - 8}" text-anchor="${ancora(i)}" class="spark-ax${i === punti.length - 1 ? ' fine' : ''}">${escapeHtml(punti[i].label)}</text>`).join('');
   }
 
-  // scala: massimo e minimo del periodo, con la loro riga sottile
-  const scala = !o.fmtScala ? '' : [...new Set([max, min])].map(v => {
+  const scala = !linee ? '' : linee.valori.map(v => {
     const y = ny(v).toFixed(1);
     return `<line x1="${sx}" x2="${o.vw - o.padX}" y1="${y}" y2="${y}" class="spark-riga"/>`
-      + `<text x="${sx - 6}" y="${(ny(v) + 4).toFixed(1)}" text-anchor="end" class="spark-ax">${escapeHtml(o.fmtScala(v))}</text>`;
+      + `<text x="${sx - 6}" y="${(ny(v) + 4).toFixed(1)}" text-anchor="end" class="spark-ax">${fmtTacca(v, linee.passo)}</text>`;
   }).join('');
 
   const svg = `<svg viewBox="0 0 ${o.vw} ${o.vh}" preserveAspectRatio="xMidYMid meet">

@@ -188,7 +188,7 @@ Grafici (3.83): testi mai sotto gli 11px, neanche nei grafici; importi che non c
 `fmtCorto` ("2,4k"). `_barreImpilate` (energia.js) si apre sull'ultima barra; `_mappaMesi` e'
 l'unica mappa mese × anno (Energia, Stipendi: tocco = valore esatto); `_barreAnni` (analisi.js)
 per le barre per anno. Sparkline: curva monotona (mai gobbe che nei dati non ci sono) e
-`fmtScala` per massimo e minimo. Colori delle voci di costo in `VOCI_COSTO`, unica tabella.
+`scala: true` per le linee di riferimento. Colori delle voci di costo in `VOCI_COSTO`, unica tabella.
 Uso col dito (3.84): titolo in ogni pagina (`_updateChrome`); il "+" solo nelle rotte di `CON_PIU`
 (router.js), una pagina nuova non lo ha; ogni comando piccolo ha una zona di tocco allargata
 (`::after`, in fondo a styles.css): i nuovi vanno aggiunti a quella lista. Campi a 16px o piu'
@@ -207,6 +207,8 @@ Stipendio (3.90): a video sempre e solo lo stipendio PRIMA degli addebiti in bus
 gli addebiti (auto, mensa) come spese. Gli addebiti compaiono solo nel dettaglio della busta.
 Campi (3.91): OGNI campo a 16px o piu' (regola di base su `input,select,textarea`; l'e2e misura quelli
 veri di ogni pagina). Scelta categoria: griglia `.cat-grid.compatta.tre`, i nomi non escono (e2e).
+Linee di riferimento (3.92): in TUTTI i grafici a valori tondi, da `tacche`/`fmtTacca` di utils
+(sparkline con `scala: true`, `grigliaBarreHTML` di shared per le barre, KPI, ritmo); mai un'altra regola.
 Panieri (3.73): scheda "Panieri" di Analisi (Categoria · Anno · Tag · Panieri).
 `analisiPaniere(voci)` di panieriService: anni fino a oggi, primo anno incompleto senza %,
 confronto SENZA una tantum (che hanno un segmento loro), 4 voci colorate + Altro

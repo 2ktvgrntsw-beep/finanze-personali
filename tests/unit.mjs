@@ -1780,7 +1780,7 @@ console.log('\nGrafici leggibili (3.83)');
   ok('importi corti: 940, 2,4k, 2k, 34k, 1,2M, -1,5k', [940, 2399, 2000, 33877, 1.2e6].map(U.fmtCorto).join(' ') === '940 2,4k 2k 34k 1,2M' && /^[-−]1,5k$/.test(U.fmtCorto(-1500)), [940, 2399, 2000, 33877, 1.2e6].map(U.fmtCorto).join(' '));
   ok('importi corti: 999,7 e 9.980 non diventano "1000" o "10,0k"', U.fmtCorto(999.7) === '1k' && U.fmtCorto(9980) === '10k', U.fmtCorto(999.7) + ' ' + U.fmtCorto(9980));
   // un gradino: la curva non deve mai uscire dal minimo e dal massimo dei dati
-  const { svg, dataAttr } = costruisciSparkline([0, 0, 0, 100, 100, 100].map((v, i) => ({ label: String(i), valore: v })), { vh: 150, padTop: 16, padBot: 30, fmtScala: U.fmtCorto });
+  const { svg, dataAttr } = costruisciSparkline([0, 0, 0, 100, 100, 100].map((v, i) => ({ label: String(i), valore: v })), { vh: 150, padTop: 16, padBot: 30, scala: true });
   const linea = svg.match(/<path d="(M[^"]+)" fill="none"/)[1];
   const ys = [...linea.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(m => Number(m[2]));
   ok('curva: nessuna gobba fuori dai dati', Math.min(...ys) >= 15.9 && Math.max(...ys) <= 120.1, `${Math.min(...ys)} ${Math.max(...ys)}`);
@@ -1875,6 +1875,24 @@ console.log('\nStipendio intero, senza togliere gli addebiti (3.90)');
   }
   const c = readFileSync(new URL('../js/components/stipendi.js', import.meta.url), 'utf8');
   ok('nessuna pagina usa il netto o le trattenute grezze del cedolino', !/\b[bu]\.(netto|trattenute)\b/.test(c));
+}
+
+console.log('\nLinee di riferimento nei grafici (3.92)');
+{
+  const U = await import('../js/core/utils.js');
+  const v = (a, b) => U.tacche(a, b).valori.join();
+  ok('linee a valori tondi', v(0, 37000) === '0,10000,20000,30000' && v(0, 900) === '0,200,400,600,800' && v(0.11, 0.42) === '0.2,0.3,0.4', [v(0, 37000), v(0, 900), v(0.11, 0.42)].join(' | '));
+  let male = '';
+  for (const [a, b] of [[0, 1], [0, 7], [-12, 30], [1000, 1010], [412000, 413000], [335000, 412000], [0.12, 0.14], [900000, 1400000], [0, 13000]]) {
+    const t = U.tacche(a, b), nomi = t.valori.map(x => U.fmtTacca(x, t.passo));
+    if (nomi.length < 2 || nomi.length > 8 || new Set(nomi).size !== nomi.length) male += ` ${a}-${b}: ${nomi}`;
+  }
+  ok('da 2 a 8 linee, mai due con lo stesso numero', !male, male);
+  const { costruisciSparkline } = await import('../js/core/sparkline.js');
+  const { svg } = costruisciSparkline([335000, 380000, 412000].map((x, i) => ({ label: String(i), valore: x })), { scala: true });
+  ok('curva: linee tonde che la contengono', svg.includes('>320k<') && svg.includes('>420k<') && (svg.match(/spark-riga/g) || []).length === 6);
+  const comp = ['energia', 'analisi', 'spese', 'andamento'].map(f => readFileSync(new URL(`../js/components/${f}.js`, import.meta.url), 'utf8'));
+  ok('barre, KPI e ritmo usano la stessa regola', comp.every(s => /grigliaBarreHTML\(|tacche\(/.test(s)));
 }
 
 console.log(`\n${passati} passati, ${falliti} falliti\n`);

@@ -33,6 +33,24 @@ export const fmtCorto = (n) => {
   return fmtNum(q, Math.abs(q) < 9.95 && Math.round(Math.abs(q) * 10) % 10 ? 1 : 0) + u;
 };
 
+// LINEE DI RIFERIMENTO dei grafici (3.92): valori tondi (passo 1, 2 o 5 × 10^n) fra min e
+// max, circa `n`. Unica regola per curve, barre, KPI e ritmo.
+export const tacche = (min, max, n = 4) => {
+  const grezzo = Math.max((max - min) / n, 1e-6), pot = 10 ** Math.floor(Math.log10(grezzo)), f = grezzo / pot;
+  const passo = (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * pot;
+  const valori = [];
+  for (let k = Math.ceil(min / passo - 1e-6); k <= max / passo + 1e-6; k++) valori.push(Number((k * passo).toFixed(6)) + 0);
+  return { passo, valori };
+};
+// Il valore di una linea, coi decimali che servono al passo: mai due linee con lo stesso numero
+export const fmtTacca = (v, passo) => {
+  const dec = (p) => Math.max(0, -Math.floor(Math.log10(p) + 1e-9));
+  if (v === 0) return '0';
+  if (Math.abs(v) < 1000 || passo < 100) return fmtNum(v, dec(passo));
+  const [d, u] = Math.abs(v) < 1e6 || passo < 1e4 ? [1000, 'k'] : [1e6, 'M'];
+  return fmtNum(v / d, Number.isInteger(v / d) ? 0 : dec(passo / d)) + u;
+};
+
 // "1 bolletta", "5 bollette", "1.234 movimenti": mai "1 bollette"
 export const conta = (n, uno, molti) => `${fmtNum(n)} ${Number(n) === 1 ? uno : molti}`;
 
