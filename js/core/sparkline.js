@@ -16,7 +16,7 @@
 //              coloreLinea, coloreArea, colorePunto, scala }.
 // `scala: true`: linee di riferimento a valori tondi, scritti a sinistra (3.92).
 
-import { escapeHtml, tacche, fmtTacca } from './utils.js';
+import { escapeHtml, scalaTonda, fmtTacca } from './utils.js';
 
 const MARGINE_SCALA = 40;   // spazio a sinistra per i valori della scala
 
@@ -67,11 +67,8 @@ export const costruisciSparkline = (punti, opzioni = {}) => {
   const vals = punti.map(p => p.valore);
   let min = Math.min(...vals), max = Math.max(...vals), linee = null;
   if (o.scala) {
-    // il grafico va da una linea tonda all'altra: la curva sta sempre fra due riferimenti
-    if (max === min) { const d = Math.abs(max) * 0.1 || 1; max += d; if (min) min -= d; }
-    const { passo } = tacche(min, max);
-    min = Math.floor(min / passo + 1e-6) * passo; max = Math.ceil(max / passo - 1e-6) * passo;
-    linee = { passo, valori: tacche(min, max, (max - min) / passo).valori };
+    linee = scalaTonda(min, max);
+    ({ min, max } = linee);
   }
   const range = max - min || 1;
   const sx = o.scala ? MARGINE_SCALA : o.padX;

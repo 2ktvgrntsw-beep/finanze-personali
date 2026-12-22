@@ -1,7 +1,7 @@
 // andamento.js — La card "Andamento" di Analisi e la pagina di dettaglio di ogni voce.
 // Solo disegno: i numeri vengono tutti da kpiService.
 
-import { escapeHtml, fmtEUR0, fmtNum, nomeMese, fmtGiornoMese, toast, todayISO, tacche, fmtTacca } from '../core/utils.js';
+import { escapeHtml, fmtEUR0, fmtNum, nomeMese, fmtGiornoMese, toast, todayISO, scalaTonda, fmtTacca } from '../core/utils.js';
 import { navigate } from '../core/router.js';
 import { andamentoAnno, storicoKpi, kpiAnno, vocePer, unaTantumAnno, mattoniKpi, quotaObiettivo, obiettivoDi, obiettivoPredefinito, impostaObiettivo } from '../services/kpiService.js';
 import { apriSheet } from './shared.js';
@@ -115,10 +115,10 @@ const _grafico = (righe, def) => {
   const dati = righe.slice().reverse().filter(k => k.valore != null);
   if (dati.length < 2) return '';
   const obiettivo = righe[0].obiettivo;
-  const W = 320, H = 154, top = 18, bottom = 22, left = 28;
+  const W = 320, H = 164, top = 18, bottom = 22, left = 28;
   const vals = dati.map(k => k.valore);
-  const max = Math.max(...vals, obiettivo || 0) * 1.1 || 1;
-  const min = Math.min(0, ...vals);
+  const rif = scalaTonda(Math.min(0, ...vals), Math.max(...vals, obiettivo || 0) || 1);
+  const { min, max } = rif;
   const y = (v) => top + (max - v) / (max - min) * (H - top - bottom);
   const passo = (W - left) / dati.length;
   const larg = Math.max(4, Math.min(22, passo - 4));
@@ -134,7 +134,6 @@ const _grafico = (righe, def) => {
       <text x="${x + larg / 2}" y="${H - 6}" text-anchor="middle" class="kpi-ax">'${String(k.anno).slice(2)}</text>
       ${ultimo || tuttiValori ? `<text x="${x + larg / 2}" y="${Math.min(y0, y1) - 5}" text-anchor="middle" class="${ultimo ? 'kpi-lab' : 'kpi-ax'}">${testi[i]}</text>` : ''}</g>`;
   }).join('');
-  const rif = tacche(min, max);
   const griglia = rif.valori.map(v => (v === 0 ? '' : `<line x1="${left}" x2="${W}" y1="${y(v)}" y2="${y(v)}" class="kpi-base"/>`)
     + `<text x="${left - 6}" y="${y(v) + 4}" text-anchor="end" class="kpi-ax">${fmtTacca(v, rif.passo)}</text>`).join('');
   const linea = obiettivo != null && obiettivo <= max
