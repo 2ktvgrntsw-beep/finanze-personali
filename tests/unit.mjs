@@ -1798,7 +1798,7 @@ console.log('\nUso col dito (3.84)');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   ok('si puo\' ingrandire con due dita', !/user-scalable=no|maximum-scale/.test(html));
   const css = readFileSync(new URL('../css/styles.css', import.meta.url), 'utf8');
-  const campi = [...css.matchAll(/^([^\n{]*(?:sheet-input|\.bp-in|\.fld|searchbar input)[^\n{]*)\{([^}]*)\}/gm)]
+  const campi = [...css.matchAll(/^([^\n{]*(?:sheet-input|\.bp-in|\.fld|\.ffld|\.fdate|searchbar input)[^\n{]*)\{([^}]*)\}/gm)]
     .map(m => [m[1], (m[2].match(/font-size:([\d.]+)px/) || [])[1]]).filter(([sel, f]) => f && Number(f) < 16 && !/label$/.test(sel.trim()));
   ok('campi a 16px: iOS non ingrandisce la pagina scrivendo', !campi.length, JSON.stringify(campi));
 }

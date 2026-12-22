@@ -120,6 +120,9 @@ const apriRotte = async (PARAMETRI = {}) => {
         const root = document.getElementById('app-root');
         // 3.61: nessuna pagina deve scorrere di lato (su iPhone la pagina "balla")
         return { figli: root.children.length, testo: root.innerText,
+          // sotto i 16px iOS ingrandisce la pagina appena si scrive (3.91)
+          campi: [...document.querySelectorAll('input:not([type=checkbox]):not([type=file]),select,textarea')]
+            .filter(c => parseFloat(getComputedStyle(c).fontSize) < 16).map(c => c.id || c.className),
           largo: document.documentElement.scrollWidth > window.innerWidth ? document.documentElement.scrollWidth : 0 };
       }, hash);
       await page.waitForTimeout(50);   // lascia sfogare eventuali errori asincroni
@@ -128,6 +131,7 @@ const apriRotte = async (PARAMETRI = {}) => {
       else {
         if (!esito.figli && rotta !== 'paniere') problemi.push('schermata vuota');
         if (/\bNaN\b|\bundefined\b/.test(esito.testo)) problemi.push('testo con NaN/undefined');
+        if (esito.campi.length) problemi.push(`campi sotto i 16px: ${esito.campi.join(', ')}`);
         if (esito.largo) problemi.push(`la pagina scorre di lato (${esito.largo}px su ${await page.evaluate(() => window.innerWidth)})`);
       }
       ok(hash, problemi.length === 0, problemi.join(' | '));
@@ -240,6 +244,28 @@ try {
     await apriRotte(PARAMETRI);
     const t = await toastVisibili();
     ok('nessun avviso di salvataggio fallito', !t.some(x => /non salvat|non riuscit|Riprova/i.test(x)), t.join(' | '));
+  }
+
+  console.log('\nscelta della categoria: i nomi stanno nel riquadro (3.91)');
+  {
+    const fuori = await page.evaluate(async () => {
+      const { state } = await import('./js/core/store.js');
+      const { apriSelettoreCategoria } = await import('./js/components/shared.js');
+      // nomi lunghi di prova, senza salvarli
+      const vere = state.categorie;
+      state.categorie = ['Elettrodomestici', 'Spese Condominiali', 'Abbigliamento', 'Assicurazioni'].map(m => ({ macro: m, cat: '', sub: '' }));
+      apriSelettoreCategoria(() => {});
+      const celle = [...document.querySelectorAll('.sheet .cat-cell')];
+      const male = celle.filter(c => {
+        const g = document.createRange(); g.selectNodeContents(c.querySelector('span'));
+        const t = g.getBoundingClientRect(), b = c.getBoundingClientRect();
+        return t.left < b.left || t.right > b.right || t.bottom > b.bottom - 4;
+      }).map(c => c.textContent.trim());
+      document.querySelector('.sheet-close').click();
+      state.categorie = vere;
+      return { n: celle.length, male };
+    });
+    ok('nessun nome esce dal riquadro', fuori.n >= 4 && !fuori.male.length, `${fuori.n} riquadri ${fuori.male.join(', ')}`);
   }
 
   console.log('\nbollette: modifiche e cancellazioni sopravvivono al riavvio');

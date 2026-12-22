@@ -129,7 +129,7 @@ export const apriSelettoreCategoria = (onSelect) => {
     const subs = (sel.macro && sel.cat) ? sottocategorieDi(sel.macro, sel.cat) : [];
 
     const grid = (items, tipo, selezionato) => `
-      <div class="cat-grid">
+      <div class="cat-grid compatta tre">
         ${items.map(it => `
           <div class="cat-cell ${selezionato === it ? 'sel' : ''}" data-tipo="${tipo}" data-val="${escapeHtml(it)}">
             <div class="ci">${iconaMacro(tipo === 'macro' ? it : sel.macro)}</div>
