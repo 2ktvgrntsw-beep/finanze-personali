@@ -210,6 +210,11 @@ veri di ogni pagina). Scelta categoria: griglia `.cat-grid.compatta.tre`, i nomi
 Linee di riferimento (3.92): in TUTTI i grafici a valori tondi, da `scalaTonda`/`fmtTacca` di utils:
 l'ultima linea sta sempre sopra ai dati (3.93)
 (sparkline con `scala: true`, `grigliaBarreHTML` di shared per le barre, KPI, ritmo); mai un'altra regola.
+Grafici uguali (3.94): il DETTAGLIO sta sempre nel riquadro fisso sotto (`.ebar-detail`, scritto solo da
+`dettaglioGraficoHTML` di core/sparkline.js), si apre sull'ultimo dato e resta su quello scelto: mai
+finestrelle sopra ai dati (test). Tocco delle curve da `scorriGrafico`, curva + riquadro da `sparklineHTML`.
+Colori in styles.css (`.graf-linea`, `.graf-punto`, `.graf-sel`): blu, arancione solo sopra il solito.
+Il rimborso del 730 NON si somma allo stipendio: sta solo nel Fisco (tolta "Cassa reale").
 Panieri (3.73): scheda "Panieri" di Analisi (Categoria · Anno · Tag · Panieri).
 `analisiPaniere(voci)` di panieriService: anni fino a oggi, primo anno incompleto senza %,
 confronto SENZA una tantum (che hanno un segmento loro), 4 voci colorate + Altro

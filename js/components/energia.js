@@ -8,7 +8,7 @@ import { state } from '../core/store.js';
 import { fmtEUR, escapeHtml, fmtNum, conta, fmtCorto, nomeMese, scalaTonda } from '../core/utils.js';
 import { navigate } from '../core/router.js';
 import { deltaKpiHTML, grigliaBarreHTML } from './shared.js';
-import { costruisciSparkline, agganciaSparkline } from '../core/sparkline.js';
+import { sparklineHTML, dettaglioGraficoHTML, agganciaSparkline } from '../core/sparkline.js';
 import {
   ultimaBolletta, kpiBolletta, aggregatoAnno, anniDisponibili, variazioneAnno,
   seriePrezzo, ripartizioneFasce, bolletteComplete, mese3,
@@ -275,25 +275,11 @@ export const _barreImpilate = (cont, dati, segmenti, fmtTip) => {
 
   const area = cont.querySelector('.ebars-area');
   const detail = cont.querySelector('.ebar-detail');
-  let aperto = -1;
   const seleziona = (i) => {
-    if (aperto === i) {   // secondo tap: deseleziona
-      aperto = -1;
-      area.classList.remove('has-sel');
-      area.querySelectorAll('.escol').forEach(c => c.classList.remove('sel'));
-      detail.innerHTML = '';
-      return;
-    }
-    aperto = i;
-    area.classList.add('has-sel');
     area.querySelectorAll('.escol').forEach((c, j) => c.classList.toggle('sel', j === i));
     const d = dati[i];
-    detail.innerHTML = `<div class="ed-title">${escapeHtml(d.label)} · <b class="num">${fmtTip(d.tot)}</b></div>
-      <div class="ed-rows">${segmenti.map(s => {
-        const v = d.valori[s.k] || 0;
-        if (Math.abs(v) < 0.005) return '';
-        return `<span class="ed-item"><i style="background:${s.colore}"></i>${escapeHtml(s.nome)} <b class="num">${fmtTip(v)}</b></span>`;
-      }).join('')}</div>`;
+    detail.innerHTML = dettaglioGraficoHTML(d.label, fmtTip(d.tot), segmenti.filter(s => Math.abs(d.valori[s.k] || 0) >= 0.005)
+      .map(s => ({ nome: s.nome, valore: fmtTip(d.valori[s.k]), colore: s.colore })));
   };
   area.querySelectorAll('[data-bar-idx]').forEach(col =>
     col.addEventListener('click', () => seleziona(parseInt(col.dataset.barIdx))));
@@ -320,13 +306,7 @@ const _renderSpike = (root) => {
   const cont = root.querySelector('#eprice-chart');
   if (serie.length < 2) { cont.innerHTML = '<div class="empty u-p-20-0">Storico insufficiente</div>'; return; }
   const punti = serie.map(s => ({ label: s.label, valore: s.valore }));
-  const { svg, dataAttr } = costruisciSparkline(punti, {
-    vw: 320, vh: 130, padX: 10, padTop: 14, padBot: 26, scala: true,
-    idLinea: 'enprice', idArea: 'enpricea',
-    coloreLinea0: '#2E9BFF', coloreLinea1: '#22E39A',
-    larghezzaLinea: 2.2, mostraEtichette: true, mostraUltimoPunto: true,
-  });
-  cont.innerHTML = `<div class="spark spark-energia" ${dataAttr}>${svg}<div class="spark-vline"></div><div class="spark-tip"></div></div>`;
+  cont.innerHTML = sparklineHTML(punti, { scala: true, idArea: 'enpricea' });
   agganciaSparkline(cont.querySelector('.spark'), (v) => fmtNum(v, 3) + ' €/kWh');
 };
 
@@ -352,14 +332,17 @@ export const _mappaMesi = (cont, anni, cella, scala = null) => {
     }).join('')).join('')}
   </div>${scala ? `<div class="hm-scala">Basso <i style="background:linear-gradient(90deg,${[0, .5, 1].map(q => `rgb(${scala(q).join()})`).join()})"></i> Alto</div>` : ''}<div class="ebar-detail"></div>`;
   const det = cont.querySelector('.ebar-detail');
-  cont.querySelectorAll('[data-cella]').forEach(el => el.addEventListener('click', () => {
-    const era = el.classList.contains('sel');
+  const scegli = (el) => {
     cont.querySelectorAll('.hm-cell.sel').forEach(x => x.classList.remove('sel'));
-    if (era) { det.innerHTML = ''; return; }
     el.classList.add('sel');
     const [i, m] = el.dataset.cella.split('-').map(Number);
-    det.innerHTML = `<div class="ed-title">${nomeMese(m)} ${anni[i]} · <b class="num">${celle[i][m].dettaglio}</b></div>`;
-  }));
+    det.innerHTML = dettaglioGraficoHTML(`${nomeMese(m)} ${anni[i]}`, celle[i][m].dettaglio);
+  };
+  const toccabili = [...cont.querySelectorAll('[data-cella]')];
+  toccabili.forEach(el => el.addEventListener('click', () => scegli(el)));
+  // si apre sul mese piu' recente, come le barre
+  const tempo = (el) => { const [i, m] = el.dataset.cella.split('-').map(Number); return i * 12 + m; };
+  scegli(toccabili.reduce((a, b) => (tempo(b) > tempo(a) ? b : a)));
 };
 
 // Consumo: verde = basso, giallo = medio, rosso = alto (come le etichette energetiche)

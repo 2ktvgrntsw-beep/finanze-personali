@@ -8,6 +8,7 @@ import { navigate } from '../core/router.js';
 import {
   totaliPeriodo, aggregaPerLivello, baselineSpeseMensile, soloSpese,
 } from '../services/movimentiService.js';
+import { areaGrafico, dettaglioGraficoHTML, scorriGrafico, spostaSelezione } from '../core/sparkline.js';
 import { calcolaDelta, ripristinaDaFile, PERIODI, barraSchedeHTML, agganciaSchede } from './shared.js';
 import { ritmoMese, ritmoAnno } from '../services/ritmoService.js';
 import { giorniDaUltimoBackupExcel, backupDaFare } from '../services/backupService.js';
@@ -174,7 +175,7 @@ export const renderSpese = async (root) => {
   }));
 
   // grafico del ritmo: tocco/trascinamento mostra il giorno
-  if (ritmo) _agganciaRitmo(root.querySelector('.ritmo-card'), ritmo);
+  if (ritmo) _agganciaRitmo(root.querySelector('.ritmo-card'), ritmo, _periodo === 'anno' ? String(parseInt(anno) - 1) : nomeMese((parseInt(mese) + 10) % 12));
 
   // pulsante nella card spese: apre/chiude il grafico del ritmo
   const sparkToggle = root.querySelector('#spark-toggle');
@@ -237,30 +238,31 @@ const _ritmoCard = (r, nomeM, nomePrec) => {
     ? `${nomeM} chiuso a <b class="num">${fmtEUR0(r.speso)}</b>`
     : `A questo ritmo chiudi ${r.anno ? 'il ' + nomeM : nomeM.toLowerCase()} intorno a <b class="num">${fmtEUR0(Math.round(r.proiezione / (r.anno ? 100 : 10)) * (r.anno ? 100 : 10))}</b>`;
   const sotto = `di solito ${fmtEUR0(r.tipicoFine)}`
-    + (r.chiuso ? '' : ` · finora ${fmtEUR0(r.speso)}, di solito a oggi ${fmtEUR0(r.tipicoAOggi)}`)
     + (r.unaTantum > 0 ? ` · di cui ${fmtEUR0(r.unaTantum)} una tantum` : '');
   return `<div class="card ritmo-card">
     <div class="ritmo-tit">${titolo}</div>
     <div class="ritmo-sub num">${sotto}</div>
     <div class="ritmo-graf">
       <svg viewBox="0 0 ${G.W} ${G.H}" class="ritmo-svg" role="img" aria-label="Spesa accumulata ${r.anno ? "nell'anno" : 'nel mese'} confrontata con il solito">
+        ${areaGrafico('ritmoarea', sopra)}
         ${griglia}
         <path d="${fascia}" class="rf"/>
         <path d="${linea(r.tipico)}" class="rt"/>
         ${r.precedente ? `<path d="${linea(r.precedente)}" class="rpr"/>` : ''}
         ${oggi}${proiez}
-        <path d="${linea(r.cumulato)}" class="rc ${sopra ? 'sopra' : ''}"/>
-        <circle cx="${xs.toFixed(1)}" cy="${ys.toFixed(1)}" r="4" class="rcd ${sopra ? 'sopra' : ''}"/>
-        <line class="rsel" x1="0" x2="0" y1="${G.T}" y2="${G.H - G.B}"/>
+        <path d="${linea(r.cumulato.slice(0, r.giorno))} L${xs.toFixed(1)} ${G.H - G.B} L${G.L} ${G.H - G.B} Z" fill="url(#ritmoarea)"/>
+        <path d="${linea(r.cumulato)}" class="graf-linea ${sopra ? 'sopra' : ''}"/>
+        <circle cx="${xs.toFixed(1)}" cy="${ys.toFixed(1)}" r="4" class="graf-punto ${sopra ? 'sopra' : ''}"/>
+        <line class="graf-sel" x1="0" x2="0" y1="${G.T}" y2="${G.H - G.B}"/>
         ${ticks}
       </svg>
-      <div class="ritmo-tip"></div>
     </div>
     <div class="ritmo-leg">
       <span><i class="lc ${sopra ? 'sopra' : ''}"></i>${nomeM}</span>
       <span><i class="lt"></i>di solito</span>
       ${r.precedente ? `<span><i class="lpr"></i>${nomePrec.toLowerCase()}</span>` : ''}
     </div>
+    <div class="ebar-detail"></div>
   </div>`;
 };
 
@@ -275,51 +277,27 @@ const _etichettaGiorno = (r, d) => {
   return `${dt.getUTCDate()} ${nomeMese(dt.getUTCMonth()).slice(0, 3).toLowerCase()}`;
 };
 
-// Tocco o trascinamento sul grafico: linea sul giorno e riquadro con speso fino a lì,
-// speso quel giorno e il solito a quel punto del periodo.
-const _agganciaRitmo = (card, r) => {
+// Dettaglio del giorno scelto (all'apertura l'ultimo): speso fin li', quel giorno, il solito e
+// il periodo prima; oltre oggi, dove si arriva a questo ritmo (la linea tratteggiata).
+const _agganciaRitmo = (card, r, nomePrec) => {
   const svg = card && card.querySelector('.ritmo-svg');
   if (!svg) return;
-  const tip = card.querySelector('.ritmo-tip'), sel = svg.querySelector('.rsel');
+  const det = card.querySelector('.ebar-detail');
   const { x } = _scala(r);
-  const mostra = (ev) => {
-    const box = svg.getBoundingClientRect();
-    const vx = (ev.clientX - box.left) / box.width * G.W;
-    const d = Math.max(1, Math.min(r.giorni, Math.round((vx - G.L) / (G.W - G.L - G.R) * (r.giorni - 1)) + 1));
-    const px = x(d);
-    sel.setAttribute('x1', px); sel.setAttribute('x2', px); sel.classList.add('on');
-    const nel = d <= r.giorno;
-    const tot = nel ? r.cumulato[d - 1] : null;
-    const delGiorno = nel ? tot - (d > 1 ? r.cumulato[d - 2] : 0) : null;
-    tip.innerHTML = `<b>${_etichettaGiorno(r, d)}</b>`
-      + (nel ? `<span>finora <b class="num">${fmtEUR0(tot)}</b>${delGiorno > 0 ? ` · quel giorno ${fmtEUR0(delGiorno)}` : ''}</span>` : '')
-      + `<span>di solito <b class="num">${fmtEUR0(r.tipico[d - 1])}</b></span>`;
-    tip.style.left = `${Math.min(78, Math.max(22, px / G.W * 100))}%`;
-    tip.classList.add('on');
+  const mostra = (d) => {
+    const i = d - 1, nel = d <= r.giorno;
+    const voci = [nel ? { nome: 'quel giorno', valore: fmtEUR0(r.cumulato[i] - (i ? r.cumulato[i - 1] : 0)) }
+      : { nome: 'a questo ritmo', valore: fmtEUR0(r.speso + (r.proiezione - r.speso) * (d - r.giorno) / (r.giorni - r.giorno)) },
+    { nome: 'di solito', valore: fmtEUR0(r.tipico[i]), colore: 'var(--txt-2)' }];
+    if (r.precedente) voci.push({ nome: nomePrec.toLowerCase(), valore: fmtEUR0(r.precedente[Math.min(i, r.precedente.length - 1)]), colore: 'var(--violet-2)' });
+    det.innerHTML = dettaglioGraficoHTML(_etichettaGiorno(r, d), nel ? fmtEUR0(r.cumulato[i]) : '', voci);
   };
-  const nascondi = () => { tip.classList.remove('on'); sel.classList.remove('on'); };
-  // Il riquadro resta finché non ritocchi il grafico: tocco = compare, trascinamento =
-  // segue il dito, un altro tocco (senza trascinare) = scompare. Fino alla 3.47 un timer
-  // lo chiudeva 1,8 s dopo aver alzato il dito, e su iPhone anche un accenno di scroll
-  // (pointercancel) lo chiudeva subito: non si faceva in tempo a leggerlo.
-  let premuto = false, eraAperto = false, mosso = false, x0 = 0;
-  svg.addEventListener('pointerdown', (e) => {
-    premuto = true; mosso = false; x0 = e.clientX;
-    eraAperto = tip.classList.contains('on');
-    if (!eraAperto) mostra(e);
-    svg.setPointerCapture?.(e.pointerId);
+  scorriGrafico(svg, G.W, (vx) => {
+    const d = Math.max(1, Math.min(r.giorni, Math.round((vx - G.L) / (G.W - G.L - G.R) * (r.giorni - 1)) + 1));
+    spostaSelezione(svg, x(d));
+    mostra(d);
   });
-  svg.addEventListener('pointermove', (e) => {
-    if (!premuto) return;
-    if (!mosso && Math.abs(e.clientX - x0) < 6) return;   // tremolio del dito: non è un trascinamento
-    mosso = true;
-    mostra(e);
-  });
-  svg.addEventListener('pointerup', () => {
-    if (premuto && eraAperto && !mosso) nascondi();
-    premuto = false;
-  });
-  svg.addEventListener('pointercancel', () => { premuto = false; });   // la pagina scorre: il riquadro resta
+  mostra(r.giorno);
 };
 
 // esportati per il drill-down (condivide il periodo corrente)

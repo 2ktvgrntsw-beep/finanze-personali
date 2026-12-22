@@ -69,9 +69,6 @@ export const irpefPerScaglioni = (imponibile, anno) => {
 
 export const dichiarazioneDi = (anno) => dichiarazioni().find(d => d.anno === Number(anno)) || null;
 export const anniDichiarati = () => dichiarazioni().map(d => d.anno).sort((a, b) => b - a);
-// L'anno in cui il credito di una dichiarazione entra materialmente in banca.
-export const dichiarazioneIncassataNel = (anno) =>
-  dichiarazioni().find(d => d.presentata === Number(anno)) || null;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // PREVIDENZA COMPLEMENTARE — il plafond di deduzione.

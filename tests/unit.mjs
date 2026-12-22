@@ -1761,7 +1761,7 @@ console.log('\nNumeri coerenti (3.82)');
   const serie = PA.serieStoricoPatrimonio().punti;
   ok('patrimonio: il grafico finisce col mese in corso', serie.at(-1).annomese === oggi && serie.at(-1).valore === PA.patrimonioNetto(), JSON.stringify(serie));
 
-  ok('grafico: una serie piatta resta visibile', costruisciSparkline([{ label: 'a', valore: 2 }, { label: 'b', valore: 2 }]).svg.includes('gradientUnits="userSpaceOnUse"'));
+  ok('grafico: una serie piatta resta visibile', costruisciSparkline([{ label: 'a', valore: 2 }, { label: 'b', valore: 2 }]).svg.includes('class="graf-linea"') && !/stroke="url/.test(readFileSync(new URL('../js/core/sparkline.js', import.meta.url), 'utf8')));
   ok('bisogni: niente anni futuri', readFileSync(new URL('../js/components/bisogni.js', import.meta.url), 'utf8').includes('!eAnnoFuturo('));
   Object.assign(state, prima);
 }
@@ -1904,6 +1904,19 @@ console.log('\nLa linea che chiude in alto (3.93)');
     if (s.max < b || s.min > a || (a !== b && s.max - b > s.passo) || nomi.length < 3 || nomi.length > 12 || new Set(nomi).size !== nomi.length) male += ` ${a}-${b}: ${nomi}`;
   }
   ok('la prima linea sta sotto ai dati, l\'ultima sopra', !male, male);
+}
+
+console.log('\nGrafici: un solo riquadro di dettaglio (3.94)');
+{
+  const G = await import('../js/core/sparkline.js');
+  const leggi = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  const h = G.dettaglioGraficoHTML("'26", '10 €', [{ nome: 'A<b', valore: '4 €', colore: 'red' }]);
+  ok('dettaglio: titolo, valore e voci, testo protetto', h.includes("· <b class=\"num\">10 €</b>") && h.includes('A&lt;b') && h.includes('background:red'));
+  ok('dettaglio senza valore ne\' voci', !/·|ed-rows/.test(G.dettaglioGraficoHTML('x')));
+  const comp = ['spese', 'energia', 'patrimonio', 'dettaglioInvestimento', 'analisi', 'stipendi', 'andamento'].map(c => leggi(`js/components/${c}.js`)).join('\n');
+  ok('nessuna finestrella sopra ai dati, riquadro scritto da un punto solo', !/spark-tip|ritmo-tip|ed-title/.test(comp + leggi('css/styles.css').replace(/\.ed-title/g, '')));
+  ok('colori delle curve solo nello stile', !/coloreLinea/.test(comp + leggi('js/core/sparkline.js')));
+  ok('Stipendi non somma il rimborso del 730', !/cassa reale|cassaReale/i.test(leggi('js/components/stipendi.js')));
 }
 
 console.log(`\n${passati} passati, ${falliti} falliti\n`);

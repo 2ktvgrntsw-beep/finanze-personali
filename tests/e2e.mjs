@@ -1023,31 +1023,27 @@ try {
       sub: document.querySelector('.ritmo-sub')?.innerText || '',
       totale: document.querySelector('.big-spese')?.innerText || '',
       badge: document.querySelector('.hero-spese .delta')?.className || '',
-      sopra: document.querySelector('.ritmo-svg .rc')?.classList.contains('sopra'),
+      sopra: document.querySelector('.ritmo-svg .graf-linea')?.classList.contains('sopra'),
     }));
     ok('la frase dice come chiude il mese', /chiudi giugno intorno a/.test(info.tit), info.tit);
-    const finora = euro((info.sub.match(/finora ([^,]+)/) || [])[1]);
-    ok('"finora" coincide col totale del riquadro', Math.round(finora) === Math.round(euro(info.totale)), `${finora} vs ${info.totale}`);
+    const dett = () => p.locator('.ritmo-card .ebar-detail').innerText();
+    const finora = euro((await dett()).split('·')[1].split('\n')[0]);
+    ok('all\'apertura il dettaglio e\' di oggi e coincide col totale', Math.round(finora) === Math.round(euro(info.totale)), `${finora} vs ${info.totale}`);
     ok('grafico e percentuale dicono la stessa cosa', info.sopra === info.badge.includes('worse'), `${info.badge} / sopra=${info.sopra}`);
     const box = await p.locator('.ritmo-svg').boundingBox();
     await p.mouse.click(box.x + box.width * 0.4, box.y + box.height / 2);
-    const tip = await p.locator('.ritmo-tip').innerText();
+    const tip = await dett();
     ok('toccando il grafico compare il giorno', /\d+\/06/.test(tip) && /di solito/.test(tip), tip.replace(/\n/g, ' '));
     // regressione 3.48: fino alla 3.47 un timer chiudeva il riquadro dopo 1,8 s
-    const tipAperto = () => p.evaluate(() => document.querySelector('.ritmo-tip').classList.contains('on'));
     await p.waitForTimeout(2500);
-    ok('il riquadro resta aperto finche\' non ritocchi', await tipAperto());
-    // trascinando il dito il riquadro segue il giorno, e resta aperto
-    await p.mouse.move(box.x + box.width * 0.4, box.y + box.height / 2);
+    ok('il dettaglio scelto resta', await dett() === tip);
     await p.mouse.down();
     await p.mouse.move(box.x + box.width * 0.7, box.y + box.height / 2, { steps: 5 });
     await p.mouse.up();
-    const tip2 = await p.locator('.ritmo-tip').innerText();
-    ok('trascinando il riquadro segue il dito e resta aperto', (await tipAperto()) && tip2 !== tip, `${tip.split('\n')[0]} -> ${tip2.split('\n')[0]}`);
-    await p.mouse.click(box.x + box.width * 0.5, box.y + box.height / 2);
-    ok('ritoccando il grafico il riquadro scompare', !(await tipAperto()));
-    await p.mouse.click(box.x + box.width * 0.5, box.y + box.height / 2);
-    ok('e un altro tocco lo fa ricomparire', await tipAperto());
+    const tip2 = await dett();
+    ok('trascinando il dettaglio segue il dito e resta', tip2 !== tip, `${tip.split('\n')[0]} -> ${tip2.split('\n')[0]}`);
+    ok('il riquadro sta sotto al grafico, mai sopra', await p.evaluate(() =>
+      document.querySelector('.ritmo-card .ebar-detail').getBoundingClientRect().top >= document.querySelector('.ritmo-svg').getBoundingClientRect().bottom));
     await p.click('#spark-toggle');
     ok('ripremendo il pulsante il grafico si richiude', !(await visibile('.ritmo-card')));
     await p.click('#spark-toggle');
@@ -1073,8 +1069,8 @@ try {
       mesi: document.querySelectorAll('.ritmo-svg .rx').length,
     }));
     ok('per anno la frase dice come chiude l\'anno', /chiudi il 2026 intorno a/.test(anno.tit), anno.tit);
-    const finoraAnno = euro((anno.sub.match(/finora ([^,]+)/) || [])[1]);
-    ok('per anno "finora" coincide col totale del riquadro', Math.round(finoraAnno) === Math.round(euro(anno.totale)), `${finoraAnno} vs ${anno.totale}`);
+const finoraAnno = euro((await dett()).split('·')[1].split('\n')[0]);
+    ok('per anno il dettaglio di oggi coincide col totale del riquadro', Math.round(finoraAnno) === Math.round(euro(anno.totale)), `${finoraAnno} vs ${anno.totale}`);
     ok('griglia leggibile anche sulle decine di migliaia (numeri staccati)', anno.righe >= 4 && anno.righe <= 11 && anno.stacco >= 1, `${anno.righe} righe, stacco ${anno.stacco.toFixed(2)}`);
     ok('una linea verticale per mese', anno.verticali === 12, `${anno.verticali}`);
     ok('asse dell\'anno con le iniziali dei 12 mesi', anno.mesi === 12, `${anno.mesi}`);

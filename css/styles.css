@@ -824,7 +824,7 @@ input[type=date].sheet-input{-webkit-appearance:none;appearance:none}
 
 /* grafico barre anno: attivo blu, resto grafite */
 .yc-bars .yb .col{width:100%;border-radius:6px 6px 0 0;background:#233247;min-height:3px;transition:height .4s ease}
-.yc-bars .yb.on .col{background:linear-gradient(180deg,var(--blue-2),var(--blue))}
+.yc-bars .yb.on .col{background:var(--accent)}
 .yc-bars .yb.on span{color:var(--blue-2);font-weight:700}
 
 
@@ -875,17 +875,11 @@ input[type=date].sheet-input{-webkit-appearance:none;appearance:none}
 
 .cell-spese{position:relative;overflow:hidden}
 
-.cell-spese .spark{position:absolute;top:8px;right:8px;width:46%;height:34px;z-index:0;pointer-events:auto}
 
-.cell-spese .spark svg{width:100%;height:100%;display:block}
 
 .cell-spese .lbl, .cell-spese .val, .cell-spese .delta{position:relative;z-index:1}
 
-.cell-spese .spark-tip{position:absolute;top:-2px;transform:translateX(-50%);background:rgba(8,11,18,.94);
-  border:1px solid var(--line);border-radius:7px;padding:3px 7px;font-family:var(--font-inst);font-size:11px;
-  font-weight:600;color:var(--blue-2);white-space:nowrap;opacity:0;transition:opacity .12s;pointer-events:none;z-index:2}
 
-.cell-spese .spark-tip.on{opacity:1}
 
 
 /* ═══ COCKPIT — icone SVG dentro i bottoni (impostazioni) e box UI form ═══ */
@@ -956,7 +950,6 @@ input[type=date].sheet-input{-webkit-appearance:none;appearance:none}
 
 .hero-spese > *{position:relative;z-index:2}
 
-.hero-spese .spark{z-index:1}
 
 /* net-card: archi concentrici centrati in alto (già ha ::after glow, aggiungo gli archi) */
 .net-card{background:linear-gradient(160deg,var(--surface-2) 0%,var(--surface) 100%);border-radius:24px;padding:24px;position:relative;overflow:hidden;margin-bottom:4px;text-align:center;border:1px solid var(--line)}
@@ -970,20 +963,11 @@ input[type=date].sheet-input{-webkit-appearance:none;appearance:none}
 
 .spark-title{font-size:11px;font-weight:700;color:var(--txt-2);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
 
-.spark-card .spark{position:relative;width:100%;height:auto}
 
-.spark-card .spark svg{width:100%;height:auto;display:block;overflow:visible}
 
-.spark-card .spark-vline{position:absolute;top:6px;bottom:26px;width:1px;background:rgba(95,195,255,.45);opacity:0;transition:opacity .1s;pointer-events:none;transform:translateX(-.5px)}
 
-.spark-card .spark-vline.on{opacity:1}
 
-.spark-card .spark-tip{position:absolute;top:-6px;transform:translateX(-50%);background:rgba(8,11,18,.95);
-  border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-family:var(--font-inst);font-size:13px;
-  font-weight:600;color:var(--blue-2);white-space:nowrap;opacity:0;transition:opacity .12s;pointer-events:none;z-index:5;
-  box-shadow:0 6px 18px rgba(0,0,0,.5)}
 
-.spark-card .spark-tip.on{opacity:1}
 
 
 /* ═══ COCKPIT — archetti strumento sulle net-card (patrimonio, mutuo, finanziamenti) ═══ */
@@ -1084,19 +1068,11 @@ input[type=date].sheet-input{-webkit-appearance:none;appearance:none}
 
 .grafico-pat-wrap.open{display:block;animation:sparkIn .22s ease}
 
-.spark-pat{position:relative}
 
-.spark-pat svg{width:100%;height:auto;display:block;overflow:visible}
 
-.spark-pat .spark-vline{position:absolute;top:8px;bottom:30px;width:1px;background:rgba(95,195,255,.45);opacity:0;transition:opacity .1s;pointer-events:none}
 
-.spark-pat .spark-vline.on{opacity:1}
 
-.spark-pat .spark-tip{position:absolute;top:-4px;transform:translateX(-50%);background:rgba(8,11,18,.95);
-  border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-family:var(--font-inst);font-size:13px;
-  font-weight:600;color:var(--blue-2);white-space:nowrap;opacity:0;transition:opacity .12s;pointer-events:none;z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.5)}
 
-.spark-pat .spark-tip.on{opacity:1}
 
 
 /* ═══ fix: la tendina suggerimenti non è più tagliata dal contenitore ═══ */
@@ -1197,14 +1173,14 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 .estack{display:block}
 .ebars-area{display:flex;align-items:flex-end;gap:6px}
 .escol{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;cursor:pointer;transition:opacity .15s}
-.ebars-area.has-sel .escol:not(.sel) .ebar-wrap{filter:brightness(.75)}
 .escol.sel .ebar-wrap{outline:1.5px solid var(--blue-2);outline-offset:2px}
 .estot{font-size:11px;white-space:nowrap;color:var(--txt-2);font-weight:600;letter-spacing:-.02em}
 .ebar-wrap{width:100%;max-width:30px;margin:0 auto;display:flex;flex-direction:column-reverse;border-radius:5px 5px 0 0;overflow:hidden}
 .ebar-seg{width:100%}
 .eslbl{font-size:11px;color:var(--txt-3);font-weight:600}
-.ebar-detail{margin-top:12px;padding:10px 12px;background:var(--surface-3);border-radius:11px;min-height:40px}
+.ebar-detail{margin-top:12px;padding:10px 12px;background:var(--surface-3);border-radius:11px}
 .ebar-detail:empty{display:none}
+.ebar-detail .ed-title:last-child{margin-bottom:0}
 .ebar-detail .ed-title{font-size:12.5px;font-weight:700;margin-bottom:6px}
 .ebar-detail .ed-rows{display:flex;flex-wrap:wrap;gap:6px 14px}
 .ebar-detail .ed-item{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--txt-2)}
@@ -1216,7 +1192,6 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 .eprice-toggle button.on{background:var(--accent-solid);color:#fff}
 .eprice-note{font-size:11.5px;color:var(--txt-2);line-height:1.5;margin-top:10px}
 .eprice-note b{color:var(--blue-2)}
-.spark-energia{height:130px;position:relative}
 
 .efasce{display:flex;gap:8px}
 .efascia{flex:1;background:var(--surface-2);border:1px solid var(--line);border-radius:13px;padding:12px;text-align:center}
@@ -1289,12 +1264,6 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 .month-nav.withsel .sel-mini{position:absolute;right:0;top:50%;transform:translateY(-50%)}
 .summary-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 
-/* ═══ Energia: tooltip nel grafico prezzo + popup barre fasce ═══ */
-.spark-energia .spark-vline{position:absolute;top:8px;bottom:26px;width:1.5px;background:rgba(95,195,255,.6);opacity:0;transition:opacity .1s;pointer-events:none}
-.spark-energia .spark-vline.on{opacity:1}
-.spark-energia .spark-tip{position:absolute;top:12px;transform:translateX(10px);background:rgba(8,11,18,.95);border:1px solid var(--line);border-radius:9px;padding:6px 10px;font-family:var(--font-inst);font-size:12.5px;font-weight:600;color:var(--blue-2);white-space:nowrap;opacity:0;transition:opacity .1s;pointer-events:none;z-index:5}
-.spark-energia .spark-tip.flip{transform:translateX(calc(-100% - 10px))}
-.spark-energia .spark-tip.on{opacity:1}
 
 .estack{position:relative}
 
@@ -1494,8 +1463,8 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 .kpi-chart{width:100%;height:auto;display:block;margin-bottom:10px}
 .kpi-chart .kpi-base{stroke:var(--line);stroke-width:1}
 .kpi-chart .kpi-obj{stroke:var(--txt-2);stroke-width:1;stroke-dasharray:4 4}
-.kpi-chart .kpi-ax{fill:var(--txt-3);font-size:11px;paint-order:stroke;stroke:var(--surface-2);stroke-width:3px}
-.kpi-chart .kpi-lab{fill:var(--txt);font-size:11px;font-weight:600}
+.kpi-chart .kpi-ax{fill:var(--txt-3);font:600 11px var(--font-inst);paint-order:stroke;stroke:var(--surface-2);stroke-width:3px}
+.kpi-chart .kpi-lab{fill:var(--blue-2);font:700 11px var(--font-inst)}
 .kpi-tab{width:100%;border-collapse:collapse;font-size:13px}
 .kpi-tab th{color:var(--txt-3);font-weight:500;text-align:right;padding:4px 4px 6px}
 .kpi-tab th:first-child,.kpi-tab td:first-child{text-align:left}
@@ -1515,7 +1484,6 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 .spark-testa{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
 .spark-testa .spark-title{margin:0}
 .spark-ax{fill:var(--txt-3);font:600 11px var(--font-inst)}
-.spark-ax.fine{fill:var(--blue-2)}
 .spark-riga{stroke:var(--line);stroke-width:1}
 .bil-tr{display:grid;grid-template-columns:52px 1fr 1fr 1fr 42px;gap:4px;align-items:center;padding:9px 4px;border-top:1px solid var(--line);font-size:13px;cursor:pointer}
 .bil-tr.h{border-top:0;color:var(--txt-2);font-size:11px;cursor:default}
@@ -1556,7 +1524,7 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 .ritmo-svg{width:100%;height:auto;display:block;touch-action:pan-y}
 .ritmo-svg .rg{stroke:var(--line);stroke-width:1}
 .ritmo-svg .rgv{opacity:.55}
-.ritmo-svg .ry,.ritmo-svg .rx{fill:var(--txt-3);font-size:11px;font-family:var(--font)}
+.ritmo-svg .ry,.ritmo-svg .rx{fill:var(--txt-3);font:600 11px var(--font-inst)}
 .ritmo-svg .ry{text-anchor:end}
 .ritmo-svg .rx{text-anchor:middle}
 .ritmo-svg .rf{fill:rgba(139,150,171,.13);stroke:none}
@@ -1565,17 +1533,6 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 .ritmo-svg .ro{stroke:var(--txt-3);stroke-width:1;stroke-dasharray:2 3}
 .ritmo-svg .rp{fill:none;stroke:var(--accent);stroke-width:1.6;stroke-dasharray:4 4;opacity:.8}
 .ritmo-svg .rpd{fill:var(--bg);stroke:var(--accent);stroke-width:1.6}
-.ritmo-svg .rc{fill:none;stroke:var(--accent);stroke-width:2.6;stroke-linejoin:round}
-.ritmo-svg .rcd{fill:var(--accent)}
-.ritmo-svg .rc.sopra{stroke:var(--warn)}
-.ritmo-svg .rcd.sopra{fill:var(--warn)}
-.ritmo-svg .rsel{stroke:var(--blue-2);stroke-width:1;opacity:0}
-.ritmo-svg .rsel.on{opacity:.6}
-.ritmo-tip{position:absolute;top:-4px;transform:translateX(-50%);background:rgba(8,11,18,.95);border:1px solid var(--line);
-  border-radius:10px;padding:6px 9px;font-size:11.5px;color:var(--txt-2);display:flex;flex-direction:column;gap:1px;
-  white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s}
-.ritmo-tip.on{opacity:1}
-.ritmo-tip b{color:var(--txt);font-weight:700}
 .ritmo-leg{display:flex;gap:14px;font-size:11.5px;color:var(--txt-2);margin-top:6px;padding-left:4px}
 .ritmo-leg i{display:inline-block;width:14px;height:0;vertical-align:middle;margin-right:5px;border-top:2.6px solid var(--accent)}
 .ritmo-leg i.lc.sopra{border-color:var(--warn)}
@@ -1880,3 +1837,21 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 .escol,.yb{position:relative}
 .estot,.yc-bars .yb > .num{text-shadow:0 0 3px var(--surface),0 0 3px var(--surface),0 0 3px var(--surface)}
 @media (max-width:359px){.ebars-area,.yc-bars{padding-left:0}.griglia i{left:0}.griglia b{display:none}}
+
+/* ═══ GRAFICI: colori, selezione e dettaglio uguali ovunque (3.94) ═══ */
+.spark svg{width:100%;height:auto;display:block;overflow:visible;touch-action:pan-y}
+.graf-linea{fill:none;stroke:var(--accent);stroke-width:2.4;stroke-linejoin:round}
+.graf-punto{fill:var(--accent)}
+.graf-linea.sopra{stroke:var(--warn)}
+.graf-punto.sopra{fill:var(--warn)}
+.graf-area{stop-color:var(--accent);stop-opacity:.24}
+.graf-area.sopra{stop-color:var(--warn)}
+.graf-area.fine{stop-opacity:0}
+.graf-sel{stroke:var(--blue-2);stroke-width:1.2;opacity:0;pointer-events:none}
+.graf-sel.on{opacity:.8}
+.spark-col{stroke:var(--line);stroke-width:1;opacity:.55}
+.escol:not(.sel) .ebar-wrap{filter:brightness(.75)}
+.escol.sel :is(.estot,.eslbl){color:var(--blue-2)}
+.yc-bars .yb > span{font-weight:600}
+.kpi-col{fill:#233247}
+.kpi-col.on{fill:var(--accent)}

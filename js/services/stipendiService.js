@@ -13,7 +13,7 @@ import { dbAdd, dbDelete } from '../core/db.js';
 import { certificati, certificatoDi } from '../core/fiscoUfficiale.js';
 import { volontariTotale } from './fondoPensioneService.js';
 import {
-  dichiarazioni, dichiarazioneDi, dichiarazioneIncassataNel, irpefPerScaglioni,
+  dichiarazioni, dichiarazioneDi, irpefPerScaglioni,
   plafondPrimaOccupazione, seriePlafond, plafondAnno, anniPlafond, plafondOrdinarioDi,
   creditiInMaturazione,
 } from '../core/dichiarazioni.js';
@@ -450,29 +450,6 @@ export const verificaFiscale = () => {
     };
   });
 };
-
-// ─────────────────────────────────────────────────────────────────────────────
-// CASSA REALE DI UN ANNO SOLARE. Il netto delle buste non e' quello che entra in banca:
-// nell'anno arriva anche il rimborso del 730 dell'anno prima (che l'app tiene giustamente
-// fuori dal netto, perche' non e' retribuzione). Qui i due si rimettono insieme.
-// ─────────────────────────────────────────────────────────────────────────────
-export const cassaRealeAnnuale = () => anniDisponibili().slice().reverse().map(anno => {
-  const buste = stipendiAnno(anno);
-  const netto = round2(buste.reduce((s, b) => s + nettoGuadagnato(b), 0));
-  const rimborsoIncassato = round2(buste.reduce((s, b) => s + (b.rimborso_730 || 0), 0));
-  const attesa = dichiarazioneIncassataNel(anno);
-  return {
-    anno, netto, rimborsoIncassato,
-    // un anno con meno di dodici buste e' in corso (o troncato da un cambio lavoro):
-    // il totale non va confrontato con gli anni pieni senza dirlo.
-    mesi: buste.length, parziale: buste.filter(b => !eTredicesima(b)).length < 12,
-    // quello che il 730 di quell'anno prevedeva di far arrivare in busta
-    rimborsoPrevisto: attesa ? attesa.rimborsoBusta : null,
-    annoImpostaRimborso: attesa ? attesa.anno : null,
-    tot: round2(netto + rimborsoIncassato),
-    valori: { netto, rimborso: rimborsoIncassato },
-  };
-});
 
 // RIMBORSO DI UN 730 (3.67): quanto il 730 dice che torna in busta e quanto e' gia'
 // arrivato. Una fonte sola per la home Fisco, le Dichiarazioni e l'avviso "in arrivo".
