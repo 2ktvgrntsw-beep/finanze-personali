@@ -5,7 +5,7 @@
 import { state, refreshAll } from '../core/store.js';
 import { dbGet, dbAdd, dbDelete, safeWrite } from '../core/db.js';
 import { strumentiDelConto, versato } from '../services/strumentiService.js';
-import { costruisciSparkline, agganciaSparkline } from '../core/sparkline.js';
+import { sparklineHTML, agganciaSparkline } from '../core/sparkline.js';
 import { fmtEUR, fmtEUR0, escapeHtml, todayISO, nomeMese } from '../core/utils.js';
 import { iconaMacro, UI_SVG } from '../core/icons.js';
 import { navigate } from '../core/router.js';
@@ -252,7 +252,7 @@ export const renderPatrimonio = async (root) => {
 
 // interattività del grafico patrimonio: delega al modulo condiviso sparkline.js
 const _agganciaGraficoPat = (root) => {
-  agganciaSparkline(root.querySelector('.spark-pat'), fmtEUR);
+  agganciaSparkline(root.querySelector('#graf-pat .spark'), fmtEUR);
   root.querySelectorAll('[data-anni-pat]').forEach(b => b.addEventListener('click', () => {
     _anniPat = b.dataset.anniPat;
     const vecchio = root.querySelector('#graf-pat');
@@ -500,20 +500,10 @@ function _graficoLineaHTML(esclusi = []) {
 
   const fmtMese = (am) => { const [y, m] = am.split('-'); return nomeMese(parseInt(m) - 1).slice(0, 3) + " '" + y.slice(2); };
   const datiGrafico = p.map(pt => ({ label: fmtMese(pt.annomese), valore: pt.valore }));
-  const { svg, dataAttr } = costruisciSparkline(datiGrafico, {
-    vw: 320, vh: 150, padX: 12, padTop: 16, padBot: 30, scala: true,
-    idLinea: 'patline', idArea: 'patarea',
-    coloreLinea0: '#2E9BFF', coloreLinea1: '#22E39A',   // blu -> verde (identità Patrimonio)
-    larghezzaLinea: 2.4, mostraEtichette: true, mostraUltimoPunto: true,
-  });
   return `<div class="card spark-card u-m-0" id="graf-pat">
     <div class="spark-testa"><div class="spark-title">Andamento</div>
       <div class="eprice-toggle">${[['1', '1 anno'], ['5', '5 anni'], ['tutto', 'Tutto']].map(([v, t]) =>
         `<button data-anni-pat="${v}" class="${_anniPat === v ? 'on' : ''}">${t}</button>`).join('')}</div></div>
-    <div class="spark spark-pat" ${dataAttr}>
-      ${svg}
-      <div class="spark-vline"></div>
-      <div class="spark-tip"></div>
-    </div>
+    ${sparklineHTML(datiGrafico, { scala: true, idArea: 'patarea' })}
   </div>`;
 }

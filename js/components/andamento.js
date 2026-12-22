@@ -130,7 +130,7 @@ const _grafico = (righe, def) => {
     const h = Math.max(1, Math.abs(y0 - y1));
     const ultimo = i === dati.length - 1;
     return `<g><title>${k.anno}: ${fmtKpi(k.valore, def.unita, true)}${def.unita !== '%' ? ' ' + def.unita : ''}</title>
-      <rect x="${x}" y="${Math.min(y0, y1)}" width="${larg}" height="${h}" rx="4" fill="${ultimo ? 'var(--accent)' : 'var(--accent-deep)'}" opacity="${ultimo ? 1 : 0.55}"/>
+      <rect x="${x}" y="${Math.min(y0, y1)}" width="${larg}" height="${h}" rx="4" class="kpi-col ${ultimo ? 'on' : ''}"/>
       <text x="${x + larg / 2}" y="${H - 6}" text-anchor="middle" class="kpi-ax">'${String(k.anno).slice(2)}</text>
       ${ultimo || tuttiValori ? `<text x="${x + larg / 2}" y="${Math.min(y0, y1) - 5}" text-anchor="middle" class="${ultimo ? 'kpi-lab' : 'kpi-ax'}">${testi[i]}</text>` : ''}</g>`;
   }).join('');

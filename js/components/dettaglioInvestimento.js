@@ -7,7 +7,7 @@
 import { state } from '../core/store.js';
 import { fmtEUR, escapeHtml, nomeMese, toast, conta } from '../core/utils.js';
 import { navigate } from '../core/router.js';
-import { costruisciSparkline, agganciaSparkline } from '../core/sparkline.js';
+import { sparklineHTML, agganciaSparkline } from '../core/sparkline.js';
 import { apriSheet, conferma, rigaContributiFondoHTML, sceltaTipologiaHTML, agganciaSceltaTipologia } from './shared.js';
 import { eContoFondo, contributiBustePerMese } from '../services/fondoPensioneService.js';
 import { saldoStimato } from '../services/contiService.js';
@@ -41,11 +41,7 @@ const _punti = (lista, extra = null) => {
 
 const _grafico = (punti) => {
   if (punti.length < 2) return '<div class="empty">Storico insufficiente per il grafico</div>';
-  const { svg, dataAttr } = costruisciSparkline(punti, {
-    vw: 320, vh: 150, padX: 12, padTop: 16, padBot: 30, scala: true, idLinea: 'invl', idArea: 'inva',
-    coloreLinea0: '#2E9BFF', coloreLinea1: '#22E39A', larghezzaLinea: 2.4, mostraEtichette: true, mostraUltimoPunto: true,
-  });
-  return `<div class="spark spark-big" ${dataAttr}>${svg}<div class="spark-vline"></div><div class="spark-tip"></div></div>`;
+  return sparklineHTML(punti, { scala: true, idArea: 'inva' });
 };
 
 let _mostraTutto = false;

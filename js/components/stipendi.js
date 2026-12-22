@@ -24,7 +24,6 @@ import {
   dettaglioTrattenute, SEG_LORDO, nettoGuadagnato, trattenuteVere,
   mese3, MESI3,
   eTredicesima, etichettaBusta,
-  cassaRealeAnnuale,
 } from '../services/stipendiService.js';
 
 // etichetta "13ª": la busta della tredicesima a parte, o una busta che la contiene
@@ -95,27 +94,6 @@ export const renderStipendi = async (root) => {
       <div class="estack" id="g-netto"></div>
     </div>
 
-    <div class="section-lbl"><span>Cassa reale</span></div>
-    <div class="card u-p-0 u-ov-hidden">${(() => {
-    const cassa = cassaRealeAnnuale().slice().reverse();
-    return `
-      <div class="dich-head" data-cassa>
-        <div class="b">
-          <div class="r1"><span class="nm">Entrato nel ${cassa[0].anno}</span><span class="imp num">${fmtEUR(cassa[0].tot)}</span></div>
-          <div class="r2">netto buste + rimborso 730</div>
-        </div>
-        <div class="dich-chev">›</div>
-      </div>
-      <div class="dich-body" data-cassabody>
-        ${cassa.map(c => `
-          <div class="paniere-anno-riga">
-            <span class="num anno">${c.anno}${c.parziale ? ` <span class="meta">${conta(c.mesi, 'busta', 'buste')}</span>` : ''}</span>
-            <b class="num">${fmtEUR(c.tot)}</b>
-            <span class="delta ${c.rimborsoIncassato ? 'ok' : ''} num">${c.rimborsoIncassato ? '+' + fmtEUR(c.rimborsoIncassato) : '—'}</span>
-          </div>`).join('')}
-      </div>`;
-  })()}</div>
-
     <div class="section-lbl"><span>Fondo pensione</span></div>
     <div class="card eboll u-cur-pointer" id="vedi-fondo">
       <div class="eboll-body">
@@ -151,10 +129,6 @@ export const renderStipendi = async (root) => {
     <button class="btn btn-primary btn-lg" id="nuova-busta" style="margin:18px auto 8px;display:block">+ Aggiungi busta paga</button>
   `;
 
-  root.querySelector('[data-cassa]').addEventListener('click', (e) => {
-    const on = e.currentTarget.classList.toggle('on');
-    root.querySelector('[data-cassabody]').classList.toggle('on', on);
-  });
   _renderKpi(root);
   _barreImpilate(
     root.querySelector('#g-netto'),

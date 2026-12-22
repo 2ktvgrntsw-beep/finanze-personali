@@ -185,7 +185,6 @@ const _renderCategoriaTempo = (body, root) => {
 
     <div class="yearchart">
       ${_barreAnni(anni.map(a => [a, perAnno[a]]), _cAnno, 'data-anno-bar', tipoMacro !== 'spesa' ? colTipo : '')}
-      <div id="cat-tip" class="meta" style="text-align:center;margin-top:10px;min-height:16px;color:${colTipo};font-weight:600">${_cAnno}: ${fmtEUR(totaleAnno)}</div>
     </div>
 
     ${sottoVoci.length && livello !== 'movimenti' ? `
