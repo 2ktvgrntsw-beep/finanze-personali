@@ -1874,6 +1874,7 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 .eslbl,.yc-bars .yb span:last-child{line-height:14px}
 .griglia{position:absolute;left:0;right:0;bottom:19px;pointer-events:none}
 .yc-bars .griglia{bottom:20px}
+.griglia-alt{width:0;flex:none;margin-right:-6px}
 .griglia i{position:absolute;left:28px;right:0;border-top:1px solid var(--line)}
 .griglia b{position:absolute;right:100%;top:-8px;margin-right:6px;font-size:11px;line-height:14px;font-style:normal;font-weight:600;letter-spacing:-.03em;color:var(--txt-3)}
 .escol,.yb{position:relative}

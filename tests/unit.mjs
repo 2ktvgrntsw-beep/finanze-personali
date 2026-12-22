@@ -1892,7 +1892,18 @@ console.log('\nLinee di riferimento nei grafici (3.92)');
   const { svg } = costruisciSparkline([335000, 380000, 412000].map((x, i) => ({ label: String(i), valore: x })), { scala: true });
   ok('curva: linee tonde che la contengono', svg.includes('>320k<') && svg.includes('>420k<') && (svg.match(/spark-riga/g) || []).length === 6);
   const comp = ['energia', 'analisi', 'spese', 'andamento'].map(f => readFileSync(new URL(`../js/components/${f}.js`, import.meta.url), 'utf8'));
-  ok('barre, KPI e ritmo usano la stessa regola', comp.every(s => /grigliaBarreHTML\(|tacche\(/.test(s)));
+  ok('barre, KPI e ritmo usano la stessa regola', comp.every(s => /scalaTonda\(/.test(s)));
+}
+
+console.log('\nLa linea che chiude in alto (3.93)');
+{
+  const { scalaTonda, fmtTacca } = await import('../js/core/utils.js');
+  let male = '';
+  for (const [a, b, n] of [[0, 59600], [0, 18700], [0, 60000], [0, 1], [0, 7], [-1, 48], [335000, 412000], [0.07, 0.34], [2, 2], [0, 4100, 6], [0, 33800, 6]]) {
+    const s = scalaTonda(a, b, n), nomi = s.valori.map(v => fmtTacca(v, s.passo));
+    if (s.max < b || s.min > a || (a !== b && s.max - b > s.passo) || nomi.length < 3 || nomi.length > 12 || new Set(nomi).size !== nomi.length) male += ` ${a}-${b}: ${nomi}`;
+  }
+  ok('la prima linea sta sotto ai dati, l\'ultima sopra', !male, male);
 }
 
 console.log(`\n${passati} passati, ${falliti} falliti\n`);

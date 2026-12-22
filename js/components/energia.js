@@ -5,7 +5,7 @@
 // RIEPILOGO ANNO: stesse card + fasce e scomposizione costi MESE per MESE.
 
 import { state } from '../core/store.js';
-import { fmtEUR, escapeHtml, fmtNum, conta, fmtCorto, nomeMese } from '../core/utils.js';
+import { fmtEUR, escapeHtml, fmtNum, conta, fmtCorto, nomeMese, scalaTonda } from '../core/utils.js';
 import { navigate } from '../core/router.js';
 import { deltaKpiHTML, grigliaBarreHTML } from './shared.js';
 import { costruisciSparkline, agganciaSparkline } from '../core/sparkline.js';
@@ -254,14 +254,14 @@ const _legendaHTML = (segmenti) => `<div class="elegend">${segmenti.map(s =>
 // dati: [{ label, valori: {k: v}, tot }] · segmenti: [{ k, nome, colore }]
 export const _barreImpilate = (cont, dati, segmenti, fmtTip) => {
   if (!dati.length) { cont.innerHTML = '<div class="empty" style="padding:30px 0">Nessun dato</div>'; return; }
-  const maxT = Math.max(...dati.map(d => d.tot), 1);
+  const scala = scalaTonda(0, Math.max(...dati.map(d => d.tot), 1));
   // totale sopra la barra: per esteso se ci sta nella colonna, altrimenti corto ("2,4k")
   const largCol = 290 / dati.length - 2;
   const interi = dati.map(d => fmtNum(d.tot));
   const totali = Math.max(...interi.map(t => t.length)) * 6.4 <= largCol ? interi : dati.map(d => fmtCorto(d.tot));
-  const AREA = 118;   // px disponibili per la barra più alta
-  cont.innerHTML = `<div class="ebars-area">${grigliaBarreHTML(maxT, AREA)}` + dati.map((d, i) => {
-    const hPx = Math.max(4, Math.round(d.tot / maxT * AREA));
+  const AREA = 128;   // px dalla base alla linea più alta
+  cont.innerHTML = `<div class="ebars-area">${grigliaBarreHTML(scala, AREA)}` + dati.map((d, i) => {
+    const hPx = Math.max(4, Math.round(d.tot / scala.max * AREA));
     const positivi = segmenti.map(s => Math.max(0, d.valori[s.k] || 0));
     const sommaPos = positivi.reduce((a, b) => a + b, 0) || 1;
     return `<div class="escol" data-bar-idx="${i}">

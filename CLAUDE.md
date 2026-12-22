@@ -207,7 +207,8 @@ Stipendio (3.90): a video sempre e solo lo stipendio PRIMA degli addebiti in bus
 gli addebiti (auto, mensa) come spese. Gli addebiti compaiono solo nel dettaglio della busta.
 Campi (3.91): OGNI campo a 16px o piu' (regola di base su `input,select,textarea`; l'e2e misura quelli
 veri di ogni pagina). Scelta categoria: griglia `.cat-grid.compatta.tre`, i nomi non escono (e2e).
-Linee di riferimento (3.92): in TUTTI i grafici a valori tondi, da `tacche`/`fmtTacca` di utils
+Linee di riferimento (3.92): in TUTTI i grafici a valori tondi, da `scalaTonda`/`fmtTacca` di utils:
+l'ultima linea sta sempre sopra ai dati (3.93)
 (sparkline con `scala: true`, `grigliaBarreHTML` di shared per le barre, KPI, ritmo); mai un'altra regola.
 Panieri (3.73): scheda "Panieri" di Analisi (Categoria · Anno · Tag · Panieri).
 `analisiPaniere(voci)` di panieriService: anni fino a oggi, primo anno incompleto senza %,

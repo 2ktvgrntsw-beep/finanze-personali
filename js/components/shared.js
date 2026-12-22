@@ -1,6 +1,6 @@
 // shared.js — Componenti UI riutilizzabili (bottom sheet, righe, selettori).
 
-import { escapeHtml, fmtEUR, fmtVar, fmtDataEstesa, todayISO, conta, tacche, fmtTacca } from '../core/utils.js';
+import { escapeHtml, fmtEUR, fmtVar, fmtDataEstesa, todayISO, conta, fmtTacca } from '../core/utils.js';
 import { iconaMacro, iconaTipo } from '../core/icons.js';
 import { listaMacro, categorieDi, sottocategorieDi } from '../services/categorieService.js';
 import { eContoFondo, contributiBusteFino } from '../services/fondoPensioneService.js';
@@ -50,10 +50,10 @@ export const deltaKpiHTML = (v, contro, salireBene = false) => {
 
 // --- Barra di schede sotto l'header (Spese, Movimenti, Analisi): una sola, uguale ovunque ---
 export const PERIODI = [['settimana', 'Settimana'], ['mese', 'Mese'], ['anno', 'Anno']];
-// Linee di riferimento dietro alle barre: `max` e' il valore della barra alta `alt` px (3.92)
-export const grigliaBarreHTML = (max, alt) => {
-  const { passo, valori } = tacche(0, max);
-  return `<div class="griglia" aria-hidden="true">${valori.map(v =>
+// Linee di riferimento dietro alle barre (3.92): `scala` da scalaTonda, alta `alt` px. La
+// griglia tiene lo spazio fino alla linea piu' alta, anche se nessuna barra ci arriva.
+export const grigliaBarreHTML = ({ passo, valori, max }, alt) => {
+  return `<div class="griglia-alt" style="height:${alt + 27}px"></div><div class="griglia" aria-hidden="true">${valori.map(v =>
     `<i style="bottom:${Math.round(v / max * alt)}px"><b class="num">${fmtTacca(v, passo)}</b></i>`).join('')}</div>`;
 };
 

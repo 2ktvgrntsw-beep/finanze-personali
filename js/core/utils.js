@@ -42,6 +42,15 @@ export const tacche = (min, max, n = 4) => {
   for (let k = Math.ceil(min / passo - 1e-6); k <= max / passo + 1e-6; k++) valori.push(Number((k * passo).toFixed(6)) + 0);
   return { passo, valori };
 };
+// La scala di un grafico: da una linea tonda sotto ai dati a una sopra, cosi' c'e' sempre
+// una linea che chiude in alto (3.93; prima l'ultima restava sotto alla barra piu' alta).
+export const scalaTonda = (min, max, n = 4) => {
+  if (max === min) { const d = Math.abs(max) * 0.1 || 1; max += d; if (min) min -= d; }
+  const { passo } = tacche(min, max, n);
+  const k0 = Math.floor(min / passo + 1e-6), k1 = Math.ceil(max / passo - 1e-6);
+  const valori = Array.from({ length: k1 - k0 + 1 }, (_, i) => Number(((k0 + i) * passo).toFixed(6)) + 0);
+  return { passo, valori, min: valori[0], max: valori.at(-1) };
+};
 // Il valore di una linea, coi decimali che servono al passo: mai due linee con lo stesso numero
 export const fmtTacca = (v, passo) => {
   const dec = (p) => Math.max(0, -Math.floor(Math.log10(p) + 1e-9));

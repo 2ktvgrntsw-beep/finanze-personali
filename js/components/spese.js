@@ -2,7 +2,7 @@
 // Vista per periodo (Settimana/Mese/Anno) delle spese per categoria, con drill-down.
 
 import { state, movimentiDelMese } from '../core/store.js';
-import { fmtEUR, fmtEUR0, fmtPct, nomeMese, annomese, todayISO, toISO, escapeHtml, tacche, fmtTacca } from '../core/utils.js';
+import { fmtEUR, fmtEUR0, fmtPct, nomeMese, annomese, todayISO, toISO, escapeHtml, scalaTonda, fmtTacca } from '../core/utils.js';
 import { iconaMacro, UI_SVG } from '../core/icons.js';
 import { navigate } from '../core/router.js';
 import {
@@ -201,9 +201,9 @@ export const renderSpese = async (root) => {
 // contraddizione col "+x% vs ritmo abituale" del riquadro sopra.
 const G = { W: 320, H: 190, L: 34, R: 10, T: 12, B: 24 };
 const _scala = (r) => {
-  const yMax = Math.max(1, ...r.cumulato, ...r.p75, ...(r.precedente || []), r.proiezione) * 1.08;
+  const { max: yMax, passo, valori } = scalaTonda(0, Math.max(1, ...r.cumulato, ...r.p75, ...(r.precedente || []), r.proiezione), 6);
   return {
-    yMax,
+    passo, valori,
     x: (d) => G.L + (r.giorni > 1 ? (d - 1) / (r.giorni - 1) : 0) * (G.W - G.L - G.R),
     y: (v) => G.T + (1 - v / yMax) * (G.H - G.T - G.B),
   };
@@ -212,11 +212,10 @@ const _scala = (r) => {
 // `nome`/`nomePrec`: 'Giugno'/'Maggio' per un mese, '2026'/'2025' per un anno.
 const _ritmoCard = (r, nomeM, nomePrec) => {
   if (!r.giorno || !r.nRif) return '';   // periodo futuro o nessuno storico: niente da confrontare
-  const { yMax, x, y } = _scala(r);
+  const { passo, valori, x, y } = _scala(r);
   const linea = (arr) => arr.map((v, i) => `${i ? 'L' : 'M'}${x(i + 1).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
   const fascia = linea(r.p75) + ' ' + r.p25.map((v, i) => [i, v]).reverse()
     .map(([i, v]) => `L${x(i + 1).toFixed(1)} ${y(v).toFixed(1)}`).join(' ') + ' Z';
-  const { passo, valori } = tacche(0, yMax, 6);
   let griglia = '';
   for (const v of valori) {
     griglia += `<line x1="${G.L}" x2="${G.W - G.R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="rg"/>`

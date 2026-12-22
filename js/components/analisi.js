@@ -6,7 +6,7 @@
 //  3. Tag: confronto tra tag (pronto per quando ci saranno).
 
 import { state } from '../core/store.js';
-import { fmtEUR, fmtEUR0, escapeHtml, nomeMese, annoDi, todayISO, conta, fmtCorto, fmtVar } from '../core/utils.js';
+import { fmtEUR, fmtEUR0, escapeHtml, nomeMese, annoDi, todayISO, conta, fmtCorto, fmtVar, scalaTonda } from '../core/utils.js';
 import { iconaMacro, UI_SVG } from '../core/icons.js';
 import { navigate, buildHash, indietro } from '../core/router.js';
 import { abilitaSwipeIndietro, barraSchedeHTML, agganciaSchede, grigliaBarreHTML } from './shared.js';
@@ -38,11 +38,11 @@ export const apriAnalisiTag = (nome = null) => {
 
 // Barre per anno (Categorie, Anni, Tag): importo corto sopra, anno sotto, tocco = sceglie l'anno.
 const _barreAnni = (dati, sel, attr, colore = '') => {
-  const max = Math.max(1, ...dati.map(([, v]) => v));
-  return `<div class="yc-bars">${grigliaBarreHTML(max, 92)}${dati.map(([a, v]) => `
+  const scala = scalaTonda(0, Math.max(1, ...dati.map(([, v]) => v))), ALT = 116;
+  return `<div class="yc-bars">${grigliaBarreHTML(scala, ALT)}${dati.map(([a, v]) => `
     <div class="yb ${a === sel ? 'on' : ''}" ${attr}="${a}">
       <span class="num">${fmtCorto(v)}</span>
-      <div class="col" style="height:${Math.max(2, Math.round(v / max * 92))}px${a === sel && colore ? ';background:' + colore : ''}"></div>
+      <div class="col" style="height:${Math.max(2, Math.round(v / scala.max * ALT))}px${a === sel && colore ? ';background:' + colore : ''}"></div>
       <span>'${a.slice(2)}</span>
     </div>`).join('')}</div>`;
 };
