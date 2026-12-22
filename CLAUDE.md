@@ -205,6 +205,8 @@ testo scuro. Una riga con il dettaglio sotto va in `.riga-doppia` (la linea sta 
 Stipendio (3.90): a video sempre e solo lo stipendio PRIMA degli addebiti in busta
 (`nettoGuadagnato`), con `trattenuteVere` al posto delle trattenute del cedolino: l'utente registra
 gli addebiti (auto, mensa) come spese. Gli addebiti compaiono solo nel dettaglio della busta.
+Campi (3.91): OGNI campo a 16px o piu' (regola di base su `input,select,textarea`; l'e2e misura quelli
+veri di ogni pagina). Scelta categoria: griglia `.cat-grid.compatta.tre`, i nomi non escono (e2e).
 Panieri (3.73): scheda "Panieri" di Analisi (Categoria · Anno · Tag · Panieri).
 `analisiPaniere(voci)` di panieriService: anni fino a oggi, primo anno incompleto senza %,
 confronto SENZA una tantum (che hanno un segmento loro), 4 voci colorate + Altro

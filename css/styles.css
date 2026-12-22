@@ -381,7 +381,7 @@ body{
 
 .divider{height:1px;background:var(--line);margin:8px 0}
 
-input,select,textarea{font-family:var(--font)}
+input,select,textarea{font-family:var(--font);font-size:16px}
 
 input[type=date]{color-scheme:dark}
 
@@ -403,9 +403,9 @@ input[type=date]{color-scheme:dark}
 
 .frow:last-child{border-bottom:0}
 
-.frow .ffld{flex:1;padding:0 14px;font-size:15px;border:0;background:transparent;color:var(--txt);font-family:var(--font);outline:none;height:46px}
+.frow .ffld{flex:1;min-width:0;padding:0 14px;font-size:16px;border:0;background:transparent;color:var(--txt);font-family:var(--font);outline:none;height:46px}
 
-.frow .fval{flex:1;padding:0 14px;font-size:15px;display:flex;align-items:center;height:46px;cursor:pointer}
+.frow .fval{flex:1;min-width:0;padding:0 14px;font-size:16px;display:flex;align-items:center;height:46px;cursor:pointer}
 
 .frow .fval.famount{font-weight:800;font-size:19px}
 
@@ -496,7 +496,7 @@ select.sheet-input{color-scheme:dark}
 
 /* data nativa iOS dentro la riga del form */
 
-.frow .fdate{flex:1;padding:0 14px;font-size:15px;border:0;background:transparent;color:var(--txt);font-family:var(--font);outline:none;height:46px;color-scheme:dark}
+.frow .fdate{-webkit-appearance:none;appearance:none;flex:1;padding:0 14px;font-size:16px;border:0;background:transparent;color:var(--txt);font-family:var(--font);outline:none;height:46px;color-scheme:dark}
 
 .frow .fdate::-webkit-date-and-time-value{text-align:left}
 
@@ -555,7 +555,7 @@ select.sheet-input{color-scheme:dark}
 
 /* header del bottom sheet con X di chiusura sempre visibile */
 
-.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;position:sticky;top:0;background:var(--surface);z-index:5;padding-top:2px}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;position:sticky;top:-20px;background:var(--surface);z-index:5;margin-top:-16px;padding:18px 0 6px}
 
 .sheet-head h3{margin:0}
 
@@ -1732,6 +1732,13 @@ input.sw:checked::after{transform:translateX(20px)}
 .cat-grid.compatta .ci{width:26px;height:26px}
 .cat-grid.compatta .ci > svg{width:22px;height:22px}
 .cat-grid.compatta .cat-cell span{line-height:1.15}
+
+/* Scelta della categoria: tre colonne, cosi' anche le parole lunghe stanno nel riquadro */
+.cat-grid.tre{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cat-grid.compatta .cat-cell span{max-width:100%;overflow-wrap:break-word}
+
+@media (max-width:359px){.cat-grid.compatta .cat-cell{padding-left:2px;padding-right:2px}.cat-grid.compatta .cat-cell span{letter-spacing:-.03em}}
+.frow .ffld::placeholder{color:var(--txt-3);opacity:1}
 
 /* ═══ ALTRO: elenco compatto in stile Impostazioni (3.63) ═══ */
 .menu{padding:0}
