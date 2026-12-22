@@ -9,7 +9,7 @@ import { state } from '../core/store.js';
 import { fmtEUR, fmtEUR0, escapeHtml, nomeMese, annoDi, todayISO, conta, fmtCorto, fmtVar } from '../core/utils.js';
 import { iconaMacro, UI_SVG } from '../core/icons.js';
 import { navigate, buildHash, indietro } from '../core/router.js';
-import { abilitaSwipeIndietro, barraSchedeHTML, agganciaSchede } from './shared.js';
+import { abilitaSwipeIndietro, barraSchedeHTML, agganciaSchede, grigliaBarreHTML } from './shared.js';
 import { spesePerAnno, aggregaPerLivello, soloSpese, tipoPrevalenteMacro, confrontoAnnoPrima, eUnaTantum, eAnnoFuturo } from '../services/movimentiService.js';
 import { panieriSezioneHTML, bindPanieri } from './panieri.js';
 import { confrontoSezioneHTML, bindConfronto } from './confronto.js';
@@ -39,7 +39,7 @@ export const apriAnalisiTag = (nome = null) => {
 // Barre per anno (Categorie, Anni, Tag): importo corto sopra, anno sotto, tocco = sceglie l'anno.
 const _barreAnni = (dati, sel, attr, colore = '') => {
   const max = Math.max(1, ...dati.map(([, v]) => v));
-  return `<div class="yc-bars">${dati.map(([a, v]) => `
+  return `<div class="yc-bars">${grigliaBarreHTML(max, 92)}${dati.map(([a, v]) => `
     <div class="yb ${a === sel ? 'on' : ''}" ${attr}="${a}">
       <span class="num">${fmtCorto(v)}</span>
       <div class="col" style="height:${Math.max(2, Math.round(v / max * 92))}px${a === sel && colore ? ';background:' + colore : ''}"></div>

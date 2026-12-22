@@ -6,7 +6,7 @@ import { state, refreshAll } from '../core/store.js';
 import { dbGet, dbAdd, dbDelete, safeWrite } from '../core/db.js';
 import { strumentiDelConto, versato } from '../services/strumentiService.js';
 import { costruisciSparkline, agganciaSparkline } from '../core/sparkline.js';
-import { fmtEUR, fmtEUR0, fmtCorto, escapeHtml, todayISO, nomeMese } from '../core/utils.js';
+import { fmtEUR, fmtEUR0, escapeHtml, todayISO, nomeMese } from '../core/utils.js';
 import { iconaMacro, UI_SVG } from '../core/icons.js';
 import { navigate } from '../core/router.js';
 import { saldoStimato, saveConto, LABEL_TIPO, impostaValoreOggi } from '../services/contiService.js';
@@ -501,7 +501,7 @@ function _graficoLineaHTML(esclusi = []) {
   const fmtMese = (am) => { const [y, m] = am.split('-'); return nomeMese(parseInt(m) - 1).slice(0, 3) + " '" + y.slice(2); };
   const datiGrafico = p.map(pt => ({ label: fmtMese(pt.annomese), valore: pt.valore }));
   const { svg, dataAttr } = costruisciSparkline(datiGrafico, {
-    vw: 320, vh: 150, padX: 12, padTop: 16, padBot: 30, fmtScala: fmtCorto,
+    vw: 320, vh: 150, padX: 12, padTop: 16, padBot: 30, scala: true,
     idLinea: 'patline', idArea: 'patarea',
     coloreLinea0: '#2E9BFF', coloreLinea1: '#22E39A',   // blu -> verde (identità Patrimonio)
     larghezzaLinea: 2.4, mostraEtichette: true, mostraUltimoPunto: true,

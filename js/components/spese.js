@@ -2,7 +2,7 @@
 // Vista per periodo (Settimana/Mese/Anno) delle spese per categoria, con drill-down.
 
 import { state, movimentiDelMese } from '../core/store.js';
-import { fmtEUR, fmtEUR0, fmtPct, nomeMese, annomese, todayISO, toISO, escapeHtml, fmtCorto } from '../core/utils.js';
+import { fmtEUR, fmtEUR0, fmtPct, nomeMese, annomese, todayISO, toISO, escapeHtml, tacche, fmtTacca } from '../core/utils.js';
 import { iconaMacro, UI_SVG } from '../core/icons.js';
 import { navigate } from '../core/router.js';
 import {
@@ -199,7 +199,7 @@ export const renderSpese = async (root) => {
 // Sostituisce l'andamento degli ultimi 6 mesi (fino alla 3.44), che disegnava il mese
 // in corso come se fosse finito: a metà mese mostrava un crollo che non c'era, in
 // contraddizione col "+x% vs ritmo abituale" del riquadro sopra.
-const G = { W: 320, H: 168, L: 34, R: 10, T: 12, B: 24 };
+const G = { W: 320, H: 190, L: 34, R: 10, T: 12, B: 24 };
 const _scala = (r) => {
   const yMax = Math.max(1, ...r.cumulato, ...r.p75, ...(r.precedente || []), r.proiezione) * 1.08;
   return {
@@ -209,13 +209,6 @@ const _scala = (r) => {
   };
 };
 
-// Passo "tondo" della griglia (1, 2 o 5 × 10^n) per avere 3-4 righe a qualunque scala:
-// un mese arriva a qualche migliaio di euro, un anno a decine di migliaia.
-const _passoGriglia = (yMax) => {
-  const grezzo = Math.max(1, yMax / 3.5), pot = 10 ** Math.floor(Math.log10(grezzo)), f = grezzo / pot;
-  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * pot;
-};
-
 // `nome`/`nomePrec`: 'Giugno'/'Maggio' per un mese, '2026'/'2025' per un anno.
 const _ritmoCard = (r, nomeM, nomePrec) => {
   if (!r.giorno || !r.nRif) return '';   // periodo futuro o nessuno storico: niente da confrontare
@@ -223,16 +216,19 @@ const _ritmoCard = (r, nomeM, nomePrec) => {
   const linea = (arr) => arr.map((v, i) => `${i ? 'L' : 'M'}${x(i + 1).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
   const fascia = linea(r.p75) + ' ' + r.p25.map((v, i) => [i, v]).reverse()
     .map(([i, v]) => `L${x(i + 1).toFixed(1)} ${y(v).toFixed(1)}`).join(' ') + ' Z';
-  const passo = _passoGriglia(yMax);
+  const { passo, valori } = tacche(0, yMax, 6);
   let griglia = '';
-  for (let v = 0; v < yMax; v += passo) {
+  for (const v of valori) {
     griglia += `<line x1="${G.L}" x2="${G.W - G.R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="rg"/>`
-      + `<text x="${G.L - 6}" y="${(y(v) + 3.5).toFixed(1)}" class="ry">${fmtCorto(v)}</text>`;
+      + `<text x="${G.L - 6}" y="${(y(v) + 3.5).toFixed(1)}" class="ry">${fmtTacca(v, passo)}</text>`;
   }
-  // asse: giorni 1-10-20-fine per il mese; iniziali dei mesi (al giorno 1 di ciascuno) per l'anno
+  // asse: un giorno ogni 5 per il mese; iniziali dei mesi (al giorno 1 di ciascuno) per
+  // l'anno. A ogni etichetta corrisponde una linea verticale sottile (3.92).
+  const giorniAsse = r.anno ? _inizioMesi(r.periodo) : [1, 5, 10, 15, 20, 25, r.giorni];
+  griglia += giorniAsse.map(d => `<line x1="${x(d).toFixed(1)}" x2="${x(d).toFixed(1)}" y1="${G.T}" y2="${G.H - G.B}" class="rg rgv"/>`).join('');
   const ticks = r.anno
-    ? _inizioMesi(r.periodo).map((d, i) => `<text x="${x(d).toFixed(1)}" y="${G.H - 6}" class="rx">${'GFMAMGLASOND'[i]}</text>`).join('')
-    : [1, 10, 20, r.giorni].map(d => `<text x="${x(d).toFixed(1)}" y="${G.H - 6}" class="rx">${d}</text>`).join('');
+    ? giorniAsse.map((d, i) => `<text x="${x(d).toFixed(1)}" y="${G.H - 6}" class="rx">${'GFMAMGLASOND'[i]}</text>`).join('')
+    : giorniAsse.map(d => `<text x="${x(d).toFixed(1)}" y="${G.H - 6}" class="rx">${d}</text>`).join('');
   const xs = x(r.giorno), ys = y(r.speso);
   const sopra = r.speso > r.tipicoAOggi;
   const proiez = r.chiuso ? '' : `<path d="M${xs.toFixed(1)} ${ys.toFixed(1)} L${x(r.giorni).toFixed(1)} ${y(r.proiezione).toFixed(1)}" class="rp"/>`

@@ -1065,13 +1065,18 @@ try {
       tit: document.querySelector('.ritmo-tit')?.innerText || '',
       sub: document.querySelector('.ritmo-sub')?.innerText || '',
       totale: document.querySelector('.big-spese')?.innerText || '',
-      righe: document.querySelectorAll('.ritmo-svg .rg').length,
+      righe: document.querySelectorAll('.ritmo-svg .rg:not(.rgv)').length,
+      verticali: document.querySelectorAll('.ritmo-svg .rgv').length,
+      // distanza fra due numeri vicini dell'asse, in altezze di riga (sotto 1 si toccano)
+      stacco: (() => { const r = [...document.querySelectorAll('.ritmo-svg .ry')].map(t => t.getBoundingClientRect()).sort((a, b) => a.top - b.top);
+        return Math.min(...r.slice(1).map((b, i) => (b.top - r[i].top) / parseFloat(getComputedStyle(document.querySelector('.ritmo-svg .ry')).fontSize))); })(),
       mesi: document.querySelectorAll('.ritmo-svg .rx').length,
     }));
     ok('per anno la frase dice come chiude l\'anno', /chiudi il 2026 intorno a/.test(anno.tit), anno.tit);
     const finoraAnno = euro((anno.sub.match(/finora ([^,]+)/) || [])[1]);
     ok('per anno "finora" coincide col totale del riquadro', Math.round(finoraAnno) === Math.round(euro(anno.totale)), `${finoraAnno} vs ${anno.totale}`);
-    ok('griglia leggibile anche sulle decine di migliaia (al massimo 5 righe)', anno.righe <= 5, `${anno.righe} righe`);
+    ok('griglia leggibile anche sulle decine di migliaia (numeri staccati)', anno.righe >= 4 && anno.righe <= 11 && anno.stacco >= 1, `${anno.righe} righe, stacco ${anno.stacco.toFixed(2)}`);
+    ok('una linea verticale per mese', anno.verticali === 12, `${anno.verticali}`);
     ok('asse dell\'anno con le iniziali dei 12 mesi', anno.mesi === 12, `${anno.mesi}`);
     ok('nessun errore JavaScript', err.length === 0, err.join(' | '));
     await ctx.close();

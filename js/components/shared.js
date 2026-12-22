@@ -1,6 +1,6 @@
 // shared.js — Componenti UI riutilizzabili (bottom sheet, righe, selettori).
 
-import { escapeHtml, fmtEUR, fmtVar, fmtDataEstesa, todayISO, conta } from '../core/utils.js';
+import { escapeHtml, fmtEUR, fmtVar, fmtDataEstesa, todayISO, conta, tacche, fmtTacca } from '../core/utils.js';
 import { iconaMacro, iconaTipo } from '../core/icons.js';
 import { listaMacro, categorieDi, sottocategorieDi } from '../services/categorieService.js';
 import { eContoFondo, contributiBusteFino } from '../services/fondoPensioneService.js';
@@ -50,6 +50,13 @@ export const deltaKpiHTML = (v, contro, salireBene = false) => {
 
 // --- Barra di schede sotto l'header (Spese, Movimenti, Analisi): una sola, uguale ovunque ---
 export const PERIODI = [['settimana', 'Settimana'], ['mese', 'Mese'], ['anno', 'Anno']];
+// Linee di riferimento dietro alle barre: `max` e' il valore della barra alta `alt` px (3.92)
+export const grigliaBarreHTML = (max, alt) => {
+  const { passo, valori } = tacche(0, max);
+  return `<div class="griglia" aria-hidden="true">${valori.map(v =>
+    `<i style="bottom:${Math.round(v / max * alt)}px"><b class="num">${fmtTacca(v, passo)}</b></i>`).join('')}</div>`;
+};
+
 export const barraSchedeHTML = (voci, attiva) => `<div class="barra-schede" role="tablist">${voci.map(([t, n]) =>
   `<button data-t="${t}" role="tab" aria-selected="${t === attiva}" class="${t === attiva ? 'on' : ''}">${n}</button>`).join('')}</div>`;
 export const agganciaSchede = (root, onScelta) => root.querySelectorAll('.barra-schede button').forEach(b =>

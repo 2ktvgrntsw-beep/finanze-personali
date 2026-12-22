@@ -7,7 +7,7 @@
 import { state } from '../core/store.js';
 import { fmtEUR, escapeHtml, fmtNum, conta, fmtCorto, nomeMese } from '../core/utils.js';
 import { navigate } from '../core/router.js';
-import { deltaKpiHTML } from './shared.js';
+import { deltaKpiHTML, grigliaBarreHTML } from './shared.js';
 import { costruisciSparkline, agganciaSparkline } from '../core/sparkline.js';
 import {
   ultimaBolletta, kpiBolletta, aggregatoAnno, anniDisponibili, variazioneAnno,
@@ -256,11 +256,11 @@ export const _barreImpilate = (cont, dati, segmenti, fmtTip) => {
   if (!dati.length) { cont.innerHTML = '<div class="empty" style="padding:30px 0">Nessun dato</div>'; return; }
   const maxT = Math.max(...dati.map(d => d.tot), 1);
   // totale sopra la barra: per esteso se ci sta nella colonna, altrimenti corto ("2,4k")
-  const largCol = 318 / dati.length - 2;
+  const largCol = 290 / dati.length - 2;
   const interi = dati.map(d => fmtNum(d.tot));
   const totali = Math.max(...interi.map(t => t.length)) * 6.4 <= largCol ? interi : dati.map(d => fmtCorto(d.tot));
   const AREA = 118;   // px disponibili per la barra più alta
-  cont.innerHTML = `<div class="ebars-area">` + dati.map((d, i) => {
+  cont.innerHTML = `<div class="ebars-area">${grigliaBarreHTML(maxT, AREA)}` + dati.map((d, i) => {
     const hPx = Math.max(4, Math.round(d.tot / maxT * AREA));
     const positivi = segmenti.map(s => Math.max(0, d.valori[s.k] || 0));
     const sommaPos = positivi.reduce((a, b) => a + b, 0) || 1;
@@ -321,7 +321,7 @@ const _renderSpike = (root) => {
   if (serie.length < 2) { cont.innerHTML = '<div class="empty u-p-20-0">Storico insufficiente</div>'; return; }
   const punti = serie.map(s => ({ label: s.label, valore: s.valore }));
   const { svg, dataAttr } = costruisciSparkline(punti, {
-    vw: 320, vh: 130, padX: 10, padTop: 14, padBot: 26, fmtScala: (v) => fmtNum(v, 2),
+    vw: 320, vh: 130, padX: 10, padTop: 14, padBot: 26, scala: true,
     idLinea: 'enprice', idArea: 'enpricea',
     coloreLinea0: '#2E9BFF', coloreLinea1: '#22E39A',
     larghezzaLinea: 2.2, mostraEtichette: true, mostraUltimoPunto: true,
