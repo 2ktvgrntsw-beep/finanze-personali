@@ -1684,18 +1684,18 @@ console.log('\nAnalisi › Confronta (3.81)');
     sp('a5', '2024-11-20', 999, 'Svago', 'Cinema'),
   ];
   const oggi = '2026-06-30';
-  const { A, B } = CS.periodiConfronto('anni', { annoA: '2024', annoB: '2026' }, oggi);
+  const P = CS.periodiConfronto('anni', ['2024', '2026'], oggi), [A, B] = P;
   ok('confronta: anni tagliati allo stesso giorno se uno e\' l\'anno in corso', A.a === '2024-06-30' && B.a === '2026-06-30' && A.da === '2024-01-01');
-  const intero = CS.periodiConfronto('anni', { annoA: '2023', annoB: '2024' }, oggi);
-  ok('confronta: anni passati interi', intero.A.a === '2023-12-31' && intero.B.a === '2024-12-31');
-  const r = CS.confrontoAbitudini(A, B);
+  const intero = CS.periodiConfronto('anni', ['2023', '2024'], oggi);
+  ok('confronta: anni passati interi', intero[0].a === '2023-12-31' && intero[1].a === '2024-12-31');
+  const r = CS.confrontoAbitudini(P);
   const c = (cat) => r.categorie.find(x => x.cat === cat);
-  ok('confronta: una tantum e giorni dopo il taglio esclusi', r.totA === 440 && r.totB === 190, `${r.totA} ${r.totB}`);
-  ok('confronta: piu\' cari', c('Cinema').motivo === 'più cari' && c('Cinema').mediaB === 40 && c('Cinema').nB === 2);
+  ok('confronta: una tantum e giorni dopo il taglio esclusi', r.tot.join() === '440,190', r.tot.join());
+  ok('confronta: piu\' cari', c('Cinema').motivo === 'più cari' && c('Cinema').media[1] === 40 && c('Cinema').n[1] === 2);
   ok('confronta: piu\' spesso, meno cari', c('Oggetti').motivo === 'più spesso, meno cari');
   ok('confronta: sparita e nuova', c('Mobili').motivo === 'sparita' && c('Palestra').motivo === 'nuova');
   ok('confronta: in ordine di differenza', r.categorie[0].cat === 'Mobili');
-  ok('confronta: composizione con colori fissi', r.composizione.B[0].colore === '#338ced' && r.composizione.B.reduce((t, s) => t + s.v, 0) === 190);
+  ok('confronta: composizione con colori fissi', r.composizione[0].colore === '#338ced' && r.composizione.reduce((t, s) => t + s.tot[1], 0) === 190);
   ok('confronta: motivo "meno spesso"', CS.motivoCambio({ nA: 10, nB: 5, mediaA: 10, mediaB: 11 }) === 'meno spesso');
   ok('confronta: motivo "quasi uguale"', CS.motivoCambio({ nA: 10, nB: 10, mediaA: 10, mediaB: 10.5 }) === 'quasi uguale');
   // 3.98: entrate, riepilogo, mesi, dettaglio
@@ -1703,23 +1703,42 @@ console.log('\nAnalisi › Confronta (3.81)');
   const en = (id, data, imp, cat, tag = []) => ({ ...sp(id, data, imp, 'Entrate', cat, tag), tipo: 'entrata' });
   state.movimenti.push(en('e1', '2024-01-27', 1000, 'Stipendio'), en('e2', '2026-01-27', 1500, 'Stipendio'), en('e3', '2026-02-10', 50, 'Rimborsi'),
     en('e4', '2026-03-10', 700, 'Regali', ['una tantum']));
-  const re = CS.confrontoAbitudini(A, B, 'entrata');
-  ok('confronta: entrate per categoria, senza le spese', re.totA === 1000 && re.totB === 1550 && re.categorie[0].cat === 'Stipendio' && re.natura === null);
-  ok('confronta: entrate, motivo e peso per categoria', re.categorie[0].motivo === 'importi più alti' && re.composizione.B.map(x => x.nome).join() === 'Stipendio,Rimborsi');
-  ok('confronta: le entrate non entrano nelle spese', CS.confrontoAbitudini(A, B).totB === 190);
-  const ri = CS.riepilogoConfronto(A, B);
-  ok('confronta: riepilogo entrate, spese e resto', ri.entrate.diff === 550 && ri.spese.diff === -250 && ri.resta.a === 560 && ri.resta.b === 1360, JSON.stringify(ri));
-  ok('confronta: una tantum a parte', ri.unaTantum.entrata.b === 700 && ri.unaTantum.spesa.b === 5000 && ri.unaTantum.spesa.a === 0);
-  const ms = CS.mesiConfronto(A, B);
-  ok('confronta: mesi fino all\'ultimo in comune, somma uguale al totale', ms.length === 6 && ms.reduce((t, x) => t + x.a, 0) === 440 && ms.reduce((t, x) => t + x.b, 0) === 190);
-  const dc = CS.dettaglioConfronto(A, B, 'spesa', 'Svago', 'Cinema');
-  ok('confronta: dettaglio, dal piu\' recente', dc.movA.length === 2 && dc.movB[0].id === 'b2' && dc.sub[0].diff === 40);
-  const m12 = CS.periodiConfronto('12mesi', {}, '2026-03-31');
-  ok('confronta: 12 mesi contro i 12 prima', m12.B.da === '2025-04-01' && m12.A.da === '2024-04-01' && m12.A.a === '2025-03-31', JSON.stringify(m12));
-  const me = CS.periodiConfronto('mese', {}, '2026-12-19');
-  ok('confronta: mese contro lo stesso tratto dell\'anno prima', me.A.da === '2025-12-01' && me.A.a === '2025-12-19' && me.B.da === '2026-12-01');
+  const re = CS.confrontoAbitudini(P, 'entrata');
+  ok('confronta: entrate per categoria, senza le spese', re.tot.join() === '1000,1550' && re.categorie[0].cat === 'Stipendio' && re.natura === null);
+  ok('confronta: entrate, motivo e peso per categoria', re.categorie[0].motivo === 'importi più alti' && re.composizione.map(x => x.nome).join() === 'Stipendio,Rimborsi');
+  ok('confronta: le entrate non entrano nelle spese', CS.confrontoAbitudini(P).tot[1] === 190);
+  const ri = CS.riepilogoConfronto(P);
+  ok('confronta: riepilogo entrate, spese e resto', ri.entrate.join() === '1000,1550' && ri.spese.join() === '440,190' && ri.resta.join() === '560,1360', JSON.stringify(ri));
+  ok('confronta: una tantum a parte', ri.unaTantum.entrata.join() === '0,700' && ri.unaTantum.spesa.join() === '0,5000');
+  const ms = CS.mesiConfronto(P);
+  ok('confronta: mesi fino all\'ultimo in comune, somma uguale al totale', ms.length === 6 && ms.reduce((t, x) => t + x.tot[0], 0) === 440 && ms.reduce((t, x) => t + x.tot[1], 0) === 190);
+  const dc = CS.dettaglioConfronto(P, 'spesa', 'Svago', 'Cinema');
+  ok('confronta: dettaglio, dal piu\' recente', dc.mov[0].length === 2 && dc.mov[1][0].id === 'b2' && dc.sub[0].diff === 40);
+  const m12 = CS.periodiConfronto('12mesi', [], '2026-03-31');
+  ok('confronta: 12 mesi contro i 12 prima', m12[1].da === '2025-04-01' && m12[0].da === '2024-04-01' && m12[0].a === '2025-03-31', JSON.stringify(m12));
+  const me = CS.periodiConfronto('mese', [], '2026-12-19');
+  ok('confronta: mese contro lo stesso tratto dell\'anno prima', me[0].da === '2025-12-01' && me[0].a === '2025-12-19' && me[1].da === '2026-12-01');
   ok('confronta: anni con spese, senza anni futuri', CS.anniConfrontabili(oggi).join() === '2024,2026');
   ok('confronta: periodo prima dei dati = incompleto', CS.periodoIncompleto({ da: '2023-01-01' }, '2024-02-01') && !CS.periodoIncompleto({ da: '2024-03-01' }, '2024-02-01'));
+  // 3.99: fino a quattro anni
+  const quattro = CS.periodiConfronto('anni', ['2023', '2024', '2025', '2026'], oggi);
+  ok('confronta: con l\'anno in corso tutti gli anni si fermano allo stesso giorno', quattro.length === 4 && quattro.every(x => x.a.slice(5) === '06-30'));
+  state.movimenti = [
+    ...[100, 200, 300, 400].map((v, i) => sp('s' + i, `202${3 + i}-02-01`, v, 'Casa', 'Sale')),
+    ...[400, 300, 200, 100].map((v, i) => sp('g' + i, `202${3 + i}-02-01`, v, 'Casa', 'Scende')),
+    ...[100, 900, 500, 110].map((v, i) => sp('o' + i, `202${3 + i}-02-01`, v, 'Svago', 'Oscilla')),
+    ...[1000, 1010, 1005, 1002].map((v, i) => sp('f' + i, `202${3 + i}-02-01`, v, 'Casa', 'Ferma')),
+    sp('mz', '2024-03-01', 70, 'Svago', 'Solo in mezzo'),
+  ];
+  const r4 = CS.confrontoAbitudini(quattro), nomi = (x) => x.voci.map(v => v.cat).join();
+  ok('confronta: quattro anni, un totale per anno', r4.tot.join() === '1600,2480,2005,1612', r4.tot.join());
+  ok('confronta: chi sale e chi scende dal primo all\'ultimo anno', nomi(r4.salite) === 'Sale,Ferma' && nomi(r4.scese) === 'Scende', nomi(r4.salite) + ' | ' + nomi(r4.scese));
+  ok('confronta: su e giu\' anche per una categoria presente solo in mezzo', nomi(r4.oscillanti) === 'Oscilla,Solo in mezzo', nomi(r4.oscillanti));
+  ok('confronta: le tre parti insieme fanno la differenza totale', r4.salite.tot + r4.scese.tot + r4.oscillanti.tot === r4.tot[3] - r4.tot[0]);
+  ok('confronta: con due anni niente "su e giu\'"', CS.confrontoAbitudini([quattro[0], quattro[3]]).oscillanti.voci.length === 0);
+  ok('confronta: il peso somma al totale di ogni anno', r4.tot.every((v, i) => r4.composizione.reduce((x, y) => x + y.tot[i], 0) === v));
+  ok('confronta: da 2 a 4 anni, in ordine', CS.cambiaAnno(['2025', '2026'], '2023').join() === '2023,2025,2026' && CS.cambiaAnno(['2025', '2026'], '2025') === null
+    && CS.cambiaAnno(['2023', '2024', '2025', '2026'], '2022') === null && CS.cambiaAnno(['2023', '2024', '2026'], '2024').join() === '2023,2026');
   state.movimenti = prima.m; state.natura = prima.n;
 }
 
