@@ -215,6 +215,10 @@ Grafici uguali (3.94): il DETTAGLIO sta sempre nel riquadro fisso sotto (`.ebar-
 finestrelle sopra ai dati (test). Tocco delle curve da `scorriGrafico`, curva + riquadro da `sparklineHTML`.
 Colori in styles.css (`.graf-linea`, `.graf-punto`, `.graf-sel`): blu, arancione solo sopra il solito.
 Il rimborso del 730 NON si somma allo stipendio: sta solo nel Fisco (tolta "Cassa reale").
+Categorie (3.95): `grigliaCategorieHTML` di shared.js, l'unica griglia di icone (scelta, Analisi, gestione).
+Gestione: `#/categorie` (griglia + "Nuova") e `#/categorie?macro=` (categorie con sottocategorie in vista,
+una scheda sola per aggiungere/modificare). Rinomine e spostamenti toccano anche panieri
+(`panieriAggiornati`) e suggerimenti; eliminare l'ultima voce non elimina il gruppo (`righeDaTenere`).
 Panieri (3.73): scheda "Panieri" di Analisi (Categoria · Anno · Tag · Panieri).
 `analisiPaniere(voci)` di panieriService: anni fino a oggi, primo anno incompleto senza %,
 confronto SENZA una tantum (che hanno un segmento loro), 4 voci colorate + Altro

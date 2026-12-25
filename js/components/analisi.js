@@ -9,7 +9,7 @@ import { state } from '../core/store.js';
 import { fmtEUR, fmtEUR0, escapeHtml, nomeMese, annoDi, todayISO, conta, fmtCorto, fmtVar, scalaTonda } from '../core/utils.js';
 import { iconaMacro, UI_SVG } from '../core/icons.js';
 import { navigate, buildHash, indietro } from '../core/router.js';
-import { abilitaSwipeIndietro, barraSchedeHTML, agganciaSchede, grigliaBarreHTML } from './shared.js';
+import { abilitaSwipeIndietro, barraSchedeHTML, agganciaSchede, grigliaBarreHTML, grigliaCategorieHTML } from './shared.js';
 import { spesePerAnno, aggregaPerLivello, soloSpese, tipoPrevalenteMacro, confrontoAnnoPrima, eUnaTantum, eAnnoFuturo } from '../services/movimentiService.js';
 import { panieriSezioneHTML, bindPanieri } from './panieri.js';
 import { confrontoSezioneHTML, bindConfronto } from './confronto.js';
@@ -85,9 +85,7 @@ const _renderCategoriaTempo = (body, root) => {
   // se non ho ancora scelto una macro, mostro la griglia di scelta
   if (!_cMacro) {
     body.innerHTML = `
-      <div class="cat-grid compatta">
-        ${macros.map(m => `<div class="cat-cell" data-macro="${escapeHtml(m)}"><div class="ci">${iconaMacro(m)}</div><span>${escapeHtml(m)}</span></div>`).join('')}
-      </div>
+      ${grigliaCategorieHTML(macros, m => `data-macro="${escapeHtml(m)}"`)}
       ${andamentoCardHTML()}`;
     body.querySelectorAll('[data-macro]').forEach(el => el.addEventListener('click', () => { location.hash = buildHash('analisi', { macro: el.dataset.macro }); }));
     bindAndamento(body);

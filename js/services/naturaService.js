@@ -42,14 +42,11 @@ export const impostaNaturaCategoria = async (macro, cat, valore) => {
   await refreshAll();
 };
 
-// Tocco su una sottocategoria: alterna tra "come la categoria" ed "eccezione opposta"
-export const alternaEccezioneSub = async (macro, cat, sub) => {
+// Eccezione di una sottocategoria; null (o la stessa natura della categoria) = come la categoria
+export const impostaEccezioneSub = async (macro, cat, sub, valore) => {
   const k = chiaveSub(macro, cat, sub);
-  const base = naturaCategoria(macro, cat);
-  const attuale = state.natura[k] || base;
-  const nuova = attuale === 'B' ? 'D' : 'B';
-  if (base && nuova === base) await dbDelete('natura', k);
-  else await dbAdd('natura', { chiave: k, valore: nuova });
+  if (!valore || valore === naturaCategoria(macro, cat)) await dbDelete('natura', k);
+  else await dbAdd('natura', { chiave: k, valore });
   await refreshAll();
 };
 
