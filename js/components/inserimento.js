@@ -4,7 +4,7 @@
 
 import { state } from '../core/store.js';
 import { fmtEUR, todayISO, fmtDataEstesa, escapeHtml, round2 } from '../core/utils.js';
-import { iconaMacro, UI_SVG } from '../core/icons.js';
+import { UI_SVG } from '../core/icons.js';
 import { navigate } from '../core/router.js';
 import { safeWrite } from '../core/db.js';
 import { saveMovimento, deleteMovimento, eUnaTantum, conUnaTantum } from '../services/movimentiService.js';

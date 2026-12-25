@@ -265,7 +265,13 @@ try {
     await premi('[data-piu-sub]');
     await page.fill('#g-nome', 'Piccola'); await salva();
     await premi('[data-sub="Piccola"]');
-    await premi('[data-nat="D"]'); await salva();
+    await premi('[data-nat="D"]');
+    const vista = () => page.$eval('#g-vista', e => e.innerHTML);
+    const generica = await vista();
+    await page.fill('#g-nome', 'Piccola pizza');
+    ok('icona proposta dal nome mentre si scrive', await vista() !== generica);
+    await page.fill('#g-nome', 'Piccola');
+    await premi('#g-icona'); await premi('[data-icona="stella"]'); await salva();
     ok('sottocategoria con la sua eccezione', /Piccola\s*Desiderio/.test(await page.innerText('.catg')) && /Bisogno/.test(await page.innerText('.catg-riga')));
     await premi('#piu-cat');
     await page.fill('#g-nome', 'uno'); await premi('[data-nat="B"]'); await premi('#g-ok');
@@ -281,8 +287,8 @@ try {
     });
     await premi('[data-cat]');
     await page.fill('#g-nome', 'Due'); await salva();
-    const r = await st(`s => ({ m: s.movimenti.find(x => x.id === 'prova-cat').cat, p: s.panieri.find(x => x.id === 'prova-pan').voci[0].cat, g: s.suggerimenti.find(x => x.chiave === 'prova-sug').classificazione.cat, n: s.natura['Prova gruppo›Due'], e: s.natura['Prova gruppo›Due›Piccola'] })`);
-    ok('rinomina: seguono movimenti, panieri, suggerimenti e bisogno/desiderio', r.m === 'Due' && r.p === 'Due' && r.g === 'Due' && r.n === 'B' && r.e === 'D', JSON.stringify(r));
+    const r = await st(`s => ({ m: s.movimenti.find(x => x.id === 'prova-cat').cat, p: s.panieri.find(x => x.id === 'prova-pan').voci[0].cat, g: s.suggerimenti.find(x => x.chiave === 'prova-sug').classificazione.cat, n: s.natura['Prova gruppo›Due'], e: s.natura['Prova gruppo›Due›Piccola'], i: s.categorie.find(c => c.cat === 'Due' && c.sub === 'Piccola').icona })`);
+    ok('rinomina: seguono movimenti, panieri, suggerimenti, icona e bisogno/desiderio', r.m === 'Due' && r.p === 'Due' && r.g === 'Due' && r.n === 'B' && r.e === 'D' && r.i === 'stella', JSON.stringify(r));
     await premi('[data-cat]'); await premi('#g-elimina'); await premi('#g-lascia');
     await page.waitForFunction(() => !document.querySelector('.catg'));
     ok('eliminata l\'ultima categoria il gruppo resta', !!(await page.$('#piu-cat')) && await st(`s => s.categorie.some(c => c.macro === 'Prova gruppo')`));

@@ -2,9 +2,10 @@
 // Può ricevere filtri via params (macro, cat, sub, tipo, periodo, mese) quando si arriva
 // dal drill-down o dall'icona di una categoria. Senza filtri mostra il mese corrente.
 
+import { iconaCategoria } from '../services/iconeService.js';
 import { state, movimentiDelMese } from '../core/store.js';
 import { fmtEUR, fmtDataEstesa, nomeMese, annomese, todayISO, escapeHtml, gruppoPer, toISO, fmtNum, fmtVar } from '../core/utils.js';
-import { iconaMacro, iconaTipo, UI_SVG } from '../core/icons.js';
+import { iconaTipo, UI_SVG } from '../core/icons.js';
 import { navigate } from '../core/router.js';
 import { deleteMovimento, movimentiDiVoce, partiSottotitolo } from '../services/movimentiService.js';
 import { contoPrincipale } from '../services/contiService.js';
@@ -127,7 +128,7 @@ export const renderMovimenti = async (root, params = {}) => {
     const righe = items.map(m => {
       const segno = m.tipo === 'spesa' ? '−' : m.tipo === 'entrata' ? '+' : '⇄ ';
       const cls = m.tipo === 'spesa' ? 'sp' : m.tipo === 'entrata' ? 'en' : 'tr';
-      const icona = m.macro ? iconaMacro(m.macro) : iconaTipo(m.tipo);
+      const icona = m.macro ? iconaCategoria(m.macro, m.cat, m.sub) : iconaTipo(m.tipo);
       // categoria › sottocategoria (la macro e' l'icona) e il conto solo se non e' il principale
       const { testo: classif, conto } = partiSottotitolo(m, principale);
       const selMode = _sel && _sel.attiva();

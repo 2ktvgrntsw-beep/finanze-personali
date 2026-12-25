@@ -5,7 +5,7 @@ import { state, refreshAll } from '../core/store.js';
 import { uid } from '../core/utils.js';
 
 export const saveCategoria = async (c) => {
-  const obj = { id: c.id || uid(), macro: c.macro, cat: c.cat || '', sub: c.sub || '', attiva: c.attiva !== false };
+  const obj = { ...c, id: c.id || uid(), macro: c.macro, cat: c.cat || '', sub: c.sub || '', attiva: c.attiva !== false };
   await dbAdd('categorie', obj);
   await refreshAll();
   return obj;

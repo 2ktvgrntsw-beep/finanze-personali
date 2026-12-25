@@ -227,6 +227,10 @@ trasparenze con `rgb(var(--accent-rgb)/.2)`, voci dei grafici con `--g-*` (anche
 dei panieri fissi. Ogni testo ≥ 4,5:1 in ogni tema (test). `--fascia`: nei temi chiari l'orologio di iOS
 resta bianco, dietro c'e' una fascia piena. Icone nelle righe neutre: il colore lo porta l'importo; azzurro
 nei titoletti solo se si toccano. `tintaMacro` di icons.js: tinta del gruppo per "un colore per gruppo".
+Icone di categorie (3.97): nelle pagine SEMPRE `iconaCategoria(macro, cat, sub)` di iconeService (test):
+scelta a mano (campo `icona` della riga in 'categorie', segue rinomine, backup ed Excel) > proposta dal
+nome > quella della categoria > generica. Catalogo in `core/iconeCategorie.js` (disegni Lucide, licenza ISC
+da lasciare in testa): aggiungere voci, mai rinominare le chiavi (sono nei dati).
 Panieri (3.73): scheda "Panieri" di Analisi (Categoria · Anno · Tag · Panieri).
 `analisiPaniere(voci)` di panieriService: anni fino a oggi, primo anno incompleto senza %,
 confronto SENZA una tantum (che hanno un segmento loro), 4 voci colorate + Altro

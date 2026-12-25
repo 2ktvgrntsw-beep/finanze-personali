@@ -3,9 +3,9 @@
 // A ogni livello: navigatore mese/anno con frecce (per confrontare i periodi al volo)
 // e card [Totale] [vs media] [vs precedente], come nella home.
 
+import { iconaCategoria } from '../services/iconeService.js';
 import { state, movimentiDelMese } from '../core/store.js';
 import { fmtEUR, fmtPct, fmtVar, nomeMese, escapeHtml, toISO, toAnnomese } from '../core/utils.js';
-import { iconaMacro } from '../core/icons.js';
 import { navigate, buildHash, indietro } from '../core/router.js';
 import { aggregaPerLivello, soloSpese } from '../services/movimentiService.js';
 import { categoriaHaSub } from '../services/categorieService.js';
@@ -74,7 +74,7 @@ export const renderDrill = async (root, params) => {
     });
     return `
       <div class="catrow">
-        <div class="icon" data-href="${movTarget}">${iconaMacro(macro)}</div>
+        <div class="icon" data-href="${movTarget}">${livello === 'cat' ? iconaCategoria(macro, chiave) : iconaCategoria(macro, cat, chiave)}</div>
         <div class="body" data-href="${drillTarget}">
           <div class="row1">
             <span class="name">${escapeHtml(r.chiave)}</span>
