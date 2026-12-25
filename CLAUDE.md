@@ -236,6 +236,14 @@ rispondono con un valore per periodo: `riepilogoConfronto` (entrate, spese, rest
 tipo)` (`salite`/`scese` dal primo all'ultimo, `oscillanti` = "Su e giù"), `mesiConfronto` (solo due anni),
 `dettaglioConfronto`. Differenza e grafico dei mesi solo con due periodi; `cambiaAnno` tiene i limiti.
 Analisi › sottocategoria (`sub=` nell'indirizzo) ha la sua pagina: grafico degli anni e ultimi movimenti.
+Versione 4.0. Ripristini in UNA transazione (`dbSostituisci` di db.js): mai svuotare uno store alla volta.
+Il promemoria lo spegne solo il backup completo (`registraBackupFatto`), mai l'Excel. Nuovo giorno: tornando
+in primo piano in un'altra data l'app riparte (`seguiNuovoGiorno` di app.js), non con un modulo o una scheda
+aperti; un nuovo modulo va in `ROTTE_MODULO`. Spese datate dopo oggi: nei saldi si', nelle analisi per anno
+e nei panieri no (`eDopoOggi`). Colonne per anno: `colonneAnniHTML` di shared.js (Andamento, Bilancio,
+Bisogni). Elenchi lunghi: `gruppiHTML`/`agganciaGruppi` di shared.js (mesi, anni di buste e bollette).
+Numeri interi che devono sommare al totale: `partiIntere` di utils. Voci senza nome: `SENZA` di movimentiService.
+Confronta a gennaio parte dagli ultimi due anni completi (`anniPredefiniti`).
 Panieri (3.73): scheda "Panieri" di Analisi (Categoria · Anno · Tag · Panieri).
 `analisiPaniere(voci)` di panieriService: anni fino a oggi, primo anno incompleto senza %,
 confronto SENZA una tantum (che hanno un segmento loro), 4 voci colorate + Altro
@@ -379,9 +387,9 @@ adesione al fondo (`annoAdesione()`) e colori si ricavano dai dati. Manca il pas
   scansiona i sorgenti e fallisce se ricompare.
 - **Backup Excel simmetrico:** tutto ciò che si esporta deve potersi reimportare
   (`excelService.js`). Un nuovo store/campo va gestito in export e import.
-  Dalla 3.64 c'è il foglio "Natura" (bisogni/desideri, tetto, obiettivi KPI: `righeNatura`/
-  `naturaDaRighe`) e dalla 3.65 il foglio "Fisco" (`righeFisco`/`fiscoDaRighe`). NON sono ancora nell'Excel: strumenti, panieri, obiettivi di liquidità,
-  buste paga, consumi, regole, snapshot (il backup JSON li ha tutti).
+  Dalla 4.0 l'Excel porta TUTTI gli store di `STORE_DATI`: `fogliBackup(dati)` e `datiDaFogli(leggi)` sono
+  funzioni pure e un test pretende il giro identico. Un campo nuovo non richiede nulla: se non ha una colonna
+  leggibile (`COPERTI`) viaggia da solo nelle colonne grezze; uno store nuovo va in `FOGLI_GREZZI`.
 - **Il backup non include i flag di `meta`:** dopo un ripristino le migrazioni
   devono basarsi sui dati (impronta), non sui flag. Un flag "fatto" resta acceso
   dal primo avvio anche quando il ripristino riporta dati vecchi: è successo con le

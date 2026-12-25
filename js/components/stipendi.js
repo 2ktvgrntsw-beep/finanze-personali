@@ -12,7 +12,7 @@ import { state } from '../core/store.js';
 import { fmtEUR, escapeHtml, fmtNum, conta, fmtCorto } from '../core/utils.js';
 import { UI_SVG } from '../core/icons.js';
 import { navigate } from '../core/router.js';
-import { deltaKpiHTML } from './shared.js';
+import { deltaKpiHTML, gruppiHTML, agganciaGruppi } from './shared.js';
 import { _barreImpilate, _mappaMesi } from './energia.js';
 import { contoFondo } from '../services/fondoPensioneService.js';
 import {
@@ -274,18 +274,23 @@ export const renderStipendiFondo = async (root) => {
 // ═══════════════════════════════════════════════════════════════════════════
 // PAGINA STORICO (tutte le buste, per anno)
 // ═══════════════════════════════════════════════════════════════════════════
+let _anniAperti = null;   // gli anni aperti, ricordati tornando da una busta
 export const renderStipendiStorico = async (root) => {
   document.getElementById('view-title').textContent = 'Storico buste';
   const anni = anniDisponibili();
   if (!anni.length) { root.innerHTML = '<div class="empty">Nessun dato</div>'; return; }
-  root.innerHTML = anni.map(anno => {
+  // un anno per volta: 135 buste in fila erano una pagina lunga metri (4.0)
+  if (!_anniAperti) _anniAperti = new Set([anni[0]]);
+  const gruppi = anni.map(anno => {
     const buste = state.stipendi.filter(s => String(s.anno) === anno).sort((a, b) => b.mese - a.mese);
-    const tot = buste.reduce((s, b) => s + nettoGuadagnato(b), 0);
-    return `<div class="section-lbl"><span>${anno}</span><span class="meta num">${fmtEUR(tot)}</span></div>
-      <div class="card u-p-0">${buste.map(b => _rigaStipendioHTML(b)).join('<div class="divider"></div>')}</div>`;
-  }).join('');
-  root.querySelectorAll('[data-stip]').forEach(el =>
-    el.addEventListener('click', () => navigate('stipendio-dettaglio', { id: el.dataset.stip })));
+    return { chiave: anno, titolo: anno, n: buste.length, valore: fmtEUR(buste.reduce((s, b) => s + nettoGuadagnato(b), 0)),
+      corpo: () => `<div class="card u-p-0">${buste.map(b => _rigaStipendioHTML(b)).join('<div class="divider"></div>')}</div>` };
+  });
+  const aggancia = (el) => el.querySelectorAll('[data-stip]').forEach(x =>
+    x.addEventListener('click', () => navigate('stipendio-dettaglio', { id: x.dataset.stip })));
+  root.innerHTML = gruppiHTML(gruppi, _anniAperti);
+  aggancia(root);
+  agganciaGruppi(root, gruppi, _anniAperti, aggancia);
 };
 
 // ═══════════════════════════════════════════════════════════════════════════

@@ -756,11 +756,44 @@ try {
     ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
   }
 
+  console.log('\nversione 4.0');
+  {
+    errori.length = 0;
+    // ripristino interrotto da un record rotto: i dati di prima restano tutti
+    const atomico = await page.evaluate(async () => {
+      const db = await import('./js/core/db.js');
+      const n = async () => [(await db.dbAll('movimenti')).length, (await db.dbAll('conti')).length].join();
+      const prima = await n(); let errore = false;
+      try { await db.dbSostituisci({ movimenti: [{ id: 'solo' }], conti: [{ senzaId: 1 }] }); } catch { errore = true; }
+      return { errore, prima, dopo: await n() };
+    });
+    ok('ripristino fallito a meta\': non cambia niente', atomico.errore && atomico.prima === atomico.dopo && !atomico.prima.startsWith('0'), JSON.stringify(atomico));
+    await page.goto(BASE + '#/mutuo');
+    await page.click('#toggle-piano');
+    ok('piano del mutuo: si apre sulla prossima rata', await page.evaluate(() => {
+      const r = document.querySelector('[data-dapagare]'), b = r.parentElement.getBoundingClientRect(), q = r.getBoundingClientRect();
+      return r.parentElement.scrollTop > 0 && q.top >= b.top && q.bottom <= b.bottom;
+    }));
+    const dett = (s) => page.locator(`${s} .ebar-detail`).innerText();
+    await page.goto(BASE + '#/bilancio');
+    await page.waitForSelector('.kpi-chart [data-anno="2024"]');
+    await page.click('.kpi-chart [data-anno="2024"]');
+    ok('Bilancio: toccando un anno il dettaglio sta sotto al grafico', /^2024 · /.test(await dett('.card')), await dett('.card'));
+    await page.goto(BASE + '#/bisogni');
+    await page.waitForSelector('#bis-mesi .escol');
+    const primaT = await page.locator('#bis-mesi .ed-title').innerText();
+    await page.click('#bis-mesi .escol');
+    ok('Bisogni: il mese toccato si legge sotto al grafico', await page.locator('#bis-mesi .ed-title').innerText() !== primaT && await page.locator('#bis-mesi .griglia i').count() > 2);
+    ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
+  }
+
   console.log('\nstipendi: la tredicesima e\' una busta a parte');
   {
     errori.length = 0;
     await page.goto(BASE + '#/stipendi-storico');
     await page.waitForSelector('#app-root .eboll-nm');
+    ok('storico buste: un anno aperto, gli altri chiusi (4.0)', await page.evaluate(() => document.querySelectorAll('.mese-head.on').length === 1 && document.querySelectorAll('.mese-head').length > 3));
+    for (const t of await page.$$('.mese-head:not(.on)')) await t.click();
     const nomi = await page.evaluate(() => [...document.querySelectorAll('.eboll-nm')].map(e => e.innerText.trim()));
     ok('nello storico le tredicesime 2022-2025 sono buste loro', ['2022', '2023', '2024', '2025'].every(a => nomi.includes('Tredicesima ' + a)), nomi.filter(n => /Tredicesima/.test(n)).join(', '));
 
@@ -1134,11 +1167,10 @@ try {
 
     const { p, ctx, err } = await apriAl('2026-06-18');
     // Dalla 3.46 la card spese torna com'era fino alla 3.44: pulsante in alto a destra,
-    // grafico chiuso all'apertura, barretta sotto. Il pulsante apre il grafico nuovo.
+    // grafico chiuso all'apertura (senza piu' la barretta, 4.0). Il pulsante apre il grafico nuovo.
     const visibile = (sel) => p.evaluate((s) => { const e = document.querySelector(s); return !!e && e.offsetParent !== null; }, sel);
     ok('il pulsante del grafico e\' nella card delle spese', await p.evaluate(() => !!document.querySelector('.hero-spese #spark-toggle')));
     ok('all\'apertura il grafico e\' chiuso', !(await visibile('.ritmo-card')));
-    ok('la barretta "dove sto col mese" c\'e\'', await visibile('.pace'));
     await p.click('#spark-toggle');
     ok('premendo il pulsante compare il grafico nuovo', await visibile('.ritmo-card'));
     ok('il vecchio grafico degli ultimi 6 mesi non torna', !(await p.$('.spark-card')));
@@ -1205,6 +1237,31 @@ const finoraAnno = euro((await dett()).split('·')[1].split('\n')[0]);
     ok('nei primi giorni la percentuale tace ma il grafico c\'e\'',
       !(await inizio.p.$('.hero-spese .delta')) && !!(await inizio.p.$('#spark-wrap .ritmo-card')));
     await inizio.ctx.close();
+
+    // 4.0: l'app resta aperta in sottofondo per giorni, poi torna in primo piano
+    const g = await apriAl('2026-06-18');
+    const torna = async (giorno) => {
+      await g.p.clock.setFixedTime(new Date(`${giorno}T09:00:00`));
+      await g.p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await g.p.waitForTimeout(300);
+      await g.p.waitForSelector('#app-root > *');
+    };
+    const registrati = () => g.p.evaluate(async () => (await (await import('./js/core/db.js')).dbAll('movimenti')).filter(m => m.id.startsWith('gen-prova-')).length);
+    await g.p.evaluate(async () => {
+      const db = await import('./js/core/db.js');
+      await db.dbAdd('ricorrenti', { id: 'prova', nome: 'Prova', tipo: 'spesa', frequenza: 'mensile', giorno: 20, imp: 9, macro: 'Casa', cat: 'Utenze', sub: '', conto: '', tag: [], modalita: 'fisso', attiva: true, dataInizio: '2026-06-20', prossima: '2026-06-20', fineTipo: 'mai', generati: 0 });
+      location.hash = '#/nuovo';
+    });
+    await g.p.waitForSelector('#btn-annulla', { state: 'visible' });
+    await torna('2026-06-21');
+    ok('nuovo giorno con un modulo aperto: non si perde quello che si scrive', await registrati() === 0);
+    await g.p.evaluate(() => { location.hash = '#/patrimonio'; });
+    await g.p.waitForSelector('.net-card');
+    await torna('2026-06-21');
+    await g.p.waitForSelector('.net-card');
+    ok('nuovo giorno: la ricorrenza scaduta si registra senza riaprire l\'app, sulla stessa pagina', await registrati() === 1 && g.p.url().endsWith('#/patrimonio'), String(await registrati()));
+    ok('nessun errore JavaScript', g.err.length === 0, g.err.join(' | '));
+    await g.ctx.close();
   }
 } catch (e) {
   falliti++;

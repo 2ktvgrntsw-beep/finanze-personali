@@ -162,6 +162,7 @@ export const totaliPeriodo = (movs) => {
 // --- Aggregazione per livello (drill-down) ---
 // livello: 'macro' | 'cat' | 'sub'. filtro opzionale { macro, cat }.
 // Ritorna righe { chiave, totale, count } ordinate per totale desc.
+export const SENZA = { macro: 'Senza gruppo', cat: 'Senza categoria', sub: 'Senza sottocategoria' };
 export const aggregaPerLivello = (movs, livello, filtro = {}) => {
   let spese = soloSpese(movs);
   if (filtro.macro) spese = spese.filter(m => m.macro === filtro.macro);
@@ -170,7 +171,7 @@ export const aggregaPerLivello = (movs, livello, filtro = {}) => {
   const campo = livello === 'macro' ? 'macro' : livello === 'cat' ? 'cat' : 'sub';
   const agg = {};
   for (const m of spese) {
-    const k = m[campo] || '(senza)';
+    const k = m[campo] || SENZA[campo];
     agg[k] = agg[k] || { chiave: k, totale: 0, count: 0 };
     agg[k].totale += m.imp;
     agg[k].count++;
@@ -262,7 +263,7 @@ export const confrontoAnnoPrima = (filtro, anno, oggi = todayISO()) => {
   const cur = sommaAnno(filtro, a, finoA), prec = sommaAnno(filtro, prima, finoA);
   const pd = primaDataMovimenti();
   const valido = prec > 0 && !annoIncompleto(prima, pd) && !annoIncompleto(a, pd) && prima >= pd.slice(0, 4);
-  return { anno: a, prima, cur, prec, parziale, finoA, pct: valido ? Math.round((cur - prec) / prec * 100) : null };
+  return { anno: a, prima, cur, prec, parziale, finoA, pct: valido && !(parziale && !cur) ? Math.round((cur - prec) / prec * 100) : null };
 };
 
 // --- Spese per anno (vista Anno) ---
@@ -270,12 +271,16 @@ export const confrontoAnnoPrima = (filtro, anno, oggi = todayISO()) => {
 // anni da analizzare: Analisi e Bilancio si fermano all'anno in corso (3.74).
 export const eAnnoFuturo = (anno, oggi = todayISO()) => String(anno) > oggi.slice(0, 4);
 
-export const spesePerAnno = () => {
+// Un movimento datato dopo oggi (una bolletta gia' nota) sta nei saldi, ma le analisi per
+// anno dicono "al 3 gen": contano fino a oggi, come il confronto con l'anno prima (4.0).
+export const eDopoOggi = (m, oggi = todayISO()) => m.data > oggi;
+
+export const spesePerAnno = (oggi = todayISO()) => {
   const perAnno = {};
   for (const m of state.movimenti) {
     if (m.tipo !== 'spesa') continue;
     const a = annoDi(m.data);
-    if (eAnnoFuturo(a)) continue;
+    if (eDopoOggi(m, oggi)) continue;
     perAnno[a] = (perAnno[a] || 0) + m.imp;
   }
   return Object.entries(perAnno)

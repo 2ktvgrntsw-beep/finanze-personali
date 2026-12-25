@@ -6,7 +6,7 @@ import { APP_VERSION } from '../core/version.js';
 import { escapeHtml, fmtEUR, fmtDataEstesa, fmtDataEstesaAnno, conta } from '../core/utils.js';
 import { navigate } from '../core/router.js';
 import { esportaBackup, caricaXlsx } from '../services/excelService.js';
-import { registraBackupExcelFatto, giorniDaUltimoBackupExcel, esportaJSON, backupDaFare } from '../services/backupService.js';
+import { registraBackupFatto, giorniDaUltimoBackup, esportaJSON, backupDaFare } from '../services/backupService.js';
 import { dichiarazioni } from '../core/dichiarazioni.js';
 import { applicaTagBulk, cercaMovimenti } from '../services/movimentiService.js';
 import { elencoTag } from '../services/tagService.js';
@@ -23,7 +23,7 @@ export const renderImpostazioni = async (root) => {
   const nConti = state.conti.length;
   const nTag = elencoTag().length;   // anche i tag usati solo nei movimenti, non solo l'anagrafica
 
-  const giorniBackup = await giorniDaUltimoBackupExcel();
+  const giorniBackup = await giorniDaUltimoBackup();
   const statoBackup = giorniBackup === null
     ? '<small class="avviso">Mai esportato</small>'
     : backupDaFare(giorniBackup)
@@ -67,7 +67,7 @@ export const renderImpostazioni = async (root) => {
   root.querySelector('#export-json').addEventListener('click', async () => {
     try {
       await esportaJSON();
-      await registraBackupExcelFatto();
+      await registraBackupFatto();
       toast('Backup JSON esportato ✓');
     } catch (e) { console.error('Errore export JSON:', e); toast('Errore: ' + (e.message || e)); }
   });
@@ -77,8 +77,7 @@ export const renderImpostazioni = async (root) => {
     try {
       try { await caricaXlsx(); } catch { toast('Libreria Excel non disponibile offline: usa il backup JSON, oppure riprova con connessione.'); return; }
       await esportaBackup();
-      await registraBackupExcelFatto();
-      toast('Backup Excel esportato ✓');
+      toast('Excel esportato ✓');
     } catch (e) {
       console.error('Errore export backup:', e);
       toast('Errore export: ' + (e.message || e));

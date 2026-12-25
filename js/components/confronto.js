@@ -8,7 +8,7 @@ import { iconaCategoria } from '../services/iconeService.js';
 import { apriSheet, rigaMovimentoHTML, grigliaBarreHTML } from './shared.js';
 import {
   anniConfrontabili, periodiConfronto, periodoIncompleto, confrontoAbitudini,
-  riepilogoConfronto, mesiConfronto, dettaglioConfronto, cambiaAnno, MIN_ANNI, MAX_ANNI,
+  riepilogoConfronto, mesiConfronto, dettaglioConfronto, cambiaAnno, anniPredefiniti, MIN_ANNI, MAX_ANNI,
 } from '../services/confrontoService.js';
 
 let _modo = 'anni';
@@ -112,7 +112,7 @@ export const confrontoSezioneHTML = () => {
   const anni = anniConfrontabili(oggi);
   if (anni.length < MIN_ANNI) return '<div class="empty">Nessun movimento da confrontare</div>';
   // all'inizio, e se un anno scelto non c'e' piu': gli ultimi due
-  if (_anni.length < MIN_ANNI || !_anni.every(a => anni.includes(a))) _anni = anni.slice(-MIN_ANNI);
+  if (_anni.length < MIN_ANNI || !_anni.every(a => anni.includes(a))) _anni = anniPredefiniti(anni);
 
   const periodi = _periodi(), nomi = _nomi(periodi);
   const s = riepilogoConfronto(periodi);

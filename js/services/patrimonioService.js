@@ -175,8 +175,10 @@ const _serieStoricoCalcolo = (escludiTipi = []) => {
 
   const punti = tuttiMesi.map(am => ({
     annomese: am,
-    valore: realeByMese[am] !== undefined ? realeByMese[am] : stima[am],
-    stima: realeByMese[am] === undefined,
+    // il mese in corso e' sempre il netto di OGGI: una rilevazione salvata il 2 del mese
+    // fermava li' la linea, sotto al totale scritto in testa alla pagina (4.0)
+    valore: realeByMese[am] !== undefined && am !== meseCorrente ? realeByMese[am] : stima[am],
+    stima: realeByMese[am] === undefined && am !== meseCorrente,
   }));
 
   return { punti, primoReale };

@@ -7,10 +7,10 @@ import { state, movimentiDelMese } from '../core/store.js';
 import { fmtEUR, fmtDataEstesa, nomeMese, annomese, todayISO, escapeHtml, gruppoPer, toISO, fmtNum, fmtVar } from '../core/utils.js';
 import { iconaTipo, UI_SVG } from '../core/icons.js';
 import { navigate } from '../core/router.js';
-import { deleteMovimento, movimentiDiVoce, partiSottotitolo } from '../services/movimentiService.js';
+import { deleteMovimento, movimentiDiVoce, partiSottotitolo, SENZA } from '../services/movimentiService.js';
 import { contoPrincipale } from '../services/contiService.js';
 import { safeWrite } from '../core/db.js';
-import { conferma, PERIODI, barraSchedeHTML, agganciaSchede } from './shared.js';
+import { conferma, PERIODI, barraSchedeHTML, agganciaSchede, gruppiHTML, agganciaGruppi } from './shared.js';
 import { toast } from '../core/utils.js';
 import { creaSelezione } from './selezioneMultipla.js';
 
@@ -49,7 +49,8 @@ export const renderMovimenti = async (root, params = {}) => {
   // applica i filtri di categoria/tipo DENTRO il periodo
   if (macro) movs = movs.filter(m => m.macro === macro);
   if (cat) movs = movs.filter(m => m.cat === cat);
-  if (sub) movs = movs.filter(m => m.sub === sub);
+  const nellaSub = (m) => !sub || (sub === '__vuota__' ? !m.sub : m.sub === sub);   // '__vuota__': chi non ne ha una, come in Cerca
+  if (sub) movs = movs.filter(nellaSub);
   if (tipo) movs = movs.filter(m => m.tipo === tipo);
   if (params.contoDest) movs = movs.filter(m => m.contoDest === params.contoDest);
 
@@ -60,7 +61,7 @@ export const renderMovimenti = async (root, params = {}) => {
   if (tipo === 'trasferimento') titolo = 'Investimenti e accantonamenti';
   else if (tipo === 'entrata') titolo = 'Entrate';
   else if (tipo === 'spesa') titolo = 'Spese';
-  else if (sub) titolo = sub;
+  else if (sub) titolo = sub === '__vuota__' ? SENZA.sub : sub;
   else if (cat) titolo = cat;
   else if (macro) titolo = macro;
   document.getElementById('view-title').textContent = titolo;
@@ -81,7 +82,7 @@ export const renderMovimenti = async (root, params = {}) => {
   const clsTot = tipoSomma === 'entrata' ? 'en' : tipoSomma === 'trasferimento' ? 'tr' : 'sp';
   const lblTot = tipoSomma === 'entrata' ? 'Entrate' : tipoSomma === 'trasferimento' ? 'Investito' : 'Spese';
   const matchFiltro = (m) => m.tipo === tipoSomma
-    && (!macro || m.macro === macro) && (!cat || m.cat === cat) && (!sub || m.sub === sub)
+    && (!macro || m.macro === macro) && (!cat || m.cat === cat) && nellaSub(m)
     && (!params.contoDest || m.contoDest === params.contoDest);
   const totaleFiltro = movs.filter(m => m.tipo === tipoSomma).reduce((s, m) => s + m.imp, 0);
 
@@ -163,18 +164,15 @@ export const renderMovimenti = async (root, params = {}) => {
     _mesiAperti = new Set([mesi.find(am => am <= annomese(todayISO())) || mesi[0]]);
   }
   const giorniDi = (am) => giorni.filter(g => g.startsWith(am));
-  const meseHTML = (am) => {
+  const gruppi = !perMese ? [] : mesi.map(am => {
     const righe = movs.filter(m => m.data.startsWith(am));
     const netto = righe.reduce((t, m) => t + (m.tipo === 'spesa' ? -m.imp : m.tipo === 'entrata' ? m.imp : 0), 0);
-    const aperto = _mesiAperti.has(am);
-    return `<div class="mese-head ${aperto ? 'on' : ''}" data-mese="${am}" role="button" aria-expanded="${aperto}">
-        <i>›</i><span>${nomeMese(Number(am.slice(5)) - 1)}${intervallo ? ' ' + am.slice(0, 4) : ''}</span><span class="meta">${fmtNum(righe.length)}</span>
-        ${netto ? `<b class="num">${netto < 0 ? '−' : '+'}${fmtEUR(Math.abs(netto))}</b>` : ''}</div>
-      <div data-corpo="${am}">${aperto ? giorniHTML(giorniDi(am)) : ''}</div>`;
-  };
+    return { chiave: am, titolo: nomeMese(Number(am.slice(5)) - 1) + (intervallo ? ' ' + am.slice(0, 4) : ''), n: righe.length,
+      valore: netto ? `${netto < 0 ? '−' : '+'}${fmtEUR(Math.abs(netto))}` : '', corpo: () => giorniHTML(giorniDi(am)) };
+  });
   const listaHTML = !giorni.length
     ? `<div class="empty"><div class="big-ic">${UI_SVG.descrizione}</div>Nessun movimento in questo periodo</div>`
-    : perMese ? mesi.map(meseHTML).join('') : giorniHTML(giorni);
+    : perMese ? gruppiHTML(gruppi, _mesiAperti) : giorniHTML(giorni);
 
   const labelPeriodo = _periodo === 'anno' ? anno
     : _periodo === 'settimana' ? 'Ultimi 7 giorni'
@@ -238,15 +236,7 @@ export const renderMovimenti = async (root, params = {}) => {
 
   // swipe-to-delete + tap per modifica + long-press per selezione multipla
   _abilitaInterazioni(root, refreshLista);
-  root.querySelectorAll('[data-mese]').forEach(h => h.addEventListener('click', () => {
-    const am = h.dataset.mese, aperto = !_mesiAperti.has(am);
-    if (aperto) _mesiAperti.add(am); else _mesiAperti.delete(am);
-    h.classList.toggle('on', aperto);
-    h.setAttribute('aria-expanded', aperto);
-    const corpo = root.querySelector(`[data-corpo="${am}"]`);
-    corpo.innerHTML = aperto ? giorniHTML(giorniDi(am)) : '';
-    if (aperto) _abilitaInterazioni(corpo, refreshLista);
-  }));
+  agganciaGruppi(root, gruppi, _mesiAperti, (corpo) => _abilitaInterazioni(corpo, refreshLista));
   const attivaSelBtn = root.querySelector('#attiva-sel');
   if (attivaSelBtn) attivaSelBtn.addEventListener('click', () => _sel.avvia());
   if (_sel.attiva()) {

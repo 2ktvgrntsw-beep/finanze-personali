@@ -7,7 +7,7 @@
 
 import { state } from '../core/store.js';
 import { round2, todayISO } from '../core/utils.js';
-import { confrontoAnnoPrima, annoIncompleto, primaDataMovimenti, eUnaTantum } from './movimentiService.js';
+import { confrontoAnnoPrima, annoIncompleto, primaDataMovimenti, eUnaTantum, eDopoOggi } from './movimentiService.js';
 
 // 3.73: quattro tinte in ordine fisso (validate sul fondo scuro), poi "Altro" grigio e
 // "Una tantum" viola. Mai una tinta generata per la quinta voce: finisce in Altro.
@@ -34,11 +34,11 @@ const _voceDi = (m, voci) => {
 };
 
 // Somma del paniere per un anno: { tot, perVoce: [x0, x1, ...], nMov }
-export const sommaPaniere = (voci, anno) => {
+export const sommaPaniere = (voci, anno, oggi = todayISO()) => {
   const perVoce = voci.map(() => 0);
   let nMov = 0;
   for (const m of state.movimenti) {
-    if (m.tipo !== 'spesa') continue;
+    if (m.tipo !== 'spesa' || eDopoOggi(m, oggi)) continue;
     if (!m.data.startsWith(String(anno))) continue;
     const i = _voceDi(m, voci);
     if (i === -1) continue;
@@ -64,12 +64,11 @@ export const nomeBreve = (v, voci) => {
 // Grafico: le QUATTRO voci piu' pesanti hanno un colore, le altre vanno in "Altro"; le
 // spese una tantum stanno in un segmento loro, cosi' non sembrano un rincaro.
 export const analisiPaniere = (voci, oggi = todayISO()) => {
-  const annoOggi = oggi.slice(0, 4);
   const dentro = (m) => m.tipo === 'spesa' && _voceDi(m, voci) !== -1;
   const perAnno = {};
   const pesi = voci.map(() => 0);
   for (const m of state.movimenti) {
-    if (!dentro(m) || m.data.slice(0, 4) > annoOggi) continue;
+    if (!dentro(m) || eDopoOggi(m, oggi)) continue;
     const a = m.data.slice(0, 4), i = _voceDi(m, voci);
     if (!perAnno[a]) perAnno[a] = { voci: voci.map(() => 0), unaTantum: 0 };
     if (eUnaTantum(m)) perAnno[a].unaTantum += m.imp;

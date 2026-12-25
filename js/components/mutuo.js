@@ -82,11 +82,14 @@ export const renderMutuo = async (root) => {
     togglePiano.textContent = 'Nascondi piano';
     pianoMount.innerHTML = `<div class="card" style="max-height:360px;overflow-y:auto">
       ${s.piano.filter((_, i) => i < 360).map(r => `
-        <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);opacity:${r.pagata ? '.5' : '1'}">
+        <div ${r.pagata ? '' : 'data-dapagare '}style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);opacity:${r.pagata ? '.5' : '1'}">
           <span class="meta">${r.n}. ${fmtData(r.data)}</span>
           <span class="num u-fs-12">C ${fmtEUR(r.quotaCapitale)} · I ${fmtEUR(r.quotaInteressi)}</span>
         </div>`).join('')}
     </div>`;
+    // si apre sulla prossima rata (con l'ultima pagata sopra), non sulla prima di anni fa
+    const box = pianoMount.firstElementChild, prossima = box.querySelector('[data-dapagare]');
+    if (prossima) box.scrollTop = prossima.getBoundingClientRect().top - box.getBoundingClientRect().top - prossima.offsetHeight - 8;
   });
 };
 

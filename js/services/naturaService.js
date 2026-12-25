@@ -78,13 +78,14 @@ export const eliminaChiaviNatura = async (livello, macro, cat, sub) => {
 
 // ─── aggregazione per l'Analisi ─────────────────────────────────────────────
 // mesi: elenco 'AAAA-MM' del periodo. Ritorna i totali per mese e per voce.
-export const aggregaNatura = (mesi) => {
+export const aggregaNatura = (mesi, fino = null) => {
   const idx = new Map(mesi.map((m, i) => [m, i]));
   const B = mesi.map(() => 0), D = mesi.map(() => 0), N = mesi.map(() => 0);
   const voci = { B: {}, D: {}, N: {} };
   const perMeseVoci = { B: mesi.map(() => ({})), D: mesi.map(() => ({})), N: mesi.map(() => ({})) };
   for (const m of state.movimenti) {
     if (m.tipo !== 'spesa') continue;
+    if (fino && m.data > fino) continue;
     const i = idx.get((m.annomese || m.data.slice(0, 7)));
     if (i === undefined) continue;
     const nat = naturaDi(m.macro, m.cat, m.sub) || 'N';
