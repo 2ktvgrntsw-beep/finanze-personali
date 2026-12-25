@@ -1171,7 +1171,7 @@ console.log('\nfisco e dichiarazioni (3.67)');
   const css = readFileSync(new URL('../css/styles.css', import.meta.url), 'utf8');
   ok('rate attese su righe a due colonne', fisco.includes('class="fx-rata"') && /\.fx-rata\{display:flex/.test(css));
   ok('niente stili statici nelle pagine Fisco', !/style="(?![^"]*\$\{)/.test(fisco));
-  ok('un solo rosso fra le imposte', S.VOCI_IMPOSTE.filter(v => /^#(FF3B5C|E2001A)$/i.test(v.colore)).length === 1);
+  ok('un solo rosso fra le imposte', S.VOCI_IMPOSTE.filter(v => /^(var\(--g-rosso\)|#E2001A)$/i.test(v.colore)).length === 1);
 }
 
 console.log('\nfondo pensione: la deduzione in un posto solo (3.69)');
@@ -1266,7 +1266,7 @@ console.log('\nnessun file orfano');
     }
   };
   scorri(new URL('js/', radice));
-  const visti = new Set(), coda = [new URL('js/app.js', radice).href];
+  const visti = new Set(), coda = ['js/app.js', 'js/core/aspettoAvvio.js'].map(f => new URL(f, radice).href);   // i due di index.html
   while (coda.length) {
     const f = coda.pop();
     if (visti.has(f)) continue;
@@ -1814,8 +1814,9 @@ console.log('\nIcone (3.85)');
     viste.set(v, k);
   }
   ok('nessuna voce diversa condivide lo stesso disegno', !doppie.length, doppie.join());
-  ok('una macro dal nome simile trova la sua icona, le altre i tre puntini', iconaMacro('Cibo e bevande') === ICONA_MACRO['Cibo']
-    && iconaMacro('Palestra') === ICONA_MACRO['Sport'] && iconaMacro('Qualcosa') === ICONA_MACRO['Altro'] && iconaMacro('') === ICONA_MACRO['Altro']);
+  const disegno = (nome) => Object.keys(ICONA_MACRO).find(k => iconaMacro(nome).endsWith(ICONA_MACRO[k].slice(4)));
+  ok('una macro dal nome simile trova la sua icona, le altre i tre puntini', disegno('Cibo e bevande') === 'Cibo'
+    && disegno('Palestra') === 'Sport' && disegno('Qualcosa') === 'Altro' && disegno('') === 'Altro');
 }
 
 console.log('\nScritte e coerenza (3.86)');
@@ -1931,6 +1932,31 @@ console.log('\nGestione categorie (3.95)');
   ok('...solo se serve', !C.righeDaTenere(righe, 'cat', 'Y', 'A', '').length && !C.righeDaTenere(righe, 'macro', 'X', '', '').length);
   const comp = readdirSync(new URL('../js/components/', import.meta.url)).filter(f => f.endsWith('.js') && f !== 'shared.js');
   ok('una sola griglia di categorie', !comp.some(f => readFileSync(new URL('../js/components/' + f, import.meta.url), 'utf8').includes('cat-grid')));
+}
+
+console.log('\nAspetto e temi (3.96)');
+{
+  const A = await import('../js/services/aspettoService.js'), X = await import('../js/services/excelService.js'), I = await import('../js/core/icons.js');
+  ok('aspetto: valori sconosciuti o mancanti = quelli di base', A.scriviAspetto(A.leggiAspetto('tema=fucsia;righe=compatte')) === 'tema=notte;icone=uno;righe=compatte' && A.leggiAspetto(undefined).tema === 'notte');
+  const n = { '__aspetto': 'tema=carta;icone=gruppi;righe=comode', 'Casa›Tasse': 'B', '__tettoDesideri': 30 };
+  ok('aspetto: va e torna dall\'Excel', JSON.stringify(X.naturaDaRighe(X.righeNatura(n)).map(r => r.valore)) === JSON.stringify(Object.values(n)));
+  const css = readFileSync(new URL('../css/styles.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const blocco = (t) => Object.fromEntries([...css.match(new RegExp(`\\[data-tema="${t}"\\]\\{([^}]*)\\}`))[1].matchAll(/--([\w-]+):([^;]+);/g)].map(m => [m[1], m[2].trim()]));
+  const base = blocco('notte');
+  const lum = (h) => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const con = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  for (const [t] of A.TEMI) {
+    const c = { ...base, ...blocco(t) }, bassi = [];
+    for (const s of ['bg', 'surface', 'surface-2']) for (const f of ['txt', 'txt-2', 'txt-3', 'accent', 'accent-2', 'up', 'down', 'warn', 'violet-2']) if (con(c[f], c[s]) < 4.5) bassi.push(`${f}/${s} ${con(c[f], c[s]).toFixed(2)}`);
+    if (con('#FFFFFF', c['accent-solid']) < 4.5) bassi.push('bianco sul pieno');
+    ok(`tema ${t}: ogni testo si legge (≥ 4,5:1)`, !bassi.length, bassi.join(', '));
+    ok(`tema ${t}: solo colori previsti dal tema di base`, Object.keys(blocco(t)).every(k => k in base));
+  }
+  // un colore scritto a mano fuori dai temi resterebbe uguale in tutti: vietato, salvo il bianco sul pieno
+  const fuori = css.replace(/(:root,)?\[data-tema="\w+"\]\{[^}]*\}/g, '');
+  const fissi = [...fuori.matchAll(/#[0-9a-fA-F]{3,8}\b|rgba\([^)]*\)/g)].map(m => m[0]).filter(x => !['#fff', '#0A0D14', 'rgba(4,4,8,.6)', 'rgba(255,255,255,.045)', 'rgba(0,0,0,.3)', 'rgba(0,0,0,.4)'].includes(x));
+  ok('nessun colore scritto a mano fuori dai temi', !fissi.length, fissi.join(' '));
+  ok('icone: ogni gruppo ha la sua tinta, anche uno nuovo', new Set(Object.keys(I.ICONA_MACRO).map(I.tintaMacro)).size === Object.keys(I.ICONA_MACRO).length && I.tintaMacro('Barca') === I.tintaMacro('Barca') && Number.isInteger(I.tintaMacro('Barca')));
 }
 
 console.log(`\n${passati} passati, ${falliti} falliti\n`);

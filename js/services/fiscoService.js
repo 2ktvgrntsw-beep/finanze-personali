@@ -60,11 +60,11 @@ const _marginaleDi = (imponibile, anno) => aliquotaMarginale(imponibile, anno);
 // DETRAZIONI, anno per anno, con la composizione presa dal prospetto.
 // ─────────────────────────────────────────────────────────────────────────────
 const VOCI_DETR = [
-  ['recupero', 'Recupero edilizio', '#22E39A'],
-  ['arredo', 'Bonus arredo', '#5FC3FF'],
-  ['lavDip', 'Lavoro dipendente', '#2E9BFF'],
-  ['oneri', 'Oneri e erogazioni liberali', '#FFB020'],
-  ['ulteriore', 'Ulteriore detrazione', '#7B6CFF'],
+  ['recupero', 'Recupero edilizio', 'var(--g-verde)'],
+  ['arredo', 'Bonus arredo', 'var(--g-celeste)'],
+  ['lavDip', 'Lavoro dipendente', 'var(--g-blu)'],
+  ['oneri', 'Oneri e erogazioni liberali', 'var(--g-ambra)'],
+  ['ulteriore', 'Ulteriore detrazione', 'var(--g-viola)'],
   ['altre', 'Altre detrazioni', '#9AA7BD'],
 ];
 

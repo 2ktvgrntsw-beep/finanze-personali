@@ -1,6 +1,7 @@
 // shared.js — Componenti UI riutilizzabili (bottom sheet, righe, selettori).
 
 import { escapeHtml, fmtEUR, fmtVar, fmtDataEstesa, todayISO, conta, fmtTacca } from '../core/utils.js';
+import { allineaAspetto } from '../services/aspettoService.js';
 import { iconaMacro, iconaTipo } from '../core/icons.js';
 import { listaMacro, categorieDi, sottocategorieDi } from '../services/categorieService.js';
 import { eContoFondo, contributiBusteFino } from '../services/fondoPensioneService.js';
@@ -285,6 +286,7 @@ export const ripristinaDaFile = async (file) => {
     }
     // le ricorrenze dei prestiti seguono subito il piano, senza aspettare il prossimo avvio
     try { await sincronizzaPrestiti(); } catch (e) { console.error('Allineamento prestiti non riuscito:', e); }
+    await allineaAspetto();
     toast(msg);
     navigate('spese');
     return true;

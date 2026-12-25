@@ -230,8 +230,8 @@ export const renderBollettaDettaglio = async (root) => {
     <div class="section-lbl"><span>Consumo per fascia</span></div>
     <div class="efasce">
       <div class="efascia"><div class="dot" style="background:#1C3A6E"></div><div class="nm">F1 giorno</div><div class="pc num">${b.kwhF1 || 0}</div><div class="kw">${pc(b.kwhF1 || 0)}%</div></div>
-      <div class="efascia"><div class="dot" style="background:#2E9BFF"></div><div class="nm">F2 sera</div><div class="pc num">${b.kwhF2 || 0}</div><div class="kw">${pc(b.kwhF2 || 0)}%</div></div>
-      <div class="efascia"><div class="dot" style="background:#7B6CFF"></div><div class="nm">F3 notte</div><div class="pc num">${b.kwhF3 || 0}</div><div class="kw">${pc(b.kwhF3 || 0)}%</div></div>
+      <div class="efascia"><div class="dot" style="background:var(--g-blu)"></div><div class="nm">F2 sera</div><div class="pc num">${b.kwhF2 || 0}</div><div class="kw">${pc(b.kwhF2 || 0)}%</div></div>
+      <div class="efascia"><div class="dot" style="background:var(--g-viola)"></div><div class="nm">F3 notte</div><div class="pc num">${b.kwhF3 || 0}</div><div class="kw">${pc(b.kwhF3 || 0)}%</div></div>
     </div>` : ''}
 
     ${comp.length ? `

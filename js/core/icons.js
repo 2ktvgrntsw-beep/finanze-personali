@@ -34,12 +34,26 @@ const SINONIMI = [
   [/^(salute|medic|farmac|benessere)/, 'Salute'], [/^(auto|trasport|moto)/, 'Trasporti'],
   [/^(viagg|vacanz)/, 'Viaggi'], [/^(casa|affitto|abitazione)/, 'Casa'], [/^(animal|cane|gatto)/, 'Animali Domestici'],
 ];
-export const iconaMacro = (nome) => {
-  if (ICONA_MACRO[nome]) return ICONA_MACRO[nome];
+const _macroNota = (nome) => {
+  if (ICONA_MACRO[nome]) return nome;
   const n = String(nome || '').trim().toLowerCase();
   const trovato = SINONIMI.find(([re]) => re.test(n));
-  return ICONA_MACRO[trovato ? trovato[1] : 'Altro'];
+  return trovato ? trovato[1] : 'Altro';
 };
+// Tinta (gradi) di ogni gruppo per "un colore per gruppo" (3.96); luce e saturazione le
+// decide il tema (--ig-l, --ig-s). Un gruppo sconosciuto ne ha una sua, ricavata dal nome.
+const TINTA = {
+  'Casa': 210, 'Trasporti': 28, 'Tempo Libero': 275, 'Animali Domestici': 45, 'Salute': 350, 'Abbigliamento': 320,
+  'Lavoro': 230, 'Viaggi': 190, 'Assicurazioni': 165, 'Investimenti': 250, 'Entrate': 145, 'Altro': 215, 'Cibo': 15,
+  'Abbonamenti': 290, 'Regali': 335, 'Sport': 90, 'Istruzione': 60, 'Famiglia': 305, 'Tasse': 0, 'Spese domestiche': 200,
+};
+export const tintaMacro = (nome) => {
+  const nota = _macroNota(nome);
+  if (nota !== 'Altro' || nome === 'Altro') return TINTA[nota];
+  return [...String(nome || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+};
+const _tinta = (svg, macro) => svg.replace('<svg ', `<svg class="ig" style="--tinta:${tintaMacro(macro)}" `);
+export const iconaMacro = (nome) => _tinta(ICONA_MACRO[_macroNota(nome)], nome);
 
 // Icona per tipo movimento (fallback quando manca la macro)
 export const iconaTipo = (tipo) => tipo === 'entrata' ? ICONA_MACRO['Entrate'] : tipo === 'trasferimento' ? ICONA_MACRO['Investimenti'] : ICONA_MACRO['Altro'];
@@ -58,6 +72,7 @@ export const NAV_SVG = {
 export const UI_SVG = {
   casa: _svg('<path d="M4 11 12 4.5 20 11"/><path d="M6 9.8V19.5h12V9.8"/><path d="M10 19.5V14.5h4v5"/>'),
   risparmio: _svg('<path d="M4 8h16v10H4z"/><path d="M4 8l2-4h12l2 4"/><path d="M9 12h6"/>'),
+  aspetto: _svg('<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.500 0 2-1 1.600-2.200-.5-1.500.4-2.800 2-2.800h2.200a2.700 2.700 0 0 0 2.700-2.700C20.5 7.500 16.700 3.500 12 3.500z"/><circle cx="8" cy="10.500" r=".9"/><circle cx="12" cy="7.700" r=".9"/><circle cx="16" cy="10.500" r=".9"/>'),
   piu: _svg('<path d="M12 5v14M5 12h14"/>'),
   matita: _svg('<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/>'),
   lente: _svg('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>'),

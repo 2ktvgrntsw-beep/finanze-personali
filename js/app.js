@@ -11,6 +11,7 @@ import { salvaBackupAuto, rilevaPerdita, ripristinaBackupAuto } from './services
 import { migraStrumentiSeNecessario, migraPlusvalenzeSeNecessario, allineaStrumenti, migraTipologieSeNecessario, allineaClassificazione, allineaCategorieInvestimenti } from './services/strumentiService.js';
 import { migraNaturaSeNecessario } from './services/naturaService.js';
 import { collegaFondoSeNecessario } from './services/fondoPensioneService.js';
+import { allineaAspetto } from './services/aspettoService.js';
 import { toast } from './core/utils.js';
 
 // Componenti (schermate)
@@ -30,6 +31,7 @@ import { renderInvestimenti } from './components/investimenti.js';
 import { renderDettaglioInvestimento, apriNuovoStrumento } from './components/dettaglioInvestimento.js';
 import { renderCategorie } from './components/categorie.js';
 import { renderImpostazioni } from './components/impostazioni.js';
+import { renderAspetto } from './components/aspetto.js';
 import { renderEnergia, renderEnergiaAnno } from './components/energia.js';
 import { renderStipendi, renderStipendiAnno, renderStipendioDettaglio, renderStipendiStorico, renderStipendiFondo } from './components/stipendi.js';
 import { renderFisco, renderFiscoDichiarazioni } from './components/fisco.js';
@@ -71,6 +73,7 @@ const registraRotte = () => {
   registerRoute('dettaglio-investimento', renderDettaglioInvestimento);
   registerRoute('categorie', renderCategorie);
   registerRoute('impostazioni', wrap(renderImpostazioni, 'Impostazioni'));
+  registerRoute('aspetto', renderAspetto);
   registerRoute('energia', renderEnergia);
   registerRoute('energia-anno', renderEnergiaAnno);
   registerRoute('stipendi', renderStipendi);
@@ -159,6 +162,7 @@ const boot = async () => {
       }
     }
 
+    await allineaAspetto();
     await ensureContoDefault();
     await sincronizzaPrestiti();        // crea/aggiorna le ricorrenze di mutuo e finanziamenti
     await generaScaduti();             // genera movimenti da ricorrenze scadute (solo dal presente)

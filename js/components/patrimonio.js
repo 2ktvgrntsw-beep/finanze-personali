@@ -22,8 +22,8 @@ import { toast } from '../core/utils.js';
 
 const ICONA_TIPO_ATT = { asset: UI_SVG.casa || iconaMacro('Casa'), investimenti: UI_SVG.investimento, risparmio: UI_SVG.risparmio, liquidita: UI_SVG.conto };
 const COLORE_ICONA = {
-  asset: 'rgba(110,91,255,.18)', investimenti: 'rgba(61,182,255,.18)',
-  risparmio: 'rgba(47,208,138,.16)', liquidita: 'var(--surface-2)',
+  asset: 'rgb(var(--violet-rgb)/.18)', investimenti: 'rgb(var(--accent-rgb)/.18)',
+  risparmio: 'rgb(var(--up-rgb)/.16)', liquidita: 'var(--surface-2)',
 };
 
 // stato dei gruppi conti aperti (default: tutti chiusi per compattezza)
@@ -131,7 +131,7 @@ export const renderPatrimonio = async (root) => {
       <div class="section-lbl"><span>Debiti</span></div>
       ${debiti.map(x => `
         <div class="patrow u-cur-pointer" data-go="${x.vai}">
-          <div class="icon" style="background:rgba(255,107,94,.15)">${x.icona}</div>
+          <div class="icon" style="background:rgb(var(--down-rgb)/.15)">${x.icona}</div>
           <div class="body">
             <div class="row1"><span class="name">${escapeHtml(x.nome)}</span><span class="amt neg num">−${fmtEUR(x.residuo)}</span></div>
             <div class="bar"><span style="width:${Math.max(1.5, x.pct)}%"></span></div>

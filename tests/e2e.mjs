@@ -298,6 +298,46 @@ try {
     ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
   }
 
+  console.log('\naspetto (3.96)');
+  {
+    errori.length = 0;
+    const html = () => page.evaluate(() => ({ ...document.documentElement.dataset, bg: getComputedStyle(document.body).backgroundColor }));
+    await page.goto(BASE + '#/aspetto');
+    const prima = await html();
+    ok('si parte dal tema Notte', prima.tema === 'notte' && prima.icone === 'uno' && prima.righe === 'comode', JSON.stringify(prima));
+    const sfondi = new Set([prima.bg]);
+    for (const t of ['ametista', 'carta', 'giorno']) {
+      await page.click(`.tema[data-val="${t}"]`);
+      await page.waitForSelector(`.tema.on[data-val="${t}"]`);
+      sfondi.add((await html()).bg);
+    }
+    ok('ogni tema cambia davvero lo sfondo', sfondi.size === 4, [...sfondi].join(' '));
+    await page.click('[data-scelta="icone"][data-val="gruppi"]');
+    await page.waitForSelector('[data-val="gruppi"].on');
+    const tinte = await page.$$eval('.mov svg.ig', e => e.map(x => getComputedStyle(x).color));
+    ok('icone: un colore per gruppo', new Set(tinte).size === tinte.length, tinte.join(' '));
+    await page.click('[data-scelta="righe"][data-val="compatte"]');
+    await page.waitForSelector('[data-val="compatte"].on');
+    ok('righe compatte ancora comode da toccare', await page.$eval('.mov', e => e.getBoundingClientRect().height) >= 44);
+    // il tema c'e' gia' prima che parta l'app, e si ritrova nei dati (quindi nel backup)
+    await page.evaluate(() => localStorage.removeItem('aspetto'));
+    await page.reload();
+    await page.waitForSelector('.tema.on[data-val="giorno"]');
+    const dopo = await html();
+    ok('la scelta sta nei dati, non solo nel telefono', dopo.tema === 'giorno' && dopo.righe === 'compatte', JSON.stringify(dopo));
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.click('#tema-auto');
+    await page.waitForFunction(() => document.documentElement.dataset.tema === 'notte');
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.waitForFunction(() => document.documentElement.dataset.tema === 'giorno');
+    ok('automatico: segue il telefono', true);
+    await page.click('.tema[data-val="notte"]');
+    await page.waitForSelector('.tema.on[data-val="notte"]');
+    await page.click('[data-val="uno"]'); await page.waitForSelector('[data-val="uno"].on');
+    await page.click('[data-val="comode"]'); await page.waitForSelector('[data-val="comode"].on');
+    ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
+  }
+
   console.log('\nscelta della categoria: i nomi stanno nel riquadro (3.91)');
   {
     const fuori = await page.evaluate(async () => {

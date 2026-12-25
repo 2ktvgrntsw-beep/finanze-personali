@@ -19,8 +19,8 @@ import {
 const FULMINE = '<svg viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11l-1 8.5L19.5 10H13z"/></svg>';
 const FASCE = [
   { k: 'f1', nome: 'F1 giorno', colore: '#1C3A6E' },
-  { k: 'f2', nome: 'F2 sera', colore: '#2E9BFF' },
-  { k: 'f3', nome: 'F3 notte', colore: '#7B6CFF' },
+  { k: 'f2', nome: 'F2 sera', colore: 'var(--g-blu)' },
+  { k: 'f3', nome: 'F3 notte', colore: 'var(--g-viola)' },
 ];
 
 // stato modulo
@@ -72,7 +72,7 @@ export const renderEnergia = async (root) => {
     </div>
 
     <!-- RIEPILOGO ANNO (titolo cliccabile -> pagina dettaglio mensile) -->
-    <div class="section-lbl u-mt-14">
+    <div class="section-lbl">
       <span class="lbl-link" id="apri-riepilogo" role="button">Riepilogo anno <span class="lbl-chev">›</span></span>
       <div class="eyear" id="ekpi-year">
         <button id="ekpi-prev" aria-label="Anno precedente">‹</button>
@@ -374,7 +374,7 @@ const _renderFornitori = (cont, fornAttuale) => {
         <span class="fr-nome">${escapeHtml(f.fornitore)}${attuale ? ' <span class="fr-badge">attuale</span>' : ''}</span>
         <span class="fr-val num">${fmtNum(f.eurKwh, 3)} €/kWh</span>
       </div>
-      <div class="fr-bar"><div class="fr-fill" style="width:${w}%;background:${migliore ? 'linear-gradient(90deg,#22E39A,#5FC3FF)' : 'linear-gradient(90deg,#1C7BE0,#2E9BFF)'}"></div></div>
+      <div class="fr-bar"><div class="fr-fill" style="width:${w}%;background:${migliore ? 'linear-gradient(90deg,var(--g-verde),var(--g-celeste))' : 'linear-gradient(90deg,var(--g-blu),var(--g-blu))'}"></div></div>
       <div class="fr-sub">'${f.dal.slice(2, 4)}–'${f.al.slice(2, 4)} · ${conta(f.n, 'bolletta', 'bollette')} · ${fmtNum(f.kwh)} kWh · ${fmtEUR(f.spesa)}</div>
     </div>`;
   }).join('') + `<div class="eprice-note u-mt-6">€/kWh medio · tutto compreso</div>`;

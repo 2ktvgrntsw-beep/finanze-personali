@@ -197,12 +197,12 @@ export const composizioneDi = (buste) => {
 };
 
 export const SEG_LORDO = [
-  { k: 'guadagnato', nome: 'Stipendio netto', colore: '#22E39A' },
-  { k: 'inps', nome: 'Contributi INPS', colore: '#2E9BFF' },
-  { k: 'irpef', nome: 'IRPEF', colore: '#FF3B5C' },
-  { k: 'addiz', nome: 'Addizionali', colore: '#FFB020' },
+  { k: 'guadagnato', nome: 'Stipendio netto', colore: 'var(--g-verde)' },
+  { k: 'inps', nome: 'Contributi INPS', colore: 'var(--g-blu)' },
+  { k: 'irpef', nome: 'IRPEF', colore: 'var(--g-rosso)' },
+  { k: 'addiz', nome: 'Addizionali', colore: 'var(--g-ambra)' },
   { k: 'altre', nome: 'Altre imposte', colore: '#B3123A' },
-  { k: 'cometa', nome: 'Cometa', colore: '#7B6CFF' },
+  { k: 'cometa', nome: 'Cometa', colore: 'var(--g-viola)' },
   { k: 'resto', nome: 'Non dettagliato', colore: '#5A6274' },
 ];
 
@@ -348,10 +348,10 @@ export const dettaglioFondoPerDatore = () => {
 
 // Segmenti (con colori) per le barre del fondo pensione.
 export const SEG_FONDO = [
-  { k: 'tfr', nome: 'TFR devoluto', colore: '#5FC3FF' },
-  { k: 'dip', nome: 'Cometa — mio', colore: '#22E39A' },
-  { k: 'az', nome: 'Cometa — datore', colore: '#FFB020' },
-  { k: 'vol', nome: 'Volontari', colore: '#9D8FFF' },
+  { k: 'tfr', nome: 'TFR devoluto', colore: 'var(--g-celeste)' },
+  { k: 'dip', nome: 'Cometa — mio', colore: 'var(--g-verde)' },
+  { k: 'az', nome: 'Cometa — datore', colore: 'var(--g-ambra)' },
+  { k: 'vol', nome: 'Volontari', colore: 'var(--g-lilla)' },
 ];
 
 export const MESI3 = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
@@ -584,10 +584,10 @@ export const creditiFuturi = (daAnno) => creditiInMaturazione(daAnno);
 // Tutte le imposte trattenute in busta, coi colori della home Fisco. Un rosso solo
 // (l'IRPEF): prima anche la tassazione separata era rossa, e due rossi non si distinguono.
 export const VOCI_IMPOSTE = [
-  { k: 'irpef', nome: 'IRPEF', colore: '#FF3B5C' },
-  { k: 'addReg', nome: 'Addizionale regionale', colore: '#FFB020' },
-  { k: 'addCom', nome: 'Addizionale comunale', colore: '#7B6CFF' },
-  { k: 'sost', nome: 'Imposta sostitutiva sui premi', colore: '#5FC3FF' },
+  { k: 'irpef', nome: 'IRPEF', colore: 'var(--g-rosso)' },
+  { k: 'addReg', nome: 'Addizionale regionale', colore: 'var(--g-ambra)' },
+  { k: 'addCom', nome: 'Addizionale comunale', colore: 'var(--g-viola)' },
+  { k: 'sost', nome: 'Imposta sostitutiva sui premi', colore: 'var(--g-celeste)' },
   { k: 'sep', nome: 'IRPEF a tassazione separata', colore: '#AEB7C4' },
 ];
 
@@ -595,13 +595,13 @@ export const VOCI_IMPOSTE = [
 // dichiarato: la somma torna sempre al totale di busta.
 export const dettaglioTrattenute = (b) => {
   const voci = [
-    ['Contributi INPS', b.contributi_inps, '#2E9BFF'],
-    ['IRPEF', b.irpef_netta, '#FF3B5C'],
-    ['Addizionale regionale', b.addizionale_regionale, '#FFB020'],
-    ['Addizionale comunale', b.addizionale_comunale, '#7B6CFF'],
+    ['Contributi INPS', b.contributi_inps, 'var(--g-blu)'],
+    ['IRPEF', b.irpef_netta, 'var(--g-rosso)'],
+    ['Addizionale regionale', b.addizionale_regionale, 'var(--g-ambra)'],
+    ['Addizionale comunale', b.addizionale_comunale, 'var(--g-viola)'],
     ['Imposta sostitutiva (premi)', b.imposta_sostitutiva, '#FF8A3D'],
     ['IRPEF tassazione separata', b.irpef_tass_separata, '#E2001A'],
-    ['Cometa — quota tua', b.cometa_dipendente, '#22E39A'],
+    ['Cometa — quota tua', b.cometa_dipendente, 'var(--g-verde)'],
     // 'altre_trattenute' (vecchie buste) contiene gli addebiti, che non sono trattenute
     ['Altre', Math.max(0, round2((b.altre_trattenute || 0) - (b.addebiti_netti || 0))), '#9AA7BD'],
   ].filter(v => v[1]).map(([nome, val, colore]) => ({ nome, val: round2(val), colore }));
