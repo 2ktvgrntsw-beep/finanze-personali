@@ -1,10 +1,10 @@
 // andamento.js — La card "Andamento" di Analisi e la pagina di dettaglio di ogni voce.
 // Solo disegno: i numeri vengono tutti da kpiService.
 
-import { escapeHtml, fmtEUR0, fmtNum, nomeMese, fmtGiornoMese, toast, todayISO, scalaTonda, fmtTacca } from '../core/utils.js';
+import { escapeHtml, fmtEUR0, fmtNum, nomeMese, fmtGiornoMese, toast, todayISO } from '../core/utils.js';
 import { navigate } from '../core/router.js';
 import { andamentoAnno, storicoKpi, kpiAnno, vocePer, unaTantumAnno, mattoniKpi, quotaObiettivo, obiettivoDi, obiettivoPredefinito, impostaObiettivo } from '../services/kpiService.js';
-import { apriSheet } from './shared.js';
+import { apriSheet, colonneAnniHTML } from './shared.js';
 import { UI_SVG } from '../core/icons.js';
 
 // ─── formati ────────────────────────────────────────────────────────────────
@@ -110,38 +110,11 @@ const LINK = {
 const _etichettaAnno = (k) => (k.periodo.parziale ? `${k.anno} · al ${_giornoMese(k.periodo.a)}`
   : k.incompleto ? `${k.anno} · da ${nomeMese(parseInt(k.incompleto.slice(5, 7), 10) - 1).slice(0, 3).toLowerCase()}` : k.anno);
 
-// Colonne per anno, dal più vecchio: una sola serie, un colore; la linea è l'obiettivo.
-const _grafico = (righe, def) => {
-  const dati = righe.slice().reverse().filter(k => k.valore != null);
-  if (dati.length < 2) return '';
-  const obiettivo = righe[0].obiettivo;
-  const W = 320, H = 164, top = 18, bottom = 22, left = 28;
-  const vals = dati.map(k => k.valore);
-  const rif = scalaTonda(Math.min(0, ...vals), Math.max(...vals, obiettivo || 0) || 1);
-  const { min, max } = rif;
-  const y = (v) => top + (max - v) / (max - min) * (H - top - bottom);
-  const passo = (W - left) / dati.length;
-  const larg = Math.max(4, Math.min(22, passo - 4));
-  const testi = dati.map(k => fmtKpi(k.valore, def.unita));
-  const tuttiValori = Math.max(...testi.map(t => t.length)) * 6.4 <= passo;
-  const barre = dati.map((k, i) => {
-    const x = left + i * passo + (passo - larg) / 2;
-    const y0 = y(0), y1 = y(k.valore);
-    const h = Math.max(1, Math.abs(y0 - y1));
-    const ultimo = i === dati.length - 1;
-    return `<g><title>${k.anno}: ${fmtKpi(k.valore, def.unita, true)}${def.unita !== '%' ? ' ' + def.unita : ''}</title>
-      <rect x="${x}" y="${Math.min(y0, y1)}" width="${larg}" height="${h}" rx="4" class="kpi-col ${ultimo ? 'on' : ''}"/>
-      <text x="${x + larg / 2}" y="${H - 6}" text-anchor="middle" class="kpi-ax">'${String(k.anno).slice(2)}</text>
-      ${ultimo || tuttiValori ? `<text x="${x + larg / 2}" y="${Math.min(y0, y1) - 5}" text-anchor="middle" class="${ultimo ? 'kpi-lab' : 'kpi-ax'}">${testi[i]}</text>` : ''}</g>`;
-  }).join('');
-  const griglia = rif.valori.map(v => (v === 0 ? '' : `<line x1="${left}" x2="${W}" y1="${y(v)}" y2="${y(v)}" class="kpi-base"/>`)
-    + `<text x="${left - 6}" y="${y(v) + 4}" text-anchor="end" class="kpi-ax">${fmtTacca(v, rif.passo)}</text>`).join('');
-  const linea = obiettivo != null && obiettivo <= max
-    ? `<line x1="${left}" x2="${W}" y1="${y(obiettivo)}" y2="${y(obiettivo)}" class="kpi-obj"/>` : '';
-  const legenda = linea ? `<div class="elegend"><span><i class="tratto"></i>${def.voce === 'desideri' ? 'tetto' : 'obiettivo'} ${_num(obiettivo)}${def.unita === '%' ? '%' : ` ${def.unita}`}</span></div>` : '';
-  return `${legenda}<svg class="kpi-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeHtml(def.etichetta)} per anno">
-    ${griglia}<line x1="${left}" x2="${W}" y1="${y(0)}" y2="${y(0)}" class="kpi-base"/>${linea}${barre}</svg>`;
-};
+const _grafico = (righe, def) => colonneAnniHTML(righe.slice().reverse().filter(k => k.valore != null), {
+  testo: (v) => fmtKpi(v, def.unita), esteso: (v) => fmtKpi(v, def.unita, true) + (def.unita !== '%' ? ' ' + def.unita : ''),
+  obiettivo: righe[0]?.obiettivo, etichetta: `${def.etichetta} per anno`,
+  nomeObiettivo: `${def.voce === 'desideri' ? 'tetto' : 'obiettivo'} ${_num(righe[0]?.obiettivo)}${def.unita === '%' ? '%' : ` ${def.unita}`}`,
+});
 
 // Sheet per cambiare l'obiettivo della voce (per i desideri: il tetto, lo stesso di Bisogni)
 const UNITA_OBIETTIVO = { risparmio: '% delle entrate', desideri: '% delle entrate', emergenza: 'mesi', investito: 'anni di spesa' };

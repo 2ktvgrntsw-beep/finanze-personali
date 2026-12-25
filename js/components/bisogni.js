@@ -2,7 +2,7 @@
 //
 // Ordine della pagina (scelto dall'utente, 3.40):
 //  1. bisogni/desideri del periodo, col grafico per mese nella stessa card (tocca un
-//     mese e la card mostra quello);
+//     mese: il dettaglio sta sotto, come in ogni grafico);
 //  2. il tetto: desideri in % delle ENTRATE (al netto delle una tantum), col grafico
 //     degli anni e la linea del tetto nella stessa card;
 //  3. elenco dei bisogni e "da classificare";
@@ -16,7 +16,9 @@
 import { state } from '../core/store.js';
 import { fmtEUR0, escapeHtml, nomeMese, toast, todayISO } from '../core/utils.js';
 import { navigate } from '../core/router.js';
-import { apriSheet } from './shared.js';
+import { dettaglioGraficoHTML } from '../core/sparkline.js';
+import { apriSheet, colonneAnniHTML } from './shared.js';
+import { _barreImpilate } from './energia.js';
 import { apriObiettivo } from './andamento.js';
 import { vocePer } from '../services/kpiService.js';
 import {
@@ -25,10 +27,11 @@ import {
 import { eAnnoFuturo } from '../services/movimentiService.js';
 import { bilancioAnnuale, quotaDesideriSuEntrate } from '../services/bilancioService.js';
 
+const NATURE = [{ k: 'B', nome: 'Bisogni', colore: 'var(--bisogni)' }, { k: 'D', nome: 'Desideri', colore: 'var(--desideri)' }, { k: 'N', nome: 'Da classificare', colore: 'var(--txt-3)' }];
 export const COL_NATURA = { B: 'var(--bisogni)', D: 'var(--desideri)', N: 'var(--txt-3)' };
 
 let _periodo = '12m';     // '12m' | 'AAAA'
-let _mese = null;         // indice del mese toccato nel grafico (solo la card in alto)
+let _annoQ = null;        // anno scelto nel grafico dei desideri negli anni
 const _aperte = { D: false, B: false };
 
 const _pad = (n) => String(n).padStart(2, '0');
@@ -64,23 +67,20 @@ const _anni = () => [...new Set(state.movimenti.filter(m => m.tipo === 'spesa' &
 
 export const renderBisogni = async (root, params = {}) => {
   document.getElementById('view-title').textContent = 'Bisogni e desideri';
-  if (params.anno) { _periodo = String(params.anno); _mese = null; }
+  if (params.anno) { _periodo = String(params.anno); }
   _disegna(root);
 };
 
 const _disegna = (root) => {
   const P = _periodi();
-  const agg = aggregaNatura(P.mesi);
+  const agg = aggregaNatura(P.mesi, P.a);
   const ora = vociTra(P.da, P.a), prima = vociTra(P.daP, P.aP);
   const tetto = tettoDesideri();
   const quota = quotaDesideriSuEntrate(P.da, P.a);
-  const sel = _mese !== null && _mese < P.mesi.length ? _mese : null;
 
-  // card in alto: periodo intero o mese toccato
-  const B = sel === null ? ora.B : agg.B[sel], D = sel === null ? ora.D : agg.D[sel], N = sel === null ? ora.N : agg.N[sel];
+  const { B, D, N } = ora;
   const T = B + D + N;
   const pct = (x) => T ? Math.round(x / T * 100) : 0;
-  const max = Math.max(1, ...P.mesi.map((_, i) => agg.B[i] + agg.D[i] + agg.N[i]));
 
   // liste "dove tagliare": voce, totale, €/mese, scarto col periodo prima
   const primaPer = new Map(prima.voci.map(v => [v.chiave, v.imp]));
@@ -111,11 +111,11 @@ const _disegna = (root) => {
       </div>`;
   };
 
-  // quota desideri sulle entrate, anno per anno (anni parziali più chiari)
+  // quota desideri sulle entrate, anno per anno
   const anni = bilancioAnnuale().filter(r => r.entrateOrdinarie > 0).sort((a, b) => a.anno.localeCompare(b.anno));
-  const primoAnno = state.movimenti.reduce((m, x) => (x.data < m ? x.data : m), '9999');
-  const quote = anni.map(r => ({ anno: r.anno, pct: r.desideri / r.entrateOrdinarie * 100, parziale: r.parziale || r.anno === primoAnno.slice(0, 4) && primoAnno.slice(5, 7) !== '01' }));
-  const maxQ = Math.max(tetto || 0, ...quote.map(q => q.pct), 1) * 1.1;
+  const quote = anni.map(r => ({ anno: r.anno, valore: r.desideri / r.entrateOrdinarie * 100, desideri: r.desideri, entrate: r.entrateOrdinarie }));
+  if (!quote.some(q => q.anno === _annoQ)) _annoQ = quote.at(-1)?.anno;
+  const qSel = quote.find(q => q.anno === _annoQ);
 
   // card tetto
   const pq = quota.pct;
@@ -136,15 +136,11 @@ const _disegna = (root) => {
         ${tetto ? `<div style="position:absolute;top:0;bottom:0;left:${tetto / scala * 100}%;width:2px;background:var(--txt)"></div>` : ''}
       </div>
       <div class="meta">${fmtEUR0(quota.desideri)} di desideri su ${fmtEUR0(quota.entrate)} di entrate${tetto ? (sopra ? ` · <span class="u-c-down">${fmtEUR0(quota.desideri - quota.entrate * tetto / 100)} sopra il tetto</span>` : ` · margine ${fmtEUR0(quota.entrate * tetto / 100 - quota.desideri)}`) : ''}</div>
-      <div class="meta ng-tit"><span>Desideri negli anni · % delle entrate</span>${tetto ? `<span class="elegend u-m-0"><span><i class="tratto"></i>tetto ${Math.round(tetto)}%</span></span>` : ''}</div>
-      <div style="position:relative;display:flex;align-items:flex-end;gap:5px;height:120px">
-        ${tetto ? `<div style="position:absolute;left:0;right:0;bottom:${tetto / maxQ * 100}%;border-top:1.5px dashed var(--txt-2)"></div>` : ''}
-        ${quote.map(q => `<div data-anno="${q.anno}" style="flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;cursor:pointer">
-          <span class="num" style="font-size:11px;color:${tetto && q.pct > tetto ? 'var(--down)' : 'var(--txt-2)'}">${Math.round(q.pct)}</span>
-          <div style="width:100%;height:${q.pct / maxQ * 100}%;background:var(--desideri);border-radius:3px 3px 0 0;opacity:${q.parziale ? .5 : 1};${_periodo === q.anno ? 'outline:1.5px solid var(--txt);outline-offset:1px;' : ''}"></div>
-        </div>`).join('')}
-      </div>
-      <div style="display:flex;gap:5px;margin-top:4px">${quote.map(q => `<span class="meta" style="flex:1;text-align:center;font-size:11px">'${q.anno.slice(2)}</span>`).join('')}</div>
+      <div class="meta ng-tit"><span>Desideri negli anni · % delle entrate</span></div>
+      ${colonneAnniHTML(quote, { testo: (v) => Math.round(v) + '%', etichetta: 'Desideri sulle entrate per anno', sel: _annoQ, tocco: true,
+    obiettivo: tetto || null, nomeObiettivo: `tetto ${Math.round(tetto)}%` })}
+      ${qSel ? `<div class="ebar-detail">${dettaglioGraficoHTML(qSel.anno, Math.round(qSel.valore) + '%', [
+    { nome: 'Desideri', valore: fmtEUR0(qSel.desideri) }, { nome: 'Entrate', valore: fmtEUR0(qSel.entrate) }])}</div>` : ''}
     </div>`;
 
   const daClass = daClassificare();
@@ -155,7 +151,7 @@ const _disegna = (root) => {
     </div>
 
     <div class="card">
-      <div class="meta">${sel !== null ? _lblMese(P.mesi[sel]) : escapeHtml(P.etichetta)} · spese ${fmtEUR0(T)}</div>
+      <div class="meta">${escapeHtml(P.etichetta)} · spese ${fmtEUR0(T)}</div>
       <div style="display:flex;height:10px;border-radius:5px;overflow:hidden;margin:12px 0 10px;background:var(--surface-2)">
         <div style="width:${T ? B / T * 100 : 0}%;background:var(--bisogni)"></div>
         <div style="width:${T ? D / T * 100 : 0}%;background:var(--desideri)"></div>
@@ -164,21 +160,14 @@ const _disegna = (root) => {
       <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
         <div><div class="meta"><span class="nat-dot" style="background:var(--bisogni)"></span>Bisogni</div>
           <div class="num" style="font-size:18px;font-weight:700">${fmtEUR0(B)}</div>
-          <div class="meta">${pct(B)}%${sel === null ? ` · ${fmtEUR0(B / P.nMesi)}/mese` : ''}</div></div>
+          <div class="meta">${pct(B)}% · ${fmtEUR0(B / P.nMesi)}/mese</div></div>
         <div><div class="meta"><span class="nat-dot" style="background:var(--desideri)"></span>Desideri</div>
           <div class="num" style="font-size:18px;font-weight:700">${fmtEUR0(D)}</div>
-          <div class="meta">${pct(D)}%${sel === null ? ` · ${fmtEUR0(D / P.nMesi)}/mese` : ''}</div></div>
+          <div class="meta">${pct(D)}% · ${fmtEUR0(D / P.nMesi)}/mese</div></div>
       </div>
       ${N ? `<div class="meta u-mt-10">Da classificare: <b class="num">${fmtEUR0(N)}</b></div>` : ''}
       <div class="meta u-mt-16">Per mese</div>
-      <div style="display:flex;align-items:flex-end;gap:4px;height:120px;margin-top:10px">
-        ${P.mesi.map((am, i) => `<div data-bar="${i}" style="flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;cursor:pointer;border-radius:3px;${sel === i ? 'outline:1.5px solid var(--accent);outline-offset:2px;' : ''}">
-          <div style="height:${agg.N[i] / max * 100}%;background:var(--txt-3)"></div>
-          <div style="height:${agg.D[i] / max * 100}%;background:var(--desideri)"></div>
-          <div style="height:${agg.B[i] / max * 100}%;background:var(--bisogni)"></div>
-        </div>`).join('')}
-      </div>
-      <div style="display:flex;gap:4px;margin-top:4px">${P.mesi.map(am => `<span class="meta u-f-1 u-ta-center u-fs-11">${nomeMese(+am.slice(5) - 1).slice(0, 1).toUpperCase()}</span>`).join('')}</div>
+      <div id="bis-mesi" class="u-mt-10"></div>
     </div>
 
     ${cardTetto}
@@ -198,9 +187,12 @@ const _disegna = (root) => {
   `;
 
   const r = () => _disegna(root);
-  root.querySelectorAll('[data-periodo]').forEach(el => el.addEventListener('click', () => { _periodo = el.dataset.periodo; _mese = null; r(); }));
-  root.querySelectorAll('[data-anno]').forEach(el => el.addEventListener('click', () => { _periodo = el.dataset.anno; _mese = null; r(); window.scrollTo(0, 0); }));
-  root.querySelectorAll('[data-bar]').forEach(el => el.addEventListener('click', () => { const i = +el.dataset.bar; _mese = _mese === i ? null : i; r(); }));
+  root.querySelectorAll('[data-periodo]').forEach(el => el.addEventListener('click', () => { _periodo = el.dataset.periodo; r(); }));
+  root.querySelectorAll('[data-anno]').forEach(el => el.addEventListener('click', () => { _annoQ = el.dataset.anno; r(); }));
+  _barreImpilate(root.querySelector('#bis-mesi'), P.mesi.map((am, i) => ({
+    label: nomeMese(+am.slice(5) - 1).slice(0, 3), titolo: `${nomeMese(+am.slice(5) - 1)} ${am.slice(0, 4)}`,
+    valori: { B: agg.B[i], D: agg.D[i], N: agg.N[i] }, tot: agg.B[i] + agg.D[i] + agg.N[i],
+  })), NATURE, fmtEUR0);
   root.querySelectorAll('[data-apri]').forEach(el => el.addEventListener('click', () => { _aperte[el.dataset.apri] = !_aperte[el.dataset.apri]; r(); }));
   root.querySelectorAll('[data-voce]').forEach(el => el.addEventListener('click', () => {
     const [macro, cat, sub] = el.dataset.voce.split(SEP);

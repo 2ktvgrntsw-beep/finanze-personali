@@ -11,7 +11,7 @@ import { fmtEUR, fmtEUR0, escapeHtml, nomeMese, annoDi, todayISO, conta, fmtCort
 import { UI_SVG } from '../core/icons.js';
 import { navigate, buildHash, indietro } from '../core/router.js';
 import { rigaMovimentoHTML, abilitaSwipeIndietro, barraSchedeHTML, agganciaSchede, grigliaBarreHTML, grigliaCategorieHTML } from './shared.js';
-import { spesePerAnno, aggregaPerLivello, soloSpese, tipoPrevalenteMacro, confrontoAnnoPrima, eUnaTantum, eAnnoFuturo } from '../services/movimentiService.js';
+import { spesePerAnno, aggregaPerLivello, soloSpese, tipoPrevalenteMacro, confrontoAnnoPrima, eUnaTantum, eDopoOggi, SENZA } from '../services/movimentiService.js';
 import { panieriSezioneHTML, bindPanieri } from './panieri.js';
 import { confrontoSezioneHTML, bindConfronto } from './confronto.js';
 import { listaMacro, categoriaHaSub } from '../services/categorieService.js';
@@ -26,7 +26,7 @@ let _cMacro = '', _cCat = '', _cSub = '', _cAnno = '', _cTipo = 'spesa';
 let _tagSel = new Set();   // tag selezionati per l'analisi incrociata
 let _tagQuery = '';       // testo digitato nella barra tag
 let _tagAnno = '';        // anno selezionato nel grafico a barre dell'analisi tag
-const SENZA_SUB = 'Senza sottocategoria';   // valore di `sub` nell'indirizzo per chi non ne ha
+const SENZA_SUB = SENZA.sub;   // valore di `sub` nell'indirizzo per chi non ne ha
 const ULTIMI = 10;        // movimenti mostrati in fondo alla pagina di una sottocategoria
 const _norm = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
@@ -110,7 +110,7 @@ const _renderCategoriaTempo = (body, root) => {
   for (const m of state.movimenti) {
     if (!nelRamo(m)) continue;
     const a = annoDi(m.data);
-    if (eAnnoFuturo(a)) continue;
+    if (eDopoOggi(m)) continue;
     perAnno[a] = (perAnno[a] || 0) + m.imp;
   }
   const anni = Object.keys(perAnno).sort();
@@ -149,7 +149,7 @@ const _renderCategoriaTempo = (body, root) => {
   }
 
   // sotto-voci per il drill — filtrate sull'ANNO SELEZIONATO (si aggiornano con le frecce)
-  const movAnno = state.movimenti.filter(m => nelRamo(m) && annoDi(m.data) === _cAnno)
+  const movAnno = state.movimenti.filter(m => nelRamo(m) && annoDi(m.data) === _cAnno && !eDopoOggi(m))
     .sort((x, y) => y.data.localeCompare(x.data));
   // in fondo al ramo (una sottocategoria, o una categoria che non ne ha) ci sono i movimenti
   const foglia = livello === 'movimenti' || (livello === 'sub' && !movAnno.some(m => m.sub));
@@ -157,7 +157,7 @@ const _renderCategoriaTempo = (body, root) => {
   if (!foglia) {
     const agg = {};
     for (const m of movAnno) {
-      const k = livello === 'cat' ? m.cat || '(senza)' : m.sub || SENZA_SUB;
+      const k = livello === 'cat' ? m.cat || SENZA.cat : m.sub || SENZA_SUB;
       agg[k] = (agg[k] || 0) + m.imp;
     }
     sottoVoci = Object.entries(agg).map(([nome, tot]) => ({ nome, tot })).sort((a, b) => b.tot - a.tot);
@@ -215,7 +215,7 @@ const _renderCategoriaTempo = (body, root) => {
   // drill nelle sotto-voci: naviga via hash (cronologia + swipe-back iOS)
   body.querySelectorAll('[data-drill]').forEach(el => el.addEventListener('click', () => {
     const raw = el.dataset.drill;
-    if (livello === 'cat') location.hash = buildHash('analisi', { macro: _cMacro, cat: raw === '(senza)' ? '' : raw });
+    if (livello === 'cat') location.hash = buildHash('analisi', { macro: _cMacro, cat: raw === SENZA.cat ? '' : raw });
     else location.hash = buildHash('analisi', { macro: _cMacro, cat: _cCat, sub: raw });
   }));
   body.querySelectorAll('[data-mov]').forEach(el => el.addEventListener('click', () => navigate('modifica', { id: el.dataset.mov })));
@@ -240,7 +240,7 @@ const _renderAnno = (body, root) => {
   const prev = idx > 0 ? anniDisp[idx - 1] : null;
   const next = idx < anniDisp.length - 1 ? anniDisp[idx + 1] : null;
 
-  const movAnno = state.movimenti.filter(m => m.data.startsWith(_annoSel));
+  const movAnno = state.movimenti.filter(m => m.data.startsWith(_annoSel) && !eDopoOggi(m));
   const speseAnno = soloSpese(movAnno);
   const totAnno = speseAnno.reduce((s, m) => s + m.imp, 0);
   const unaTantum = speseAnno.filter(eUnaTantum).reduce((s, m) => s + m.imp, 0);
@@ -342,7 +342,7 @@ const _renderTag = (body, root) => {
 
     // per categoria (sulla vista)
     const perMacro = {};
-    for (const m of speseVista) { const k = m.macro || '(senza)'; perMacro[k] = (perMacro[k] || 0) + m.imp; }
+    for (const m of speseVista) { const k = m.macro || SENZA.macro; perMacro[k] = (perMacro[k] || 0) + m.imp; }
     const cats = Object.entries(perMacro).sort((a, b) => b[1] - a[1]);
     const maxC = cats.length ? cats[0][1] : 1;
 

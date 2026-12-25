@@ -3,7 +3,7 @@
 // per anno, ripartizione fasce, serie prezzo. Il componente energia.js la consuma.
 
 import { state, refreshAll } from '../core/store.js';
-import { round2 } from '../core/utils.js';
+import { round2, partiIntere } from '../core/utils.js';
 import { dbBulkPut, dbAdd, dbDelete } from '../core/db.js';
 
 // i prezzi €/kWh hanno bisogno del terzo decimale (a due: 0,234 diventava 0,230)
@@ -63,7 +63,7 @@ const _aggrega = (anno, mesi) => {
   if (!mesi.length) return null;
   const s = (c) => mesi.reduce((t, r) => t + r[c], 0);
   const spesa = s('spesa'), kwh = s('kwh'), giorni = s('giorni');
-  const f1 = Math.round(s('f1')), f2 = Math.round(s('f2')), f3 = Math.round(s('f3'));
+  const [f1, f2, f3] = partiIntere([s('f1'), s('f2'), s('f3')], kwh);
   return {
     anno: String(anno), mesi: mesi.map(r => r.mese),
     spesa: round2(spesa), consumo: Math.round(kwh),
@@ -301,8 +301,8 @@ export const scomposizioneCostiMensile = (anno) => _mesiDi(anno).map(m => {
 
 // Consumo per fasce MESE PER MESE di un anno (per la pagina Riepilogo).
 export const serieFasceMensile = (anno) => _mesiDi(anno).map(m => {
-  const f1 = Math.round(m.f1), f2 = Math.round(m.f2), f3 = Math.round(m.f3);
-  return { mese: m.mese, label: mese3(m.mese), f1, f2, f3, tot: f1 + f2 + f3 };
+  const [f1, f2, f3] = partiIntere([m.f1, m.f2, m.f3], m.kwh);
+  return { mese: m.mese, label: mese3(m.mese), f1, f2, f3, tot: Math.round(m.kwh) };   // lo stesso numero della mappa
 }).filter(m => m.tot > 0);
 
 // Confronto fornitori: €/kWh medio (tutto compreso), consumo, spesa, periodo.

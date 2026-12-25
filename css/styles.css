@@ -1255,10 +1255,6 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 .efilters{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
 .echip{background:var(--surface-2);border:1px solid var(--line);color:var(--txt-2);font-size:12px;padding:7px 13px;border-radius:20px;cursor:pointer;white-space:nowrap}
 .echip.on{background:var(--accent-solid);color:#fff;border-color:var(--accent-solid)}
-.eyear-group{margin-bottom:8px}
-.eyear-head{display:flex;justify-content:space-between;align-items:baseline;padding:8px 4px}
-.eyear-head .yy{font-family:var(--font-disp);font-size:16px;font-weight:700}
-.eyear-head .yt{font-size:13px;color:var(--txt-2)}
 
 /* ═══ Selezione multipla: pulsante esci toolbar + bottoni sheet azioni ═══ */
 .sel-toolbar .sel-esci{background:none;padding:6px;display:flex;align-items:center;color:var(--txt-2)}
@@ -1481,14 +1477,6 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 .kpi-tab td{padding:7px 4px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
 .kpi-tab td:first-child{color:var(--txt-2)}
 /* v3.39 — Bilancio: grafico del tasso, tabella, dettaglio a cascata */
-.bil-ch{display:flex;align-items:stretch;gap:5px;margin-top:10px}
-.bil-col{flex:1;display:flex;flex-direction:column;align-items:center;cursor:pointer;min-width:0}
-.bil-col-v{font-size:11px;line-height:16px;letter-spacing:-.02em;white-space:nowrap}
-.bil-col-area{width:100%;display:flex;flex-direction:column;justify-content:flex-end;flex:none}
-.bil-col-bar{width:100%;background:var(--up);border-radius:3px 3px 0 0}
-.bil-col-neg{width:100%;border-top:1px solid var(--line);flex:none}
-.bil-col.on .bil-col-bar,.bil-col.on .bil-col-neg>div{outline:1.5px solid var(--txt);outline-offset:1px}
-.bil-ch-lbl{font-size:11px;color:var(--txt-3);margin-top:4px}
 .elegend i.tratto{width:14px;height:0;border-radius:0;border-top:1.5px dashed var(--txt-2);background:none}
 .ng-tit{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:16px 0 10px}
 .spark-testa{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
@@ -1550,16 +1538,6 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 .ritmo-leg i.lpr{border-top:1.5px dashed var(--violet-2)}
 
 /* ═══ Barra "dove sto col mese" (ripristinata nella 3.46, com'era fino alla 3.44) ═══ */
-.pace{margin-top:12px;background:var(--surface);border-radius:var(--r-md);padding:14px 16px;border:1px solid var(--line)}
-.pace .track{height:8px;background:var(--surface-3);border-radius:100px;overflow:hidden;position:relative}
-.pace .track>.fill{display:block;height:100%;border-radius:100px;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .5s ease}
-.pace .track>.marker{position:absolute;top:-3px;height:14px;width:2px;background:var(--txt);border-radius:2px}
-.pace.pace-slim{padding:6px 2px 2px}
-.pace.pace-slim .track{height:5px}
-/* La scala arriva al 200% del mese tipico, non al 100%: oltre il 100% il riempimento
-   vira sul rosso pieno — e' l'unico momento in cui quella barra ha qualcosa da dire. */
-.pace.over .track>.fill{background:linear-gradient(90deg,var(--accent-2),var(--down))}
-.pace.over .track{box-shadow:inset 0 0 0 1px rgb(var(--down-rgb)/.35)}
 
 /* 3.60 — header delle sottopagine come su iPhone: "‹ Madre" a sinistra, titolo
    CENTRATO e più leggero (prima titolo ed etichetta si leggevano come una frase) */
@@ -1763,7 +1741,7 @@ input.sw:checked::after{transform:translateX(20px)}
 .cf-nome{font-size:15px;font-weight:600;min-width:0;overflow-wrap:break-word}
 .cf-r1 b{font-size:15px;flex:none}
 .cf-r2{font-size:12.5px;color:var(--txt-2);margin:2px 0 7px}
-.cf-lato{display:grid;grid-template-columns:52px minmax(0,1fr) 62px;gap:8px;align-items:center;font-size:12px;color:var(--txt-3);line-height:18px}
+.cf-lato{display:grid;grid-template-columns:minmax(52px,max-content) minmax(0,1fr) 62px;gap:8px;align-items:center;font-size:12px;color:var(--txt-3);line-height:18px;white-space:nowrap}
 .cf-lato.ora{color:var(--txt)}
 .cf-lato b{text-align:right;font-weight:600}
 .cf-lato i{display:block;height:7px;border-radius:4px;background:var(--txt-3);min-width:2px}
@@ -1804,6 +1782,7 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 .mese-head .meta{flex:1}
 .mese-head i{font-style:normal;color:var(--txt-3);transition:transform .15s}
 .mese-head.on i{transform:rotate(90deg)}
+.mese-head.on+div>.card{margin-top:12px}
 
 /* ═══ Telefoni stretti ═══ */
 @media (max-width:359px){
@@ -1872,6 +1851,7 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 .escol:not(.sel) .ebar-wrap{filter:var(--spenta)}
 .escol.sel :is(.estot,.eslbl){color:var(--blue-2)}
 .yc-bars .yb > span{font-weight:600}
+.kpi-g{cursor:pointer}
 .kpi-col{fill:var(--barra)}
 .kpi-col.on{fill:var(--accent)}
 

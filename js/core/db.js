@@ -120,6 +120,25 @@ export const dbBulkPut = (store, items) => new Promise((res, rej) => {
   t.onerror = () => rej(t.error);
 });
 
+// Sostituisce il contenuto di piu' store IN UNA TRANSAZIONE SOLA (ripristino, 4.0): o
+// passa tutto o non cambia niente. Prima si svuotava e riscriveva uno store alla volta:
+// chiudendo l'app a meta' restavano elenchi vuoti.
+// `nuovi`: { store: [record] }; gli store che non ci sono non si toccano.
+export const dbSostituisci = (nuovi) => new Promise((res, rej) => {
+  const nomi = Object.keys(nuovi);
+  if (!nomi.length) return res(0);
+  const t = _db.transaction(nomi, 'readwrite');
+  t.oncomplete = () => res(nomi.length);
+  t.onabort = () => rej(t.error || new Error('Ripristino annullato: i dati di prima sono ancora al loro posto'));
+  try {
+    for (const nome of nomi) {
+      const os = t.objectStore(nome);
+      os.clear();
+      for (const r of nuovi[nome]) os.put(r);
+    }
+  } catch (e) { t.onabort = null; t.abort(); rej(e); }   // un record senza chiave: si annulla tutto
+});
+
 export const STORE_NAMES = Object.keys(STORES);
 export const closeDB = () => { if (_db) { _db.close(); _db = null; } };
 

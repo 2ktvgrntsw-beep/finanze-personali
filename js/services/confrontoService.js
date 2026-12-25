@@ -27,6 +27,13 @@ export const anniConfrontabili = (oggi = todayISO()) => {
 
 export const MIN_ANNI = 2, MAX_ANNI = 4;
 
+// Gli anni con cui si apre la pagina: gli ultimi due. A gennaio l'anno nuovo ha pochi
+// giorni e non dice nulla: si parte dai due completi (resta fra i pulsanti).
+export const anniPredefiniti = (anni, oggi = todayISO()) => {
+  const maturi = oggi.slice(5, 7) === '01' ? anni.filter(a => a < oggi.slice(0, 4)) : anni;
+  return (maturi.length >= MIN_ANNI ? maturi : anni).slice(-MIN_ANNI);
+};
+
 // Accende o spegne un anno fra quelli scelti: null se si uscirebbe dai limiti
 export const cambiaAnno = (scelti, anno) => {
   const nuovi = scelti.includes(anno) ? scelti.filter(a => a !== anno) : [...scelti, anno].sort();

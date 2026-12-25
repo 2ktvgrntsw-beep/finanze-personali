@@ -18,7 +18,7 @@ import {
 
 const FULMINE = '<svg viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11l-1 8.5L19.5 10H13z"/></svg>';
 const FASCE = [
-  { k: 'f1', nome: 'F1 giorno', colore: '#1C3A6E' },
+  { k: 'f1', nome: 'F1 giorno', colore: 'var(--g-ambra)' },
   { k: 'f2', nome: 'F2 sera', colore: 'var(--g-blu)' },
   { k: 'f3', nome: 'F3 notte', colore: 'var(--g-viola)' },
 ];
@@ -251,7 +251,7 @@ const _legendaHTML = (segmenti) => `<div class="elegend">${segmenti.map(s =>
 // Barre impilate GENERICHE, altezze PROPORZIONALI al totale. La selezione di una
 // barra (tap) evidenzia la colonna e mostra il dettaglio in un PANNELLO FISSO
 // sotto il grafico: niente popup che copre le barre.
-// dati: [{ label, valori: {k: v}, tot }] · segmenti: [{ k, nome, colore }]
+// dati: [{ label, titolo (se nel dettaglio serve piu' lungo), valori: {k: v}, tot }] · segmenti: [{ k, nome, colore }]
 export const _barreImpilate = (cont, dati, segmenti, fmtTip) => {
   if (!dati.length) { cont.innerHTML = '<div class="empty" style="padding:30px 0">Nessun dato</div>'; return; }
   const scala = scalaTonda(0, Math.max(...dati.map(d => d.tot), 1));
@@ -278,7 +278,7 @@ export const _barreImpilate = (cont, dati, segmenti, fmtTip) => {
   const seleziona = (i) => {
     area.querySelectorAll('.escol').forEach((c, j) => c.classList.toggle('sel', j === i));
     const d = dati[i];
-    detail.innerHTML = dettaglioGraficoHTML(d.label, fmtTip(d.tot), segmenti.filter(s => Math.abs(d.valori[s.k] || 0) >= 0.005)
+    detail.innerHTML = dettaglioGraficoHTML(d.titolo || d.label, fmtTip(d.tot), segmenti.filter(s => Math.abs(d.valori[s.k] || 0) >= 0.005)
       .map(s => ({ nome: s.nome, valore: fmtTip(d.valori[s.k]), colore: s.colore })));
   };
   area.querySelectorAll('[data-bar-idx]').forEach(col =>

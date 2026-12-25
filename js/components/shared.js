@@ -1,7 +1,7 @@
 // shared.js — Componenti UI riutilizzabili (bottom sheet, righe, selettori).
 
 import { iconaCategoria } from '../services/iconeService.js';
-import { escapeHtml, fmtEUR, fmtVar, fmtDataEstesa, todayISO, conta, fmtTacca } from '../core/utils.js';
+import { escapeHtml, fmtEUR, fmtVar, fmtDataEstesa, todayISO, conta, fmtTacca, fmtNum, scalaTonda } from '../core/utils.js';
 import { allineaAspetto } from '../services/aspettoService.js';
 import { iconaTipo } from '../core/icons.js';
 import { listaMacro, categorieDi, sottocategorieDi } from '../services/categorieService.js';
@@ -58,6 +58,56 @@ export const grigliaBarreHTML = ({ passo, valori, max }, alt) => {
   return `<div class="griglia-alt" style="height:${alt + 27}px"></div><div class="griglia" aria-hidden="true">${valori.map(v =>
     `<i style="bottom:${Math.round(v / max * alt)}px"><b class="num">${fmtTacca(v, passo)}</b></i>`).join('')}</div>`;
 };
+
+// Colonne per anno con lo zero dentro la scala (anche valori negativi) e, se c'e', la linea
+// dell'obiettivo: Andamento, Bilancio, Bisogni (4.0: prima erano tre disegni diversi).
+// `dati`: [{ anno, valore }] dal piu' vecchio; `sel` l'anno acceso (l'ultimo se manca); con
+// `tocco` ogni colonna porta data-anno e una zona di tocco alta quanto il grafico.
+export const colonneAnniHTML = (dati, { testo, esteso = testo, obiettivo = null, nomeObiettivo = '', etichetta, sel = null, tocco = false }) => {
+  if (dati.length < 2) return '';
+  const W = 320, H = 164, top = 18, bottom = 22, left = 28;
+  const vals = dati.map(k => k.valore);
+  const rif = scalaTonda(Math.min(0, ...vals), Math.max(...vals, obiettivo || 0) || 1);
+  const { min, max } = rif;
+  const y = (v) => top + (max - v) / (max - min) * (H - top - bottom);
+  const passo = (W - left) / dati.length;
+  const larg = Math.max(4, Math.min(22, passo - 4));
+  const testi = dati.map(k => testo(k.valore));
+  const tuttiValori = Math.max(...testi.map(t => t.length)) * 6.4 <= passo;
+  const acceso = sel ?? dati[dati.length - 1].anno;
+  const barre = dati.map((k, i) => {
+    const x = left + i * passo + (passo - larg) / 2, y0 = y(0), y1 = y(k.valore), su = k.anno === acceso;
+    return `<g ${tocco ? `data-anno="${k.anno}" class="kpi-g" role="button"` : ''}><title>${k.anno}: ${esteso(k.valore)}</title>
+      ${tocco ? `<rect x="${left + i * passo}" y="0" width="${passo}" height="${H}" fill="transparent"/>` : ''}
+      <rect x="${x}" y="${Math.min(y0, y1)}" width="${larg}" height="${Math.max(1, Math.abs(y0 - y1))}" rx="4" class="kpi-col ${su ? 'on' : ''}"/>
+      <text x="${x + larg / 2}" y="${H - 6}" text-anchor="middle" class="kpi-ax">'${String(k.anno).slice(2)}</text>
+      ${su || tuttiValori ? `<text x="${x + larg / 2}" y="${Math.min(y0, y1) - 5}" text-anchor="middle" class="${su ? 'kpi-lab' : 'kpi-ax'}">${testi[i]}</text>` : ''}</g>`;
+  }).join('');
+  const griglia = rif.valori.map(v => (v === 0 ? '' : `<line x1="${left}" x2="${W}" y1="${y(v)}" y2="${y(v)}" class="kpi-base"/>`)
+    + `<text x="${left - 6}" y="${y(v) + 4}" text-anchor="end" class="kpi-ax">${fmtTacca(v, rif.passo)}</text>`).join('');
+  const linea = obiettivo != null && obiettivo <= max
+    ? `<line x1="${left}" x2="${W}" y1="${y(obiettivo)}" y2="${y(obiettivo)}" class="kpi-obj"/>` : '';
+  return `${linea ? `<div class="elegend"><span><i class="tratto"></i>${nomeObiettivo}</span></div>` : ''}<svg class="kpi-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeHtml(etichetta)}">
+    ${griglia}<line x1="${left}" x2="${W}" y1="${y(0)}" y2="${y(0)}" class="kpi-base"/>${linea}${barre}</svg>`;
+};
+
+// Elenchi lunghi divisi in gruppi che si aprono (mesi nei Movimenti; dalla 4.0 anni nello
+// storico di buste e bollette): le righe di un gruppo chiuso non si disegnano.
+export const testaGruppoHTML = ({ chiave, titolo, n, valore = '' }, aperto) => `<div class="mese-head ${aperto ? 'on' : ''}" data-mese="${chiave}" role="button" aria-expanded="${aperto}">
+        <i>›</i><span>${titolo}</span><span class="meta">${fmtNum(n)}</span>
+        ${valore ? `<b class="num">${valore}</b>` : ''}</div>`;
+export const gruppiHTML = (gruppi, aperti) => gruppi.map(g => `${testaGruppoHTML(g, aperti.has(g.chiave))}
+      <div data-corpo="${g.chiave}">${aperti.has(g.chiave) ? g.corpo() : ''}</div>`).join('');
+// `dopo(corpo)`: aggancia i tocchi alle righe appena disegnate
+export const agganciaGruppi = (root, gruppi, aperti, dopo) => root.querySelectorAll('[data-mese]').forEach(h => h.addEventListener('click', () => {
+  const g = gruppi.find(x => x.chiave === h.dataset.mese), aperto = !aperti.has(g.chiave);
+  if (aperto) aperti.add(g.chiave); else aperti.delete(g.chiave);
+  h.classList.toggle('on', aperto);
+  h.setAttribute('aria-expanded', aperto);
+  const corpo = root.querySelector(`[data-corpo="${g.chiave}"]`);
+  corpo.innerHTML = aperto ? g.corpo() : '';
+  if (aperto) dopo(corpo);
+}));
 
 export const barraSchedeHTML = (voci, attiva) => `<div class="barra-schede" role="tablist">${voci.map(([t, n]) =>
   `<button data-t="${t}" role="tab" aria-selected="${t === attiva}" class="${t === attiva ? 'on' : ''}">${n}</button>`).join('')}</div>`;

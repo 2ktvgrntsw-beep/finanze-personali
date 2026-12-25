@@ -7,7 +7,7 @@ import { iconaCategoria } from '../services/iconeService.js';
 import { state, movimentiDelMese } from '../core/store.js';
 import { fmtEUR, fmtPct, fmtVar, nomeMese, escapeHtml, toISO, toAnnomese } from '../core/utils.js';
 import { navigate, buildHash, indietro } from '../core/router.js';
-import { aggregaPerLivello, soloSpese } from '../services/movimentiService.js';
+import { aggregaPerLivello, soloSpese, SENZA } from '../services/movimentiService.js';
 import { categoriaHaSub } from '../services/categorieService.js';
 import { abilitaSwipeIndietro } from './shared.js';
 
@@ -64,13 +64,13 @@ export const renderDrill = async (root, params) => {
   const maxTot = righe.length ? righe[0].totale : 1;
 
   const righeHTML = righe.length ? righe.map(r => {
-    const chiave = r.chiave === '(senza)' ? '' : r.chiave;
+    const chiave = r.chiave === SENZA[livello] ? '' : r.chiave;
     const foglia = livello === 'sub' || (livello === 'cat' && !categoriaHaSub(macro, chiave));
     const drillTarget = foglia
-      ? buildHash('movimenti', { macro, cat: livello === 'cat' ? chiave : cat, sub: livello === 'sub' ? chiave : '', periodo, mese })
+      ? buildHash('movimenti', { macro, cat: livello === 'cat' ? chiave : cat, sub: livello === 'sub' ? chiave || '__vuota__' : '', periodo, mese })
       : buildHash('drill', { macro, cat: chiave, periodo, mese });
     const movTarget = buildHash('movimenti', {
-      macro, cat: livello === 'cat' ? chiave : cat, sub: livello === 'sub' ? chiave : '', periodo, mese,
+      macro, cat: livello === 'cat' ? chiave : cat, sub: livello === 'sub' ? chiave || '__vuota__' : '', periodo, mese,
     });
     return `
       <div class="catrow">

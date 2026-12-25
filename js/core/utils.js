@@ -60,6 +60,17 @@ export const fmtTacca = (v, passo) => {
   return fmtNum(v / d, Number.isInteger(v / d) ? 0 : dec(passo / d)) + u;
 };
 
+// Parti intere che sommano ESATTAMENTE al totale arrotondato: chi ha la parte decimale piu'
+// alta prende l'unita' che avanza. Senza, 85,6 + 94,6 + 66,8 = 247 diventava 86 + 95 + 67 = 248.
+export const partiIntere = (parti, tot) => {
+  const somma = parti.reduce((t, v) => t + v, 0), meta = Math.round(tot);
+  if (!somma) return parti.map(() => 0);
+  const esatte = parti.map(v => v / somma * meta), out = esatte.map(Math.floor);
+  const ordine = esatte.map((v, i) => [v - out[i], i]).sort((a, b) => b[0] - a[0]);
+  for (let i = 0, resto = meta - out.reduce((t, v) => t + v, 0); i < resto; i++) out[ordine[i][1]]++;
+  return out;
+};
+
 // "1 bolletta", "5 bollette", "1.234 movimenti": mai "1 bollette"
 export const conta = (n, uno, molti) => `${fmtNum(n)} ${Number(n) === 1 ? uno : molti}`;
 

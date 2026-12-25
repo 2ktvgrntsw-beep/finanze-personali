@@ -12,7 +12,7 @@ import {
 import { areaGrafico, dettaglioGraficoHTML, scorriGrafico, spostaSelezione } from '../core/sparkline.js';
 import { calcolaDelta, ripristinaDaFile, PERIODI, barraSchedeHTML, agganciaSchede } from './shared.js';
 import { ritmoMese, ritmoAnno } from '../services/ritmoService.js';
-import { giorniDaUltimoBackupExcel, backupDaFare } from '../services/backupService.js';
+import { giorniDaUltimoBackup, backupDaFare } from '../services/backupService.js';
 
 // stato locale della schermata (periodo selezionato)
 let _periodo = 'mese';                 // 'settimana' | 'mese' | 'anno'
@@ -68,24 +68,6 @@ export const renderSpese = async (root) => {
     if (d) deltaHTML = `<div class="delta ${d.classe} num">${meseInCorso ? d.testo.replace('mese tipico', 'ritmo abituale') : d.testo}</div>`;
   }
 
-  // barra "dove sto col mese": solo il filo con la tacca, niente testi (compatta)
-  let paceHTML = '';
-  if (meseInCorso) {
-    const giorniMese = new Date(parseInt(anno), parseInt(mese), 0).getDate();
-    const pctTempo = Math.round(giorno / giorniMese * 100);
-    const media = baselineSpeseMensile(_meseCorrente);
-    const pctSpeso = media > 0 ? Math.round(tot.spese / media * 100) : 0;
-    // La barra NON si ferma al 100%. Tapparla li' voleva dire spegnere l'informazione
-    // proprio nel mese in cui stai sforando: adesso oltre il mese tipico continua a
-    // crescere (fino a 200%, poi satura) e cambia colore, cosi' si vede di quanto.
-    const oltre = pctSpeso > 100;
-    const largh = Math.min(pctSpeso, 200) / 2;   // 200% = barra piena
-    paceHTML = `
-      <div class="pace pace-slim ${oltre ? 'over' : ''}" title="Speso ${pctSpeso}% del mese tipico · giorno ${giorno}/${giorniMese}">
-        <div class="track"><span class="fill" style="width:${oltre ? largh : pctSpeso / 2}%"></span><span class="marker" style="left:${pctTempo / 2}%"></span></div>
-      </div>`;
-  }
-
   // lista categorie a barre
   const righe = aggregaPerLivello(movs, 'macro');
   const maxTot = righe.length ? righe[0].totale : 1;
@@ -104,7 +86,7 @@ export const renderSpese = async (root) => {
     </div>`).join('') : '<div class="empty">Nessuna spesa in questo periodo</div>';
 
   // promemoria backup (3.61): i dati vivono solo sul telefono e iOS può cancellarli
-  const giorniBk = await giorniDaUltimoBackupExcel();
+  const giorniBk = await giorniDaUltimoBackup();
   const avvisoBackup = backupDaFare(giorniBk) ? `
     <div class="avviso-backup" id="avviso-backup" role="button">
       <span>${giorniBk === null ? 'Nessun backup esportato' : `Ultimo backup ${giorniBk} giorni fa`}</span>
@@ -137,7 +119,6 @@ export const renderSpese = async (root) => {
 
     ${ritmo ? `<div class="spark-wrap ${_graficoAperto ? 'open' : ''}" id="spark-wrap">${_periodo === 'anno' ? _ritmoCard(ritmo, anno, String(parseInt(anno) - 1)) : _ritmoCard(ritmo, nomeMese(parseInt(mese) - 1), nomeMese((parseInt(mese) + 10) % 12))}</div>` : ''}
 
-    ${paceHTML}
 
 
     <div class="section-lbl"><span>Per categoria</span></div>

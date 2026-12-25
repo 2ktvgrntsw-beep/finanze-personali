@@ -1927,7 +1927,7 @@ console.log('\nLinee di riferimento nei grafici (3.92)');
   const { costruisciSparkline } = await import('../js/core/sparkline.js');
   const { svg } = costruisciSparkline([335000, 380000, 412000].map((x, i) => ({ label: String(i), valore: x })), { scala: true });
   ok('curva: linee tonde che la contengono', svg.includes('>320k<') && svg.includes('>420k<') && (svg.match(/spark-riga/g) || []).length === 6);
-  const comp = ['energia', 'analisi', 'spese', 'andamento'].map(f => readFileSync(new URL(`../js/components/${f}.js`, import.meta.url), 'utf8'));
+  const comp = ['energia', 'analisi', 'spese', 'shared'].map(f => readFileSync(new URL(`../js/components/${f}.js`, import.meta.url), 'utf8'));
   ok('barre, KPI e ritmo usano la stessa regola', comp.every(s => /scalaTonda\(/.test(s)));
 }
 
@@ -2016,6 +2016,85 @@ console.log('\nIcone di categorie e sottocategorie (3.97)');
   ok('le pagine chiedono l\'icona solo a iconaCategoria', !/iconaMacro\((?!'Casa'\))/.test(comp));
   const ex = readFileSync(new URL('../js/services/excelService.js', import.meta.url), 'utf8');
   ok('l\'icona scelta va e torna dall\'Excel', /Icona: c\.icona/.test(ex) && /icona: r\.Icona/.test(ex));
+}
+
+console.log('\nVersione 4.0: backup, date future, grafici uguali');
+{
+  const X = await import('../js/services/excelService.js'), B = await import('../js/services/backupService.js'), M = await import('../js/services/movimentiService.js');
+  const P = await import('../js/services/patrimonioService.js'), CF = await import('../js/services/confrontoService.js'), E = await import('../js/services/energiaService.js');
+  const U = await import('../js/core/utils.js'), PN = await import('../js/services/panieriService.js');
+  const leggi = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  const { state } = await import('../js/core/store.js');
+  const prima = { ...state };
+
+  // Excel: esportato e riletto, ogni store del backup torna identico (come in un foglio vero:
+  // tutte le righe hanno tutte le colonne, quelle senza valore sono '')
+  const dati = backupProva();
+  dati.regole = [{ id: 'reg1', nome: 'Prova' }]; dati.snapshot = [{ id: '2026-01', annomese: '2026-01', data: '2026-01-31', netto: 10.5, fondoIncluso: true }];
+  dati.tag = [{ id: 't1', nome: 'prova', colore: '' }]; dati.eventiMutuo = [{ id: 'e1', tipo: 'estinzione_parziale', importo: 100, data: '2026-01-10', riferimento: 'mutuo-principale' }];
+  dati.movimenti[0].strumentoId = 'str1';
+  // i valori sottintesi, che il foglio scrive per esteso
+  for (const r of [...dati.mutuo, ...dati.finanziamenti]) r.generaRicorrenza = true;
+  for (const r of dati.finanziamenti) { r.giorno_addebito ??= 1; r.attivo ??= true; }
+  for (const r of dati.bollette) r.origine ??= 'backup';
+  const fogli = new Map(X.fogliBackup(dati).map(([nome, righe]) => {
+    const colonne = [...new Set(righe.flatMap(r => Object.keys(r)))];
+    return [nome, righe.map(r => Object.fromEntries(colonne.map(c => [c, r[c] ?? ''])))];
+  }));
+  ok('Excel: nessuna cella con oggetti o oltre il limite', [...fogli.values()].flat().every(r => Object.values(r).every(v => typeof v !== 'object' && String(v).length < 32767)));
+  const { nuovi, preservati } = X.datiDaFogli((n) => fogli.get(n) || []);
+  // campi vuoti (null, '', assenti) valgono uguale: l'app li legge allo stesso modo
+  const pulito = (v) => (Array.isArray(v) ? v.map(pulito) : v && typeof v === 'object'
+    ? Object.fromEntries(Object.entries(v).filter(([, x]) => x !== null && x !== '' && x !== undefined && x !== false).sort(([a], [b]) => a.localeCompare(b)).map(([k, x]) => [k, pulito(x)])) : v);
+  const chiaveDi = (r) => String(r.id ?? r.chiave ?? r.anno);
+  const ordinati = (righe) => JSON.stringify(righe.map(pulito).sort((a, b) => chiaveDi(a).localeCompare(chiaveDi(b))));
+  for (const s of B.STORE_DATI) {
+    const a = ordinati(dati[s]), b = ordinati(nuovi[s] || []);
+    let i = 0; while (a[i] === b[i] && i < a.length) i++;
+    ok(`Excel: '${s}' va e torna identico`, a === b, `${a.slice(Math.max(0, i - 60), i + 60)}  <>  ${b.slice(Math.max(0, i - 60), i + 60)}`);
+  }
+  ok('Excel: nessuno store dimenticato', !preservati.length, preservati.join());
+  const strano = { id: 'x', n: null, v: '', t: 'null', q: '"virgolette', p: '[1]', o: { a: [1, { b: 'c' }] }, z: 0, f: false, lungo: 'a'.repeat(70000) };
+  ok('colonne grezze: nulli, testi che sembrano JSON e testi lunghissimi', JSON.stringify(X.daColonneGrezze(X.colonneGrezze(strano))) === JSON.stringify(strano));
+  const vecchio = X.datiDaFogli((n) => (n === 'Conti' ? [{ Nome: 'Uno', Tipo: 'liquidita', SaldoIniziale: 5, DataSaldo: '2026-01-01', Attivo: true }] : []));
+  ok('file di prima della 4.0: si tocca solo quello che contiene', Object.keys(vecchio.nuovi).join() === 'conti' && vecchio.nuovi.conti[0].id && vecchio.preservati.includes('stipendi'));
+
+  // il promemoria lo spegne solo il backup completo; i ripristini in una transazione sola
+  const imp = leggi('js/components/impostazioni.js'), bk = leggi('js/services/backupService.js'), xl = leggi('js/services/excelService.js');
+  ok('Esporta Excel non spegne il promemoria', imp.split('registraBackupFatto()').length === 2 && /esportaJSON\(\);\s*await registraBackupFatto\(\)/.test(imp));
+  ok('ripristino: mai svuotare uno store alla volta', !/dbClear|dbBulkPut/.test(bk + xl) && bk.split('dbSostituisci(').length === 3);
+
+  // patrimonio: con una rilevazione di questo mese l'ultimo punto resta il netto di oggi
+  const am = U.oggiAnnomese(), oggi = U.todayISO(), c = { id: 'c1', nome: 'Prova', tipo: 'liquidita', saldo_iniziale: 0 };
+  Object.assign(state, { conti: [c], _idxContoByNome: { Prova: c }, stipendi: [], mutuo: null, finanziamenti: [], snapshot: [{ id: am, annomese: am, netto: 5 }],
+    movimenti: [{ id: 'm1', data: `${am}-01`, annomese: am, tipo: 'entrata', imp: 100, conto: 'Prova', tag: [] }] });
+  const ultimo = P.serieStoricoPatrimonio().punti.at(-1);
+  ok('patrimonio: la linea finisce sul totale scritto in alto', ultimo.valore === P.patrimonioNetto() && ultimo.valore === 100 && !ultimo.stima, JSON.stringify(ultimo));
+
+  // una spesa gia' datata piu' avanti non entra nelle analisi "fino a oggi"
+  const sp = (data, imp) => ({ id: data, data, annomese: data.slice(0, 7), tipo: 'spesa', macro: 'Casa', cat: 'Utenze', sub: '', imp, tag: [] });
+  state.movimenti = [sp('2025-01-02', 10), sp('2026-01-02', 40), sp('2027-01-12', 190)];
+  ok('anno nuovo con sole spese future: non compare ancora', M.spesePerAnno('2027-01-03').map(d => d.anno).join() === '2025,2026');
+  ok('...e niente −100%', M.confrontoAnnoPrima(m => m.tipo === 'spesa', '2027', '2027-01-03').pct === null);
+  ok('...ne\' nei panieri', PN.sommaPaniere([{ macro: 'Casa' }], '2027', '2027-01-03').tot === 0 && PN.analisiPaniere([{ macro: 'Casa' }], '2027-01-03').anni.length === 2);
+  ok('dal giorno giusto conta', M.spesePerAnno('2027-01-12').at(-1).totale === 190);
+  ok('voce senza nome: dice cosa manca', M.aggregaPerLivello(state.movimenti, 'sub')[0].chiave === 'Senza sottocategoria');
+
+  ok('Confronta: a gennaio parte dai due anni completi, da febbraio dall\'anno in corso', CF.anniPredefiniti(['2024', '2025', '2026', '2027'], '2027-01-20').join() === '2025,2026'
+    && CF.anniPredefiniti(['2024', '2025', '2026', '2027'], '2027-02-01').join() === '2026,2027' && CF.anniPredefiniti(['2026', '2027'], '2027-01-20').join() === '2026,2027');
+
+  // energia: il mese ha lo stesso numero nelle barre e nella mappa, e le fasce lo sommano
+  ok('parti intere che sommano al totale', U.partiIntere([85.6, 94.6, 66.8], 247).join() === '86,94,67' && U.partiIntere([0, 0], 5).join() === '0,0');
+  Object.assign(state, { bollette: dati.bollette, consumiMensili: dati.consumiMensili });
+  const { celle } = E.heatmapConsumi(), storti = [];
+  for (const anno of E.anniDisponibili()) for (const m of E.serieFasceMensile(anno)) {
+    if (celle[`${anno}-${m.mese}`] !== m.tot || m.f1 + m.f2 + m.f3 !== m.tot) storti.push(`${anno}-${m.mese}: ${celle[`${anno}-${m.mese}`]} ${m.tot}`);
+  }
+  ok('energia: barre del mese e mappa dicono lo stesso numero', !storti.length, storti.join(' | '));
+  Object.assign(state, prima);
+
+  const comp = readdirSync(new URL('../js/components/', import.meta.url)).map(f => leggi('js/components/' + f)).join('\n');
+  ok('colonne per anno: un disegno solo', comp.split('class="kpi-chart"').length === 2 && !/height:120px/.test(comp));
 }
 
 console.log(`\n${passati} passati, ${falliti} falliti\n`);

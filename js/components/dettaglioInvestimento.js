@@ -59,7 +59,7 @@ const _renderStrumento = (root, id) => {
   const rerender = () => _renderStrumento(root, id);
   const storia = storiaDi(s);
   const nVers = versamentiDi(s).length;
-  const lista = _mostraTutto ? storia : storia.slice(0, 15);
+  const lista = _mostraTutto || storia.length <= 20 ? storia : storia.slice(0, 15);   // mai un pulsante per una riga sola
   const punti = _punti([s]);
 
   root.innerHTML = `
@@ -92,7 +92,7 @@ const _renderStrumento = (root, id) => {
           <div class="conto-chev">${r.evento ? '✕' : '›'}</div>
         </div>`).join('') || '<div class="empty u-p-8-0">Nessun movimento</div>'}
     </div>
-    ${storia.length > 15 && !_mostraTutto ? `<button class="btn btn-secondary" id="tutto">Mostra tutte le righe (${storia.length})</button>` : ''}
+    ${lista.length < storia.length ? `<button class="btn btn-secondary u-mb-12" id="tutto">Mostra tutte le righe (${storia.length})</button>` : ''}
 
     <button class="btn btn-secondary" id="gestisci">Rinomina, chiudi o elimina</button>
   `;

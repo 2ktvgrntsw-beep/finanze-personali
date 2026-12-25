@@ -12,7 +12,7 @@ import { migraStrumentiSeNecessario, migraPlusvalenzeSeNecessario, allineaStrume
 import { migraNaturaSeNecessario } from './services/naturaService.js';
 import { collegaFondoSeNecessario } from './services/fondoPensioneService.js';
 import { allineaAspetto } from './services/aspettoService.js';
-import { toast } from './core/utils.js';
+import { toast, todayISO } from './core/utils.js';
 
 // Componenti (schermate)
 import { renderSpese } from './components/spese.js';
@@ -131,6 +131,21 @@ const costruisciChrome = () => {
   nav.querySelectorAll('a').forEach(a => a.addEventListener('click', () => vaiTab(a.dataset.route)));
 };
 
+// NUOVO GIORNO (4.0). iOS puo' tenere l'app aperta in sottofondo per giorni: rate e
+// ricorrenze scadute si registravano solo all'avvio, quindi arrivavano in ritardo, e "oggi"
+// restava quello di quando era stata aperta. Tornando in primo piano in un altro giorno
+// si riparte da capo (stessa pagina), tranne con un modulo o una scheda aperti: si
+// perderebbe quello che si sta scrivendo, e si riprova al ritorno dopo.
+const ROTTE_MODULO = ['nuovo', 'modifica', 'stipendio-nuovo', 'bolletta-nuova'];
+const seguiNuovoGiorno = () => {
+  const avvio = todayISO();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || todayISO() === avvio) return;
+    if (ROTTE_MODULO.includes(currentRoute()?.name) || document.querySelector('.sheet-bg')) return;
+    location.reload();
+  });
+};
+
 const boot = async () => {
   try {
     // notificatore utente per gli errori di scrittura DB (safeWrite -> toast)
@@ -187,6 +202,7 @@ const boot = async () => {
     costruisciChrome();
     registraRotte();
     initRouter();
+    seguiNuovoGiorno();
 
     // BACKUP AUTOMATICO INTERNO: salva una copia di sicurezza a ogni avvio (non blocca l'avvio)
     salvaBackupAuto().catch(e => console.warn('Backup automatico non riuscito:', e));

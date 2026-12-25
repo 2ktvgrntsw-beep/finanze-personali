@@ -6,7 +6,7 @@ import { fmtEUR, escapeHtml, round2, fmtNum, conta } from '../core/utils.js';
 import { navigate, currentRoute } from '../core/router.js';
 import { toast } from '../core/utils.js';
 import { safeWrite } from '../core/db.js';
-import { conferma } from './shared.js';
+import { conferma, gruppiHTML, agganciaGruppi } from './shared.js';
 import {
   bollettaById, kpiBolletta, composizioneBolletta, componiBolletta, giorniTra, salvaBolletta, eliminaBolletta,
   fornitoriUsati, bolletteComplete, anniDisponibili, mese3, bolletteOrdinate,
@@ -265,6 +265,7 @@ export const renderBollettaDettaglio = async (root) => {
 // STORICO — tutte le bollette, raggruppate per anno, con filtro fornitore
 // ═══════════════════════════════════════════════════════════════════════════
 let _filtroForn = null;
+let _anniAperti = null;   // gli anni aperti, ricordati tornando da una bolletta
 
 export const renderBolletteStorico = async (root) => {
   document.getElementById('view-title').textContent = 'Storico';
@@ -274,22 +275,21 @@ export const renderBolletteStorico = async (root) => {
   const bollFiltrate = (anno) => bolletteComplete()
     .filter(b => b.al.startsWith(anno))
     .filter(b => !_filtroForn || b.fornitore === _filtroForn);
+  if (!_anniAperti) _anniAperti = new Set([anni[0]]);
+  const gruppi = anni.map(anno => [anno, bollFiltrate(anno)]).filter(([, b]) => b.length).map(([anno, boll]) => ({
+    chiave: anno, titolo: anno, n: boll.length,
+    valore: `${fmtEUR(boll.reduce((s, b) => s + b.totale, 0))} · ${fmtNum(boll.reduce((s, b) => s + b.kwhTot, 0))} kWh`,
+    corpo: () => `<div class="card u-p-0">${boll.map(b => _rigaBollettaHTML(b)).join('<div class="divider"></div>')}</div>`,
+  }));
+  // con un fornitore scelto si vede subito qualcosa, anche se i suoi anni erano chiusi
+  if (gruppi.length && !gruppi.some(g => _anniAperti.has(g.chiave))) _anniAperti.add(gruppi[0].chiave);
 
   root.innerHTML = `
     <div class="efilters" id="efilters">
       <div class="echip ${!_filtroForn ? 'on' : ''}" data-forn="">Tutti</div>
       ${fornitori.map(f => `<div class="echip ${_filtroForn === f ? 'on' : ''}" data-forn="${escapeHtml(f)}">${escapeHtml(f)}</div>`).join('')}
     </div>
-    ${anni.map(anno => {
-      const boll = bollFiltrate(anno);
-      if (!boll.length) return '';
-      const spesa = boll.reduce((s, b) => s + b.totale, 0);
-      const cons = boll.reduce((s, b) => s + b.kwhTot, 0);
-      return `<div class="eyear-group">
-        <div class="eyear-head"><span class="yy">${anno}</span><span class="yt num">${fmtEUR(spesa)} · ${fmtNum(cons)} kWh</span></div>
-        <div class="card u-p-0">${boll.map(b => _rigaBollettaHTML(b)).join('<div class="divider"></div>')}</div>
-      </div>`;
-    }).join('')}
+    ${gruppiHTML(gruppi, _anniAperti)}
   `;
 
   root.querySelector('#efilters').addEventListener('click', (e) => {
@@ -297,6 +297,8 @@ export const renderBolletteStorico = async (root) => {
     _filtroForn = chip.dataset.forn || null;
     renderBolletteStorico(root);
   });
-  root.querySelectorAll('[data-bolletta]').forEach(el =>
-    el.addEventListener('click', () => navigate('bolletta-dettaglio', { id: el.dataset.bolletta })));
+  const aggancia = (el) => el.querySelectorAll('[data-bolletta]').forEach(x =>
+    x.addEventListener('click', () => navigate('bolletta-dettaglio', { id: x.dataset.bolletta })));
+  aggancia(root);
+  agganciaGruppi(root, gruppi, _anniAperti, aggancia);
 };

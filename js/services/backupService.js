@@ -2,9 +2,9 @@
 // A ogni avvio salva una copia compatta di tutti i dati in uno store separato ('meta',
 // chiave dedicata). Se all'avvio i dati principali risultano vuoti MA esiste una copia,
 // propone il ripristino. Copre bug/corruzioni/azzeramenti; NON copre lo "sfratto" di iOS
-// (che cancella tutto il contenitore) — per quello serve il backup Excel.
+// (che cancella tutto il contenitore) — per quello serve il backup completo.
 
-import { dbAll, dbAdd, dbGet, dbBulkPut, dbClear } from '../core/db.js';
+import { dbAll, dbAdd, dbGet, dbSostituisci } from '../core/db.js';
 import { refreshAll } from '../core/store.js';
 import { dopoRipristino } from './strumentiService.js';
 
@@ -13,7 +13,7 @@ const CHIAVE_ULTIMO_EXCEL = '_ultimo_backup_excel';
 // TUTTI gli store con dati dell'utente ('meta' esclusa: contiene flag interni e il
 // backup automatico stesso). Se manca uno store qui, i suoi dati NON sopravvivono
 // al ripristino: è già successo con l'obiettivo liquidità, non deve ripetersi.
-const STORE_DATI = ['movimenti', 'conti', 'categorie', 'tag', 'ricorrenti', 'regole', 'snapshot', 'mutuo', 'finanziamenti', 'eventiMutuo', 'suggerimenti', 'bollette', 'obiettivi', 'panieri', 'stipendi', 'consumiMensili', 'strumenti', 'natura', 'fisco'];
+export const STORE_DATI = ['movimenti', 'conti', 'categorie', 'tag', 'ricorrenti', 'regole', 'snapshot', 'mutuo', 'finanziamenti', 'eventiMutuo', 'suggerimenti', 'bollette', 'obiettivi', 'panieri', 'stipendi', 'consumiMensili', 'strumenti', 'natura', 'fisco'];
 
 // Salva una copia interna di tutti i dati (chiamata a ogni avvio, dopo il refresh).
 export const salvaBackupAuto = async () => {
@@ -53,16 +53,14 @@ export const ripristinaBackupAuto = async () => {
   const backup = await dbGet('meta', CHIAVE_BACKUP);
   if (!backup || !backup.valore || !backup.valore.dati) return false;
   const dati = backup.valore.dati;
-  for (const s of STORE_DATI) {
-    await dbClear(s);
-    if (dati[s] && dati[s].length) await dbBulkPut(s, dati[s]);
-  }
+  await dbSostituisci(Object.fromEntries(STORE_DATI.map(s => [s, dati[s] || []])));
   await refreshAll();
   return true;
 };
 
-// --- Promemoria backup Excel ---
-export const registraBackupExcelFatto = async () => {
+// --- Promemoria backup ---
+// Lo spegne SOLO il backup completo (.json), quello da cui si ripristina senza perdere nulla (4.0).
+export const registraBackupFatto = async () => {
   await dbAdd('meta', { chiave: CHIAVE_ULTIMO_EXCEL, valore: new Date().toISOString() });
 };
 
@@ -71,8 +69,8 @@ export const registraBackupExcelFatto = async () => {
 export const GIORNI_PROMEMORIA_BACKUP = 14;
 export const backupDaFare = (giorni) => giorni === null || giorni > GIORNI_PROMEMORIA_BACKUP;
 
-// Giorni dall'ultimo backup Excel (null se mai fatto).
-export const giorniDaUltimoBackupExcel = async () => {
+// Giorni dall'ultimo backup completo (null se mai fatto).
+export const giorniDaUltimoBackup = async () => {
   const rec = await dbGet('meta', CHIAVE_ULTIMO_EXCEL);
   if (!rec || !rec.valore) return null;
   const diff = Date.now() - new Date(rec.valore).getTime();
@@ -102,16 +100,9 @@ export const importaJSON = async (file) => {
   const testo = await file.text();
   const dati = JSON.parse(testo);
   if (dati._formato !== 'finanze-backup') throw new Error('File non riconosciuto come backup Finanze');
-  const preservati = [];
-  for (const s of STORE_DATI) {
-    const righe = dati[s];
-    if (Array.isArray(righe) && righe.length > 0) {
-      await dbClear(s);
-      await dbBulkPut(s, righe);
-    } else {
-      preservati.push(s);
-    }
-  }
+  const pieno = (s) => Array.isArray(dati[s]) && dati[s].length > 0;
+  const preservati = STORE_DATI.filter(s => !pieno(s));
+  await dbSostituisci(Object.fromEntries(STORE_DATI.filter(pieno).map(s => [s, dati[s]])));
   await refreshAll();
   // backup di prima degli strumenti: migrazione rifatta su questi dati
   try { await dopoRipristino(dati); } catch (e) { console.error('Allineamento strumenti dopo il ripristino non riuscito:', e); }

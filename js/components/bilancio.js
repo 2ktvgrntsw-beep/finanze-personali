@@ -14,6 +14,8 @@
 
 import { fmtEUR, fmtEUR0, escapeHtml, nomeMese, conta } from '../core/utils.js';
 import { navigate } from '../core/router.js';
+import { dettaglioGraficoHTML } from '../core/sparkline.js';
+import { colonneAnniHTML } from './shared.js';
 import { bilancioAnnuale, bilancioComplessivo } from '../services/bilancioService.js';
 
 let _annoBil = null;      // anno aperto nel dettaglio
@@ -31,25 +33,13 @@ export const renderBilancio = async (root) => {
   const idx = righe.indexOf(r);
 
   // grafico del tasso: dal più vecchio al più recente
-  const asc = righe.slice().reverse();
-  const maxT = Math.max(10, ...asc.map(x => Math.abs(x.tasso || 0)));
-  const negativi = asc.some(x => (x.tasso || 0) < 0);
-  const PX = 84, NEG = negativi ? Math.max(10, Math.max(...asc.map(x => -(x.tasso || 0))) / maxT * PX) : 0;   // altezze sopra e sotto lo zero
   const grafico = `
     <div class="card">
-      <div class="meta">Tasso di risparmio · %</div>
-      <div class="bil-ch">
-        ${asc.map(x => {
-          const t = x.tasso || 0;
-          const h = Math.abs(t) / maxT * PX;
-          return `<div class="bil-col ${x.anno === _annoBil ? 'on' : ''}" data-anno="${x.anno}">
-            <span class="num bil-col-v" style="color:${t < 0 ? 'var(--down)' : 'var(--txt-2)'}">${_pct(x.tasso).replace('%', '')}</span>
-            <div class="bil-col-area" style="height:${PX}px"><div class="bil-col-bar" style="height:${t > 0 ? h : 0}px;opacity:${x.parziale ? .5 : 1}"></div></div>
-            ${negativi ? `<div class="bil-col-neg" style="height:${NEG}px"><div style="height:${t < 0 ? h : 0}px;background:var(--down);border-radius:0 0 3px 3px"></div></div>` : ''}
-            <span class="bil-ch-lbl">'${x.anno.slice(2)}</span>
-          </div>`;
-        }).join('')}
-      </div>
+      <div class="meta u-mb-12">Tasso di risparmio · %</div>
+      ${colonneAnniHTML(righe.slice().reverse().filter(x => x.tasso != null).map(x => ({ anno: x.anno, valore: x.tasso })),
+    { testo: _pct, etichetta: 'Tasso di risparmio per anno', sel: _annoBil, tocco: true })}
+      <div class="ebar-detail">${dettaglioGraficoHTML(r.anno, _pct(r.tasso), [
+    { nome: 'Entrate', valore: fmtEUR0(r.entrate) }, { nome: 'Spese', valore: fmtEUR0(r.speso) }, { nome: 'Risparmio', valore: _segnoEUR(r.risparmiato) }])}</div>
     </div>`;
 
   const tabella = `
@@ -123,7 +113,10 @@ export const renderBilancio = async (root) => {
 
   const scorriAlDettaglio = () => { const d = root.querySelector('#bil-det'); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   root.querySelectorAll('[data-anno]').forEach(el => el.addEventListener('click', () => {
-    _annoBil = el.dataset.anno; renderBilancio(root).then(scorriAlDettaglio);
+    _annoBil = el.dataset.anno;
+    // dal grafico il dettaglio e' gia' li' sotto; dalla tabella si scende alla cascata
+    const fatto = renderBilancio(root);
+    if (!el.matches('.kpi-g')) fatto.then(scorriAlDettaglio);
   }));
   root.querySelectorAll('[data-nav]').forEach(el => el.addEventListener('click', () => {
     const n = idx + Number(el.dataset.nav);
