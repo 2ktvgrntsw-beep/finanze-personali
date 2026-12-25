@@ -76,7 +76,7 @@ export const renderStipendi = async (root) => {
     </div>
 
     <!-- RIEPILOGO ANNO (titolo cliccabile -> pagina dettaglio mensile) -->
-    <div class="section-lbl u-mt-14">
+    <div class="section-lbl">
       <span class="lbl-link" id="apri-riepilogo" role="button">Riepilogo anno <span class="lbl-chev">›</span></span>
       <div class="eyear" id="skpi-year">
         <button id="skpi-prev" aria-label="Anno precedente">‹</button>
@@ -362,9 +362,9 @@ export const renderStipendioDettaglio = async (root, params) => {
   const cometa = b.cometa_dipendente || 0;
   const fisco = Math.max(0, trattenuteVere(b) - cometa);
   const comp = [
-    { nome: 'Stipendio netto', val: nettoGuadagnato(b), colore: '#22E39A' },
-    { nome: 'Fisco e contributi', val: fisco, colore: '#FF3B5C' },
-    { nome: 'Cometa (previdenza)', val: cometa, colore: '#7B6CFF' },
+    { nome: 'Stipendio netto', val: nettoGuadagnato(b), colore: 'var(--g-verde)' },
+    { nome: 'Fisco e contributi', val: fisco, colore: 'var(--g-rosso)' },
+    { nome: 'Cometa (previdenza)', val: cometa, colore: 'var(--g-viola)' },
   ].filter(v => v.val > 0);
   const somma = comp.reduce((s, v) => s + v.val, 0) || 1;
 

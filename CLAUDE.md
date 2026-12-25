@@ -219,6 +219,14 @@ Categorie (3.95): `grigliaCategorieHTML` di shared.js, l'unica griglia di icone 
 Gestione: `#/categorie` (griglia + "Nuova") e `#/categorie?macro=` (categorie con sottocategorie in vista,
 una scheda sola per aggiungere/modificare). Rinomine e spostamenti toccano anche panieri
 (`panieriAggiornati`) e suggerimenti; eliminare l'ultima voce non elimina il gruppo (`righeDaTenere`).
+Temi e Aspetto (3.96): pagina `#/aspetto` (Altro › Aspetto), scelte in `aspettoService.js` (chiave
+`__aspetto` dello store 'natura', quindi nel backup; copia in localStorage per `aspettoAvvio.js`, lo script
+classico che colora la pagina prima del primo disegno). Quattro temi: blocchi `[data-tema=…]` in cima a
+styles.css, che ridefiniscono SOLO variabili di Notte. MAI un colore scritto a mano fuori da li' (test):
+trasparenze con `rgb(var(--accent-rgb)/.2)`, voci dei grafici con `--g-*` (anche nei JS), datori e palette
+dei panieri fissi. Ogni testo ≥ 4,5:1 in ogni tema (test). `--fascia`: nei temi chiari l'orologio di iOS
+resta bianco, dietro c'e' una fascia piena. Icone nelle righe neutre: il colore lo porta l'importo; azzurro
+nei titoletti solo se si toccano. `tintaMacro` di icons.js: tinta del gruppo per "un colore per gruppo".
 Panieri (3.73): scheda "Panieri" di Analisi (Categoria · Anno · Tag · Panieri).
 `analisiPaniere(voci)` di panieriService: anni fino a oggi, primo anno incompleto senza %,
 confronto SENZA una tantum (che hanno un segmento loro), 4 voci colorate + Altro

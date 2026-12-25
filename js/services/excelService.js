@@ -3,6 +3,7 @@
 // Copre: movimenti, conti, categorie, tag, ricorrenti, mutuo, finanziamenti, eventi,
 // e le impostazioni (meta). Un backup che perde pezzi non è un backup.
 
+import { CHIAVE_ASPETTO, leggiAspetto, scriviAspetto } from './aspettoService.js';
 import { state, refreshAll } from '../core/store.js';
 import { dbBulkPut, dbClear, dbAll, dbAdd } from '../core/db.js';
 import { uid, round2, annomese, parseDataEU } from '../core/utils.js';
@@ -135,6 +136,7 @@ export const naturaDaRighe = (righe) => righe
     const chiave = String(r.Chiave ?? '').trim();
     const grezzo = r.Valore;
     if (!chiave || grezzo === '' || grezzo == null) return null;
+    if (chiave === CHIAVE_ASPETTO) return { chiave, valore: scriviAspetto(leggiAspetto(grezzo)) };
     if (chiave.startsWith('__')) {
       const n = parseFloat(String(grezzo).replace(',', '.'));
       return n > 0 ? { chiave, valore: round2(n) } : null;

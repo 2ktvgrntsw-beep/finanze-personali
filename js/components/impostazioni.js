@@ -54,6 +54,7 @@ export const renderImpostazioni = async (root) => {
       ${riga('go-cat', UI_SVG.tag, 'Categorie', state.categorie.length)}
       ${riga('gestisci-tag', UI_SVG.hashtag, 'Tag', nTag)}
       ${riga('bulk-tag', UI_SVG.tagBlocco, 'Applica tag in blocco')}
+      ${riga('go-aspetto', UI_SVG.aspetto, 'Aspetto')}
     </div>
 
     <div class="card menu u-mt-20">
@@ -102,6 +103,7 @@ export const renderImpostazioni = async (root) => {
   root.querySelector('#go-stipendi').addEventListener('click', () => navigate('stipendi'));
   root.querySelector('#go-fisco').addEventListener('click', () => navigate('fisco'));
   root.querySelector('#go-conti').addEventListener('click', () => navigate('conti'));
+  root.querySelector('#go-aspetto').addEventListener('click', () => navigate('aspetto'));
   root.querySelector('#go-cat').addEventListener('click', () => navigate('categorie'));
 
   // reset

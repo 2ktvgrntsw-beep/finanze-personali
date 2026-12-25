@@ -55,7 +55,7 @@ export const renderRicorrenti = async (root) => {
   const rigaRic = (r) => {
     const cls = r.tipo === 'trasferimento' ? 'tr' : r.tipo === 'entrata' ? 'en' : 'sp';
     const icona = r.tipo === 'trasferimento' ? iconaTipo('trasferimento') : (r.macro ? iconaMacro(r.macro) : UI_SVG.ripeti);
-    const bg = r.tipo === 'trasferimento' ? 'rgba(61,182,255,.18)' : 'var(--surface-2)';
+    const bg = r.tipo === 'trasferimento' ? 'rgb(var(--accent-rgb)/.18)' : 'var(--surface-2)';
     const freq = FREQ_LABEL[r.frequenza] || r.frequenza;
     const extra = r.modalita === 'soglia' ? ` · a soglia ${fmtEUR(r.soglia)}` : '';
     const segno = r.tipo === 'trasferimento' ? '⇄ ' : r.tipo === 'entrata' ? '+' : '−';

@@ -86,7 +86,7 @@ export const renderInvestimenti = async (root) => {
           </div></div>`;
       }
       return `
-      <button type="button" class="section-lbl" data-conto-titolo="${escapeHtml(c.nome)}" aria-label="Apri ${escapeHtml(c.nome)}: andamento del versato" style="width:100%;background:none;border:0;cursor:pointer;font:inherit;color:inherit;text-align:left"><span>${escapeHtml(c.nome)} ›</span><span class="num">${fmtEUR(saldoStimato(c))}</span></button>
+      <button type="button" class="section-lbl" data-conto-titolo="${escapeHtml(c.nome)}" aria-label="Apri ${escapeHtml(c.nome)}: andamento del versato" style="width:100%;background:none;border:0;cursor:pointer;font-family:inherit"><span>${escapeHtml(c.nome)} ›</span><span class="num">${fmtEUR(saldoStimato(c))}</span></button>
       <div class="card u-p-4-14">
         ${rigaContributiFondoHTML(c, '')}
         ${aperti.map(rigaStrumento).join('')}
@@ -145,7 +145,7 @@ export const renderInvestimenti = async (root) => {
 
 // Come sono ripartiti i soldi fra le tipologie (versato degli strumenti + i
 // contributi in busta del fondo pensione). Una barra per tipologia, dalla piu' grande.
-const COLORI_TIPOLOGIA = { 'ETF': '#2E9BFF', 'Fondi': '#5FC3FF', 'Azioni': '#22E39A', 'Crypto': '#F5A623', 'Oro': '#E8C547', 'Fondo pensione': '#9D8FFF', 'Da classificare': '#8B96AB' };
+const COLORI_TIPOLOGIA = { 'ETF': 'var(--g-blu)', 'Fondi': 'var(--g-celeste)', 'Azioni': 'var(--g-verde)', 'Crypto': 'var(--g-ambra)', 'Oro': '#E8C547', 'Fondo pensione': 'var(--g-lilla)', 'Da classificare': '#8B96AB' };
 const _ripartizioneHTML = () => {
   const r = ripartizionePerTipologia();
   const f = contoFondo();
