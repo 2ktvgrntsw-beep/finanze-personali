@@ -123,6 +123,11 @@ export const rigaMovimentoHTML = (m) => {
     </div>`;
 };
 
+// Griglia di icone delle categorie: una sola per la scelta, Analisi e la gestione (3.95).
+// `attr(nome)`: attributi del riquadro; `icona`: la macro di cui usare l'icona, se diversa.
+export const grigliaCategorieHTML = (nomi, attr, { sel = '', icona = '', coda = '' } = {}) => `<div class="cat-grid compatta tre">${nomi.map(n =>
+  `<div class="cat-cell ${n === sel ? 'sel' : ''}" ${attr(n)}><div class="ci">${iconaMacro(icona || n)}</div><span>${escapeHtml(n)}</span></div>`).join('')}${coda}</div>`;
+
 // --- Selettore categoria a griglia di icone (macro -> cat -> sub) ---
 // onSelect riceve { macro, cat, sub }
 export const apriSelettoreCategoria = (onSelect) => {
@@ -135,14 +140,8 @@ export const apriSelettoreCategoria = (onSelect) => {
     const cats = sel.macro ? categorieDi(sel.macro) : [];
     const subs = (sel.macro && sel.cat) ? sottocategorieDi(sel.macro, sel.cat) : [];
 
-    const grid = (items, tipo, selezionato) => `
-      <div class="cat-grid compatta tre">
-        ${items.map(it => `
-          <div class="cat-cell ${selezionato === it ? 'sel' : ''}" data-tipo="${tipo}" data-val="${escapeHtml(it)}">
-            <div class="ci">${iconaMacro(tipo === 'macro' ? it : sel.macro)}</div>
-            <span>${escapeHtml(it)}</span>
-          </div>`).join('')}
-      </div>`;
+    const grid = (items, tipo, selezionato) => grigliaCategorieHTML(items,
+      it => `data-tipo="${tipo}" data-val="${escapeHtml(it)}"`, { sel: selezionato, icona: tipo === 'macro' ? '' : sel.macro });
 
     body.innerHTML = `
       <div class="section-lbl" style="padding-top:0">Macrocategoria</div>

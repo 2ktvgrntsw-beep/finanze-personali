@@ -1,245 +1,156 @@
-// categorie.js — Anagrafica categorie: elenco a sezioni espandibili con GESTIONE
-// COMPLETA: rinomina (propagata a movimenti/ricorrenze/rate), eliminazione con
-// conteggio movimenti e riassegnazione opzionale, aggiunta.
+// categorie.js — Gestione delle categorie (rifatta nella 3.95). Due pagine:
+//  - `#/categorie`: la stessa griglia di icone di quando si aggiunge una spesa, piu' "Nuova";
+//  - `#/categorie?macro=…`: le sue categorie, ognuna col bisogno/desiderio e le
+//    sottocategorie sempre in vista. Toccando un nome si apre UNA scheda (nome, bisogno o
+//    desiderio, elimina); "+" aggiunge nel punto in cui si trova.
+// Le modifiche si propagano a movimenti, ricorrenze, rate e panieri (categorieService).
 
-import { state } from '../core/store.js';
-import { escapeHtml, fmtEUR, conta } from '../core/utils.js';
+import { escapeHtml, conta, toast } from '../core/utils.js';
 import {
   listaMacro, categorieDi, sottocategorieDi, saveCategoria,
-  contaMovimentiNodo, rinominaNodo, eliminaNodo,
+  contaMovimentiNodo, rinominaNodo, eliminaNodo, nomeEsistente,
 } from '../services/categorieService.js';
-import { navigate } from '../core/router.js';
-import { apriSheet, apriSelettoreCategoria, conferma } from './shared.js';
-import { UI_SVG } from '../core/icons.js';
+import { navigate, indietro } from '../core/router.js';
+import { apriSheet, apriSelettoreCategoria, conferma, grigliaCategorieHTML } from './shared.js';
+import { iconaMacro, UI_SVG } from '../core/icons.js';
 import { safeWrite } from '../core/db.js';
-import { toast } from '../core/utils.js';
-import { macroDiSpesa, naturaCategoria, eccezioneSub, impostaNaturaCategoria, alternaEccezioneSub } from '../services/naturaService.js';
-import { scegliNatura } from './bisogni.js';
+import { macroDiSpesa, naturaCategoria, eccezioneSub, impostaNaturaCategoria, impostaEccezioneSub } from '../services/naturaService.js';
 import { MACRO_INVESTIMENTI } from '../services/strumentiService.js';
 
-// etichetta bisogno/desiderio (solo per le macro di spesa)
-const _pill = (v, attrs) => {
-  const stile = v === 'B' ? 'background:rgba(123,108,255,.18);color:#9D8FFF'
-    : v === 'D' ? 'background:rgba(255,59,92,.14);color:#FF6B80'
-    : 'background:rgba(245,166,35,.16);color:var(--warn)';
-  const testo = v === 'B' ? 'Bisogno' : v === 'D' ? 'Desiderio' : 'Da classificare';
-  return `<span class="natura-pill" ${attrs} role="button" style="font-size:11px;font-weight:600;padding:3px 9px;border-radius:8px;white-space:nowrap;cursor:pointer;${stile}">${testo}</span>`;
+const NATURA = { B: 'Bisogno', D: 'Desiderio' };
+const LIVELLO = { macro: 'gruppo', cat: 'categoria', sub: 'sottocategoria' };
+const _naturaHTML = (v) => `<span class="natura ${v || 'manca'}">${NATURA[v] || 'Da classificare'}</span>`;
+
+export const renderCategorie = async (root, params = {}) => {
+  if (params.macro && listaMacro().includes(params.macro)) return _renderMacro(root, params.macro);
+  document.getElementById('view-title').textContent = 'Categorie';
+  root.innerHTML = grigliaCategorieHTML(listaMacro(), m => `data-macro="${escapeHtml(m)}" role="button"`,
+    { coda: `<div class="cat-cell nuova" id="nuova" role="button"><div class="ci">${UI_SVG.piu}</div><span>Nuova</span></div>` });
+  root.querySelectorAll('[data-macro]').forEach(el => el.addEventListener('click', () => navigate('categorie', { macro: el.dataset.macro })));
+  root.querySelector('#nuova').addEventListener('click', () => _scheda({ livello: 'macro' }, (nome) => navigate('categorie', { macro: nome })));
 };
 
-const _aperte = new Set();      // macro espanse
-const _aperteCat = new Set();   // categorie espanse ("macro|cat")
-
-export const renderCategorie = async (root) => {
-  document.getElementById('view-title').textContent = 'Categorie';
-  const macros = listaMacro();
+const _renderMacro = (root, macro) => {
+  document.getElementById('view-title').textContent = macro;
+  // Investimenti: sola lettura. Rispecchia gli strumenti (tipologia › nome) e si
+  // gestisce dalla pagina Investimenti: modificarlo qui verrebbe annullato al riavvio.
+  const inv = macro === MACRO_INVESTIMENTI, spesa = macroDiSpesa(macro);
+  const cats = categorieDi(macro);
+  const nMov = contaMovimentiNodo(macro);
+  const rerender = () => _renderMacro(root, macro);
 
   root.innerHTML = `
-    ${macros.map(macro => {
-      const cats = categorieDi(macro);
-      const aperta = _aperte.has(macro);
-      // Investimenti: sola lettura. Rispecchia gli strumenti (tipologia › nome) e si
-      // gestisce dalla pagina Investimenti: modificarlo qui verrebbe annullato al riavvio.
-      const inv = macro === MACRO_INVESTIMENTI;
-      return `
-        <div class="cat-accordion">
-          <div class="cat-acc-head" data-macro="${escapeHtml(macro)}">
-            <div class="cat-acc-title">${escapeHtml(macro)}</div>
-            <div class="cat-acc-meta">${conta(cats.length, 'categoria', 'categorie')}</div>
-            ${inv ? '' : `<div class="cat-gest" data-gest-macro="${escapeHtml(macro)}" role="button" aria-label="Gestisci ${escapeHtml(macro)}">${UI_SVG.matita}</div>`}
-            <div class="cat-acc-chev">${aperta ? '⌄' : '›'}</div>
-          </div>
-          ${aperta ? `<div class="cat-acc-body">
-            ${inv ? `<div class="meta" style="padding:10px 16px">Si gestiscono da <button type="button" class="link-inv" data-vai-investimenti style="background:none;border:0;padding:0;color:var(--accent-2);font:inherit;cursor:pointer;text-decoration:underline">Investimenti</button></div>` : ''}
-            ${cats.length ? cats.map(cat => {
-              const subs = sottocategorieDi(macro, cat);
-              const kCat = macro + '|' + cat;
-              const catAperta = _aperteCat.has(kCat);
-              return `
-                <div class="cat-riga" data-togglecat="${escapeHtml(kCat)}">
-                  <div class="cat-riga-nome u-f-1">${escapeHtml(cat)}${subs.length ? ` <span class="meta">· ${subs.length} sub</span>` : ''}</div>
-                  ${macroDiSpesa(macro) ? _pill(naturaCategoria(macro, cat), `data-nat-cat="${escapeHtml(kCat)}"`) : ''}
-                  ${inv ? '' : `<div class="cat-gest" data-gest-cat="${escapeHtml(kCat)}" role="button" aria-label="Gestisci categoria">${UI_SVG.matita}</div>`}
-                  ${subs.length ? `<div class="cat-acc-chev">${catAperta ? '⌄' : '›'}</div>` : '<div class="cat-acc-chev" style="opacity:.25">·</div>'}
-                </div>
-                ${catAperta && subs.length ? subs.map(s => `
-                  <div class="cat-riga cat-riga-sub">
-                    <div class="cat-riga-nome u-f-1 u-c-txtm2">${escapeHtml(s)}</div>
-                    ${macroDiSpesa(macro) && naturaCategoria(macro, cat) ? (eccezioneSub(macro, cat, s)
-                      ? _pill(eccezioneSub(macro, cat, s), `data-nat-sub="${escapeHtml(macro)}|${escapeHtml(cat)}|${escapeHtml(s)}"`)
-                      : `<span class="natura-pill meta" data-nat-sub="${escapeHtml(macro)}|${escapeHtml(cat)}|${escapeHtml(s)}" role="button" style="font-size:11px;cursor:pointer;white-space:nowrap">come categoria</span>`) : ''}
-                    ${inv ? '' : `<div class="cat-gest" data-gest-sub="${escapeHtml(macro)}|${escapeHtml(cat)}|${escapeHtml(s)}" role="button" aria-label="Gestisci sottocategoria">${UI_SVG.matita}</div>`}
-                    <div class="cat-acc-chev" style="opacity:0">·</div>
-                  </div>`).join('') : ''}`;
-            }).join('') : '<div class="meta" style="padding:12px 16px">Nessuna categoria</div>'}
-          </div>` : ''}
-        </div>`;
-    }).join('')}
-    <div class="u-mt-20"><button class="btn btn-primary" id="nuova">Nuova categoria</button></div>
+    <div class="card catg-testa">
+      <div class="catg-ic">${iconaMacro(macro)}</div>
+      <div class="catg-tx"><b>${escapeHtml(macro)}</b><span class="meta">${conta(cats.length, 'categoria', 'categorie')} · ${conta(nMov, 'movimento', 'movimenti')}</span></div>
+      ${inv ? '' : `<button class="catg-mod" id="mod-macro">Modifica</button>`}
+    </div>
+    ${cats.map((cat, i) => {
+      const n = contaMovimentiNodo(macro, cat);
+      return `<div class="card catg" data-i="${i}">
+        <div class="catg-riga" ${inv ? '' : 'data-cat role="button"'}>
+          <div class="catg-tx"><b>${escapeHtml(cat)}</b><span class="meta">${conta(n, 'movimento', 'movimenti')}</span></div>
+          ${spesa ? _naturaHTML(naturaCategoria(macro, cat)) : ''}
+          ${inv ? '' : '<span class="catg-chev">›</span>'}
+        </div>
+        <div class="catg-subs">
+          ${sottocategorieDi(macro, cat).map(s => {
+        const ecc = spesa && eccezioneSub(macro, cat, s);
+        return `<button class="catg-sub" data-sub="${escapeHtml(s)}" ${inv ? 'disabled' : ''}>${escapeHtml(s)}${ecc ? ` ${_naturaHTML(ecc)}` : ''}</button>`;
+      }).join('')}
+          ${inv ? '' : `<button class="catg-sub nuova" data-piu-sub>+ Sottocategoria</button>`}
+        </div>
+      </div>`;
+    }).join('') || '<div class="empty">Nessuna categoria</div>'}
+    ${inv ? '<button class="btn btn-secondary" data-vai-investimenti>Gestisci dagli Investimenti</button>'
+    : '<button class="btn btn-primary u-mt-8" id="piu-cat">+ Categoria</button>'}
   `;
 
-  root.querySelectorAll('[data-macro]').forEach(el => el.addEventListener('click', () => {
-    const m = el.dataset.macro;
-    if (_aperte.has(m)) _aperte.delete(m); else _aperte.add(m);
-    renderCategorie(root);
-  }));
-  root.querySelectorAll('[data-togglecat]').forEach(el => el.addEventListener('click', () => {
-    const k = el.dataset.togglecat;
-    if (_aperteCat.has(k)) _aperteCat.delete(k); else _aperteCat.add(k);
-    renderCategorie(root);
-  }));
-  root.querySelectorAll('[data-gest-macro]').forEach(el => el.addEventListener('click', (e) => {
-    e.stopPropagation(); _gestisciNodo(root, 'macro', el.dataset.gestMacro, '', '');
-  }));
-  root.querySelectorAll('[data-gest-cat]').forEach(el => el.addEventListener('click', (e) => {
-    e.stopPropagation(); const [ma, ca] = el.dataset.gestCat.split('|'); _gestisciNodo(root, 'cat', ma, ca, '');
-  }));
-  root.querySelectorAll('[data-gest-sub]').forEach(el => el.addEventListener('click', (e) => {
-    e.stopPropagation(); const [ma, ca, su] = el.dataset.gestSub.split('|'); _gestisciNodo(root, 'sub', ma, ca, su);
-  }));
-  root.querySelector('#nuova').addEventListener('click', () => _nuovaCategoria(root, macros.filter(m => m !== MACRO_INVESTIMENTI)));
-  root.querySelectorAll('[data-vai-investimenti]').forEach(el => el.addEventListener('click', (e) => { e.stopPropagation(); navigate('investimenti'); }));
-  // bisogno/desiderio: categoria (alterna, o sceglie se da classificare) ed eccezioni
-  root.querySelectorAll('[data-nat-cat]').forEach(el => el.addEventListener('click', async (e) => {
-    e.stopPropagation();
-    const [ma, ca] = el.dataset.natCat.split('|');
-    const attuale = naturaCategoria(ma, ca);
-    if (!attuale) { scegliNatura(ca, async (v) => { await impostaNaturaCategoria(ma, ca, v); renderCategorie(root); }); return; }
-    await impostaNaturaCategoria(ma, ca, attuale === 'B' ? 'D' : 'B');
-    renderCategorie(root);
-  }));
-  root.querySelectorAll('[data-nat-sub]').forEach(el => el.addEventListener('click', async (e) => {
-    e.stopPropagation();
-    const [ma, ca, su] = el.dataset.natSub.split('|');
-    await alternaEccezioneSub(ma, ca, su);
-    renderCategorie(root);
-  }));
-};
-
-// Sheet di gestione di un nodo (macro/cat/sub): rinomina propagata, elimina con scelte
-const _gestisciNodo = (root, livello, macro, cat, sub) => {
-  const nome = livello === 'macro' ? macro : livello === 'cat' ? cat : sub;
-  const nMov = contaMovimentiNodo(macro, livello !== 'macro' ? cat : '', livello === 'sub' ? sub : '');
-  const lblLiv = livello === 'macro' ? 'macrocategoria' : livello === 'cat' ? 'categoria' : 'sottocategoria';
-
-  apriSheet(`${nome}`, `
-    <p class="meta u-mb-14">${lblLiv.charAt(0).toUpperCase() + lblLiv.slice(1)} · <b>${nMov}</b> movimenti la usano</p>
-
-    <label class="meta">Rinomina</label>
-    <input id="g-nome" value="${escapeHtml(nome)}" class="sheet-input">
-    <button class="btn btn-primary u-mb-16" id="g-rinomina">Rinomina (e aggiorna ${conta(nMov, 'movimento', 'movimenti')})</button>
-
-    <div class="divider" style="margin:6px 0 14px"></div>
-    <label class="meta">Elimina</label>
-    ${nMov > 0 ? `
-      <p class="meta" style="font-size:12px;margin:4px 0 10px;color:var(--down)">Questa ${lblLiv} è usata da ${conta(nMov, 'movimento', 'movimenti')}. Scegli cosa farne:</p>
-      <button class="btn btn-secondary u-mb-8" id="g-del-riassegna">Elimina e riassegna i movimenti a un'altra categoria…</button>
-      <button class="btn btn-danger" id="g-del-lascia">Elimina, lasciando i movimenti come sono</button>
-      <p class="meta" style="font-size:11px;margin-top:6px;opacity:.8">I movimenti tengono l'etichetta attuale</p>
-    ` : `
-      <button class="btn btn-danger" id="g-del-lascia">Elimina (nessun movimento la usa)</button>
-    `}
-  `, (body, chiudi) => {
-    body.querySelector('#g-rinomina').addEventListener('click', async () => {
-      const nuovo = body.querySelector('#g-nome').value.trim();
-      if (!nuovo || nuovo === nome) { toast('Inserisci un nome diverso'); return; }
-      try {
-        const n = await rinominaNodo(livello, macro, cat, sub, nuovo, true);
-        chiudi(); toast(`Rinominata · ${conta(n, 'movimento aggiornato', 'movimenti aggiornati')}`); renderCategorie(root);
-      } catch (e) { toast(e.message); }
-    });
-
-    body.querySelector('#g-del-lascia').addEventListener('click', async () => {
-      const msg = nMov > 0
-        ? `Eliminare "${nome}" dall'anagrafica? I movimenti (${nMov}) NON verranno toccati.`
-        : `Eliminare "${nome}"?`;
-      if (!(await conferma(msg, { danger: true, ok: 'Elimina' }))) return;
-      await eliminaNodo(livello, macro, cat, sub, null);
-      chiudi(); toast('Eliminata'); renderCategorie(root);
-    });
-
-    const delRi = body.querySelector('#g-del-riassegna');
-    if (delRi) delRi.addEventListener('click', () => {
-      chiudi();
-      apriSelettoreCategoria(async (sel) => {
-        if (!(await conferma(`Riassegnare ${conta(nMov, 'movimento', 'movimenti')} a "${[sel.macro, sel.cat, sel.sub].filter(Boolean).join(' › ')}" ed eliminare "${nome}"?`, { ok: 'Riassegna ed elimina', danger: true }))) return;
-        const n = await eliminaNodo(livello, macro, cat, sub, sel);
-        toast(`Eliminata · ${conta(n, 'movimento riassegnato', 'movimenti riassegnati')}`); renderCategorie(root);
-      });
-    });
+  if (inv) { root.querySelector('[data-vai-investimenti]').addEventListener('click', () => navigate('investimenti')); return; }
+  root.querySelector('#mod-macro').addEventListener('click', () => _scheda({ livello: 'macro', macro, nome: macro }, () => indietro()));
+  root.querySelector('#piu-cat').addEventListener('click', () => _scheda({ livello: 'cat', macro }, rerender));
+  root.querySelectorAll('.catg[data-i]').forEach(el => {
+    const cat = cats[Number(el.dataset.i)];
+    el.querySelector('[data-cat]').addEventListener('click', () => _scheda({ livello: 'cat', macro, cat, nome: cat }, rerender));
+    el.querySelector('[data-piu-sub]').addEventListener('click', () => _scheda({ livello: 'sub', macro, cat }, rerender));
+    el.querySelectorAll('[data-sub]').forEach(b => b.addEventListener('click', () =>
+      _scheda({ livello: 'sub', macro, cat, sub: b.dataset.sub, nome: b.dataset.sub }, rerender)));
   });
 };
 
-const _nuovaCategoria = (root, macros) => {
-  apriSheet('Nuova categoria', `
-    <label class="meta">Macrocategoria</label>
-    <input id="nc-macro" list="macro-list" placeholder="Es. Casa" class="sheet-input" autocomplete="off">
-    <datalist id="macro-list">${macros.map(m => `<option>${escapeHtml(m)}</option>`).join('')}</datalist>
-    <label class="meta">Categoria</label>
-    <input id="nc-cat" list="cat-list" placeholder="Es. Bollette" class="sheet-input" autocomplete="off">
-    <datalist id="cat-list"></datalist>
-    <label class="meta">Sottocategoria (opzionale)</label>
-    <input id="nc-sub" list="sub-list" placeholder="Es. Luce" class="sheet-input" autocomplete="off">
-    <datalist id="sub-list"></datalist>
-    <div id="nc-nat-wrap" style="display:none">
-      <label class="meta">È un bisogno o un desiderio?</label>
-      <div class="btn-row u-m-6-0-4">
-        <button class="btn btn-secondary" data-nc-nat="B">Bisogno</button>
-        <button class="btn btn-secondary" data-nc-nat="D">Desiderio</button>
-      </div>
-    </div>
-    <button class="btn btn-primary u-mt-8" id="nc-ok">Aggiungi</button>
-  `, (body, chiudi) => {
-    const inMacro = body.querySelector('#nc-macro');
-    const inCat = body.querySelector('#nc-cat');
-    const dlCat = body.querySelector('#cat-list');
-    const dlSub = body.querySelector('#sub-list');
-    // cascata: le opzioni di categoria dipendono dalla macro digitata
-    const aggiornaCat = () => {
-      const m = inMacro.value.trim();
-      const cats = m ? categorieDi(m) : [];
-      dlCat.innerHTML = cats.map(c => `<option>${escapeHtml(c)}</option>`).join('');
-      aggiornaSub();
-    };
-    // le sub dipendono da macro + categoria digitate
-    const aggiornaSub = () => {
-      const m = inMacro.value.trim(), c = inCat.value.trim();
-      const subs = (m && c) ? sottocategorieDi(m, c) : [];
-      dlSub.innerHTML = subs.map(s => `<option>${escapeHtml(s)}</option>`).join('');
-    };
-    inMacro.addEventListener('input', aggiornaCat);
-    inMacro.addEventListener('change', aggiornaCat);
-    inCat.addEventListener('input', aggiornaSub);
-    inCat.addEventListener('change', aggiornaSub);
-    // bisogno/desiderio: richiesto per una CATEGORIA NUOVA di una macro di spesa
-    let natura = null;
-    const natWrap = body.querySelector('#nc-nat-wrap');
-    const serveNatura = () => {
-      const m = inMacro.value.trim(), c = inCat.value.trim();
-      return !!(m && c && macroDiSpesa(m) && !naturaCategoria(m, c));
-    };
-    const aggiornaNat = () => { natWrap.style.display = serveNatura() ? '' : 'none'; };
-    [inMacro, inCat].forEach(x => { x.addEventListener('input', aggiornaNat); x.addEventListener('change', aggiornaNat); });
-    body.querySelectorAll('[data-nc-nat]').forEach(b => b.addEventListener('click', () => {
-      natura = b.dataset.ncNat;
-      body.querySelectorAll('[data-nc-nat]').forEach(x => x.classList.toggle('btn-primary', x === b));
-      body.querySelectorAll('[data-nc-nat]').forEach(x => x.classList.toggle('btn-secondary', x !== b));
-    }));
+// UNA scheda per tutto: senza `nome` aggiunge, con `nome` modifica. `dopo(nome)` a cose fatte.
+const _scheda = ({ livello, macro = '', cat = '', sub = '', nome = '' }, dopo) => {
+  const nuovo = !nome;
+  const nMov = nuovo ? 0 : contaMovimentiNodo(macro, cat, sub);
+  // bisogno/desiderio: di una categoria sempre, di una sottocategoria solo se diverso dalla sua
+  const conNatura = livello !== 'macro' && macroDiSpesa(macro) && (livello === 'cat' || !!naturaCategoria(macro, cat));
+  const prima = !conNatura || nuovo ? '' : (livello === 'cat' ? naturaCategoria(macro, cat) : eccezioneSub(macro, cat, sub)) || '';
+  let natura = prima;
+  const scelte = [...(livello === 'sub' ? [['', 'Come categoria']] : []), ['B', 'Bisogno'], ['D', 'Desiderio']];
 
-    body.querySelector('#nc-ok').addEventListener('click', async () => {
-      const macro = inMacro.value.trim();
-      const cat = inCat.value.trim();
-      const sub = body.querySelector('#nc-sub').value.trim();
-      if (!macro) { toast('Inserisci la macrocategoria'); return; }
-      if (macro.toLowerCase() === MACRO_INVESTIMENTI.toLowerCase()) { toast('Gli investimenti si gestiscono da Investimenti: crea lì uno strumento'); return; }
-      const chiedeNatura = serveNatura();
-      if (chiedeNatura && !natura) { toast('Scegli se è un bisogno o un desiderio'); return; }
+  apriSheet(nuovo ? `${livello === 'macro' ? 'Nuovo' : 'Nuova'} ${LIVELLO[livello]}` : nome, `
+    <p class="meta u-mb-12">${nuovo ? escapeHtml([macro, cat].filter(Boolean).join(' › ')) : conta(nMov, 'movimento', 'movimenti')}</p>
+    <div class="fld">
+      <label class="meta" for="g-nome">Nome</label>
+      <input id="g-nome" class="sheet-input" autocomplete="off" value="${escapeHtml(nome)}">
+      ${conNatura ? `<div class="seg-tab">${scelte.map(([v, t]) => `<button type="button" data-nat="${v}" class="${v === natura && (v || livello === 'sub') ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}
+    </div>
+    <button class="btn btn-primary" id="g-ok">${nuovo ? 'Aggiungi' : 'Salva'}</button>
+    ${nuovo ? '' : '<button class="btn btn-danger u-mt-8" id="g-elimina">Elimina</button>'}
+  `, (body, chiudi) => {
+    body.querySelectorAll('[data-nat]').forEach(b => b.addEventListener('click', () => {
+      natura = b.dataset.nat;
+      body.querySelectorAll('[data-nat]').forEach(x => x.classList.toggle('on', x === b));
+    }));
+    body.querySelector('#g-ok').addEventListener('click', async () => {
+      const scritto = body.querySelector('#g-nome').value.trim();
+      if (!scritto) { toast('Scrivi un nome'); return; }
+      if (/[›|]/.test(scritto)) { toast('Il nome non può contenere › o |'); return; }
+      if (conNatura && livello === 'cat' && !natura) { toast('Scegli bisogno o desiderio'); return; }
+      const uguale = nomeEsistente(livello, macro, cat, scritto);
+      const altro = uguale && uguale !== nome && uguale.toLowerCase() !== nome.toLowerCase() ? uguale : null;
+      if (livello === 'macro' && (altro === MACRO_INVESTIMENTI || scritto.toLowerCase() === MACRO_INVESTIMENTI.toLowerCase())) { toast('Gli investimenti si gestiscono da Investimenti'); return; }
+      if (nuovo && altro) { toast(`"${altro}" c'è già`); return; }
+      const finale = altro || scritto;
+      if (altro && !(await conferma(`"${altro}" c'è già. Unire le due?`, { ok: 'Unisci', danger: true }))) return;
       const ok = await safeWrite(async () => {
-        await saveCategoria({ macro, cat, sub });
-        if (chiedeNatura) await impostaNaturaCategoria(macro, cat, natura);
+        if (nuovo) await saveCategoria({ macro: macro || finale, cat: livello === 'cat' ? finale : cat, sub: livello === 'sub' ? finale : '' });
+        // prima la natura sul nome vecchio: la rinomina se la porta dietro
+        if (conNatura && natura !== prima) {
+          if (livello === 'cat') await impostaNaturaCategoria(macro, nuovo ? finale : cat, natura);
+          else await impostaEccezioneSub(macro, cat, nuovo ? finale : sub, natura || null);
+        }
+        if (!nuovo && finale !== nome) await rinominaNodo(livello, macro, cat, sub, finale);
       }, 'Categoria non salvata');
       if (!ok) return;
-      _aperte.add(macro);
-      chiudi(); toast('Categoria aggiunta'); renderCategorie(root);
+      chiudi(); toast(nuovo ? 'Aggiunta' : 'Salvata'); dopo(finale);
+    });
+    const el = body.querySelector('#g-elimina');
+    if (el) el.addEventListener('click', () => { chiudi(); _elimina({ livello, macro, cat, sub, nome, nMov }, dopo); });
+  });
+};
+
+const _elimina = async ({ livello, macro, cat, sub, nome, nMov }, dopo) => {
+  const via = async (dest) => {
+    let n = 0;
+    const ok = await safeWrite(async () => { n = await eliminaNodo(livello, macro, cat, sub, dest); }, 'Categoria non eliminata');
+    if (!ok) return;
+    toast(dest ? `Eliminata · ${conta(n, 'movimento spostato', 'movimenti spostati')}` : 'Eliminata'); dopo();
+  };
+  if (!nMov) { if (await conferma(`Eliminare "${nome}"?`, { danger: true, ok: 'Elimina' })) await via(null); return; }
+  apriSheet(`Elimina ${nome}`, `
+    <p class="meta u-mb-12">La usano ${conta(nMov, 'movimento', 'movimenti')}</p>
+    <button class="btn btn-primary" id="g-sposta">Sposta i movimenti in un'altra</button>
+    <button class="btn btn-danger u-mt-8" id="g-lascia">Elimina, i movimenti restano così</button>
+  `, (body, chiudi) => {
+    body.querySelector('#g-lascia').addEventListener('click', async () => { chiudi(); await via(null); });
+    body.querySelector('#g-sposta').addEventListener('click', () => {
+      chiudi();
+      apriSelettoreCategoria(async (sel) => {
+        if (sel.macro === macro && (!cat || sel.cat === cat) && (!sub || sel.sub === sub)) { toast('È quella che stai eliminando'); return; }
+        const dove = [sel.macro, sel.cat, sel.sub].filter(Boolean).join(' › ');
+        if (await conferma(`Spostare ${conta(nMov, 'movimento', 'movimenti')} in "${dove}" ed eliminare "${nome}"?`, { ok: 'Sposta ed elimina', danger: true })) await via(sel);
+      });
     });
   });
 };

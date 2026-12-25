@@ -58,6 +58,7 @@ export const NAV_SVG = {
 export const UI_SVG = {
   casa: _svg('<path d="M4 11 12 4.5 20 11"/><path d="M6 9.8V19.5h12V9.8"/><path d="M10 19.5V14.5h4v5"/>'),
   risparmio: _svg('<path d="M4 8h16v10H4z"/><path d="M4 8l2-4h12l2 4"/><path d="M9 12h6"/>'),
+  piu: _svg('<path d="M12 5v14M5 12h14"/>'),
   matita: _svg('<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/>'),
   lente: _svg('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>'),
   descrizione: _svg('<path d="M4 7h16M4 12h16M4 17h10"/>'),

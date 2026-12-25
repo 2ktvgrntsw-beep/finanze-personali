@@ -223,6 +223,7 @@ try {
     const s = campioni.spesa || {};
     const PARAMETRI = {
       drill: [{ macro: s.macro, mese: s.mese }, { macro: s.macro, cat: s.cat, mese: s.mese }],
+      categorie: [{}, { macro: s.macro }, { macro: 'Investimenti' }],
       modifica: [{ id: s.id }, ...(campioni.ricorrente ? [{ ric: campioni.ricorrente }] : [])],
       'stipendio-dettaglio': [{ id: campioni.stipendio }],
       'stipendio-nuovo': [{}, { id: campioni.stipendio }],
@@ -244,6 +245,57 @@ try {
     await apriRotte(PARAMETRI);
     const t = await toastVisibili();
     ok('nessun avviso di salvataggio fallito', !t.some(x => /non salvat|non riuscit|Riprova/i.test(x)), t.join(' | '));
+  }
+
+  console.log('\ngestione delle categorie (3.95)');
+  {
+    errori.length = 0;
+    const st = (f, ...a) => page.evaluate(new Function('a', `return import('./js/core/store.js').then(({ state }) => (${f})(state, ...a))`), a);
+    const premi = async (sel) => { await page.click(sel); await page.waitForTimeout(80); };
+    const salva = async () => { await premi('#g-ok'); await page.waitForFunction(() => !document.querySelector('.sheet')); };
+    await page.goto(BASE + '#/categorie');
+    await premi('#nuova');
+    await page.fill('#g-nome', 'Prova gruppo'); await salva();
+    await page.waitForSelector('#piu-cat');
+    ok('nuovo gruppo: si apre la sua pagina, vuota', /Nessuna categoria/.test(await page.innerText('#app-root')));
+    await premi('#piu-cat');
+    await page.fill('#g-nome', 'Uno'); await premi('#g-ok');
+    ok('categoria di spesa: chiede bisogno o desiderio', !!(await page.$('.sheet')));
+    await premi('[data-nat="B"]'); await salva();
+    await premi('[data-piu-sub]');
+    await page.fill('#g-nome', 'Piccola'); await salva();
+    await premi('[data-sub="Piccola"]');
+    await premi('[data-nat="D"]'); await salva();
+    ok('sottocategoria con la sua eccezione', /Piccola\s*Desiderio/.test(await page.innerText('.catg')) && /Bisogno/.test(await page.innerText('.catg-riga')));
+    await premi('#piu-cat');
+    await page.fill('#g-nome', 'uno'); await premi('[data-nat="B"]'); await premi('#g-ok');
+    ok('un nome gia\' presente non si aggiunge due volte', !!(await page.$('.sheet')) && await page.$$eval('.catg', e => e.length) === 1);
+    await premi('.sheet-close');
+    // un movimento e un paniere sulla categoria, poi la rinomina
+    await page.evaluate(async () => {
+      const { dbAdd } = await import('./js/core/db.js'), { refreshAll } = await import('./js/core/store.js');
+      await dbAdd('movimenti', { id: 'prova-cat', data: '2026-01-10', annomese: '2026-01', tipo: 'spesa', imp: 5, conto: '', macro: 'Prova gruppo', cat: 'Uno', sub: 'Piccola', tag: [] });
+      await dbAdd('panieri', { id: 'prova-pan', nome: 'Prova', voci: [{ macro: 'Prova gruppo', cat: 'Uno' }] });
+      await dbAdd('suggerimenti', { chiave: 'prova-sug', desc: 'prova-sug', occorrenze: 1, classificazione: { macro: 'Prova gruppo', cat: 'Uno', sub: '' } });
+      await refreshAll();
+    });
+    await premi('[data-cat]');
+    await page.fill('#g-nome', 'Due'); await salva();
+    const r = await st(`s => ({ m: s.movimenti.find(x => x.id === 'prova-cat').cat, p: s.panieri.find(x => x.id === 'prova-pan').voci[0].cat, g: s.suggerimenti.find(x => x.chiave === 'prova-sug').classificazione.cat, n: s.natura['Prova gruppo›Due'], e: s.natura['Prova gruppo›Due›Piccola'] })`);
+    ok('rinomina: seguono movimenti, panieri, suggerimenti e bisogno/desiderio', r.m === 'Due' && r.p === 'Due' && r.g === 'Due' && r.n === 'B' && r.e === 'D', JSON.stringify(r));
+    await premi('[data-cat]'); await premi('#g-elimina'); await premi('#g-lascia');
+    await page.waitForFunction(() => !document.querySelector('.catg'));
+    ok('eliminata l\'ultima categoria il gruppo resta', !!(await page.$('#piu-cat')) && await st(`s => s.categorie.some(c => c.macro === 'Prova gruppo')`));
+    await premi('#mod-macro'); await premi('#g-elimina'); await premi('#g-lascia');
+    await page.waitForSelector('#nuova');
+    ok('eliminato il gruppo si torna alla griglia', !(await page.$('.cat-cell[data-macro="Prova gruppo"]')));
+    await page.evaluate(async () => {
+      const { dbDelete } = await import('./js/core/db.js'), { refreshAll, state } = await import('./js/core/store.js');
+      await dbDelete('movimenti', 'prova-cat'); await dbDelete('panieri', 'prova-pan'); await dbDelete('suggerimenti', 'prova-sug');
+      for (const k of Object.keys(state.natura)) if (k.startsWith('Prova gruppo')) await dbDelete('natura', k);
+      await refreshAll();
+    });
+    ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
   }
 
   console.log('\nscelta della categoria: i nomi stanno nel riquadro (3.91)');
@@ -609,11 +661,9 @@ try {
   {
     errori.length = 0;
     await page.goto(BASE + '#/categorie');
-    await page.waitForSelector('.cat-acc-head[data-macro="Investimenti"]');
-    ok('Categorie: Investimenti senza matita', !(await page.$('[data-gest-macro="Investimenti"]')));
-    await page.click('.cat-acc-head[data-macro="Investimenti"]');
+    await page.click('.cat-cell[data-macro="Investimenti"]');
     await page.waitForSelector('[data-vai-investimenti]');
-    ok('...e senza matite sulle sue categorie', !(await page.$('[data-gest-cat^="Investimenti|"]')) && !(await page.$('[data-gest-sub^="Investimenti|"]')));
+    ok('Categorie: Investimenti e\' di sola lettura', !(await page.$('#mod-macro, #piu-cat, [data-cat], [data-piu-sub]')));
     await page.click('[data-vai-investimenti]');
     await page.waitForFunction(() => location.hash.startsWith('#/investimenti'));
     ok('...e porta alla pagina Investimenti', true);

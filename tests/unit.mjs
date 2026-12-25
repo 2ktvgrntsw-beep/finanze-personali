@@ -1919,5 +1919,19 @@ console.log('\nGrafici: un solo riquadro di dettaglio (3.94)');
   ok('Stipendi non somma il rimborso del 730', !/cassa reale|cassaReale/i.test(leggi('js/components/stipendi.js')));
 }
 
+console.log('\nGestione categorie (3.95)');
+{
+  const C = await import('../js/services/categorieService.js');
+  const pan = [{ id: 'a', voci: [{ macro: 'X', cat: 'Uno' }, { macro: 'X', cat: 'Due' }] }, { id: 'b', voci: [{ macro: 'Y' }] }];
+  const r = C.panieriAggiornati(pan, 'X', 'Uno', '', { cat: 'Due' });
+  ok('rinomina: il paniere segue, senza doppioni, gli altri non si toccano', r.length === 1 && r[0].id === 'a' && r[0].voci.length === 1 && r[0].voci[0].cat === 'Due' && pan[0].voci.length === 2);
+  const righe = [{ macro: 'X', cat: 'Uno', sub: 's' }, { macro: 'Y', cat: 'A', sub: '' }, { macro: 'Y', cat: 'B', sub: '' }];
+  ok('eliminare l\'ultima voce tiene chi la contiene', JSON.stringify(C.righeDaTenere(righe, 'sub', 'X', 'Uno', 's')) === '[{"macro":"X","cat":"Uno","sub":""}]'
+    && JSON.stringify(C.righeDaTenere(righe, 'cat', 'X', 'Uno', '')) === '[{"macro":"X","cat":"","sub":""}]');
+  ok('...solo se serve', !C.righeDaTenere(righe, 'cat', 'Y', 'A', '').length && !C.righeDaTenere(righe, 'macro', 'X', '', '').length);
+  const comp = readdirSync(new URL('../js/components/', import.meta.url)).filter(f => f.endsWith('.js') && f !== 'shared.js');
+  ok('una sola griglia di categorie', !comp.some(f => readFileSync(new URL('../js/components/' + f, import.meta.url), 'utf8').includes('cat-grid')));
+}
+
 console.log(`\n${passati} passati, ${falliti} falliti\n`);
 process.exit(falliti ? 1 : 0);

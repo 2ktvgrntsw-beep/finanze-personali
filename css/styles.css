@@ -585,37 +585,13 @@ select.sheet-input{color-scheme:dark}
 /* strumenti di investimento dentro il gruppo conti */
 
 
-/* pagina categorie: accordion espandibile senza icone */
-
-.cat-accordion{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-bottom:8px;overflow:hidden}
-
-.cat-acc-head{display:flex;align-items:center;gap:10px;padding:15px 16px;cursor:pointer;user-select:none}
-
-.cat-acc-title{font-size:15px;font-weight:700;flex:1}
-
-.cat-acc-meta{font-size:11px;color:var(--txt-3)}
-
-.cat-acc-chev{color:var(--txt-3);font-size:14px;width:14px;text-align:center}
-
-.cat-acc-body{border-top:1px solid var(--line);background:var(--bg)}
-
-.cat-riga{display:flex;align-items:center;gap:10px;padding:12px 16px;cursor:pointer;border-bottom:1px solid var(--line)}
-
-.cat-riga:last-child{border-bottom:0}
-
-.cat-riga-nome{font-size:14px;font-weight:550}
-
-
-/* gestione categorie: matita e chip sottocategorie */
-
-.cat-gest{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--accent);cursor:pointer;font-size:14px;flex:none;background:var(--surface-2)}
 
 
 /* Anti double-tap zoom di iOS: il doppio tocco rapido sui controlli non deve
    zoomare/scrollare la pagina (bug tastierino). Vale per tutti gli interattivi. */
 
 button,.hbtn,.numpad button,.mov,.catrow,.chip,.frow .fval,.type-switch-bottom button,
-.gruppo-head,.cat-acc-head,.cat-riga,.cat-gest,.month-nav .arr,a{touch-action:manipulation}
+.gruppo-head,.catg-riga,.catg-sub,.month-nav .arr,a{touch-action:manipulation}
 
 
 .triple.quad{/* flex: le 4 celle si dividono lo spazio */}
@@ -1676,13 +1652,12 @@ input.sw:checked::after{transform:translateX(20px)}
    di inserimento e nei pulsanti delle card l'icona è nuda (nessun fondo, nessun bordo). */
 .mov .ic, .recrow .ic, .catrow .icon, .patrow .icon, .patrow .ic, .gruppo-ic{border:0;border-radius:50%}
 .card .patrow .icon, .card .patrow .ic, .card .recrow .ic, .card .gruppo-ic, .gruppo-conti .gruppo-ic,
-.eboll-ic, .cat-cell .ci, .cat-gest{background:transparent;border:0}
+.eboll-ic, .cat-cell .ci{background:transparent;border:0}
 .cat-cell.sel .ci{background:transparent;box-shadow:none}
 .frow .fic, .frow .fic.act{background:transparent;border:0}
 .net-ic, .spark-toggle{background:transparent;border:0}
 .net-ic.on{background:rgba(46,155,255,.16)}
 .cat-cell{border-radius:16px}
-.cat-gest > svg{width:18px;height:18px}
 
 /* ═══ ANALISI: griglia categorie compatta (3.63) ═══ */
 .cat-grid.compatta{gap:8px}
@@ -1855,3 +1830,22 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 .yc-bars .yb > span{font-weight:600}
 .kpi-col{fill:#233247}
 .kpi-col.on{fill:var(--accent)}
+
+/* ═══ GESTIONE CATEGORIE (3.95) ═══ */
+.cat-cell.nuova{border-style:dashed;background:transparent}
+.catg-testa,.catg-riga{display:flex;align-items:center;gap:12px}
+.catg-testa{padding:14px 16px;margin-bottom:14px}
+.catg-ic{color:var(--blue-2);width:28px;height:28px;flex:none}
+.catg-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.catg-tx b{font-size:15px;font-weight:650;overflow-wrap:break-word}
+.catg-mod{background:var(--surface-3);border:0;border-radius:10px;color:var(--blue-2);font:600 13px var(--font);padding:0 14px;min-height:44px;cursor:pointer}
+.catg{padding:0;margin-bottom:10px}
+.catg-riga{padding:13px 16px 8px;cursor:pointer}
+.catg-chev{color:var(--txt-3);font-size:16px}
+.catg-subs{display:flex;flex-wrap:wrap;gap:8px;padding:2px 16px 14px}
+.catg-sub{max-width:100%;min-height:36px;padding:5px 12px;border-radius:18px;border:1px solid var(--line);background:var(--surface-3);color:var(--txt);font:500 13px var(--font);cursor:pointer;overflow-wrap:break-word;opacity:1}
+.catg-sub.nuova{border-style:dashed;background:transparent;color:var(--blue-2)}
+.natura{flex:none;font-size:11px;font-weight:600;padding:3px 9px;border-radius:8px;white-space:nowrap;background:rgba(245,166,35,.16);color:var(--warn)}
+.natura.B{background:rgba(123,108,255,.18);color:#9D8FFF}
+.natura.D{background:rgba(255,59,92,.14);color:#FF6B80}
+.catg-sub .natura{margin-left:4px;padding:2px 7px}

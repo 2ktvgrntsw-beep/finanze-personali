@@ -33,6 +33,13 @@ export const sottocategorieDi = (macro, cat) => {
   return Array.from(set).sort();
 };
 
+// Il nome gia' presente allo stesso livello (maiuscole ignorate), com'e' scritto; altrimenti null
+export const nomeEsistente = (livello, macro, cat, nome) => {
+  const n = nome.trim().toLowerCase();
+  const nomi = livello === 'macro' ? listaMacro() : livello === 'cat' ? categorieDi(macro) : sottocategorieDi(macro, cat);
+  return nomi.find(x => x.toLowerCase() === n) || null;
+};
+
 // Verifica se una macro ha categorie / una categoria ha sottocategorie (per drill adattivo)
 export const macroHaCategorie = (macro) => categorieDi(macro).length > 0;
 export const categoriaHaSub = (macro, cat) => sottocategorieDi(macro, cat).length > 0;
@@ -66,7 +73,7 @@ export const sottocategorieDiUsate = (macro, cat, soloSpese = false) => {
 // Principio: i movimenti portano le etichette scritte dentro (denormalizzate),
 // quindi toccare l'anagrafica non li corrompe MAI. Ma per evitare divergenze
 // (vecchio nome nei movimenti storici, nuovo nei futuri), la rinomina propaga
-// a: movimenti, ricorrenze, classificazione rate di mutuo e finanziamenti.
+// a: movimenti, ricorrenze, classificazione rate di mutuo e finanziamenti, panieri, suggerimenti.
 // ═══════════════════════════════════════════════════════════════════════════
 import { dbBulkPut, dbAll } from '../core/db.js';
 import { rinominaChiaviNatura, eliminaChiaviNatura } from './naturaService.js';
@@ -81,8 +88,27 @@ export const contaMovimentiNodo = (macro, cat = '', sub = '') => {
 const _matchNodo = (x, macro, cat, sub) =>
   x.macro === macro && (!cat || x.cat === cat) && (!sub || x.sub === sub);
 
+// I panieri con le voci del nodo aggiornate, senza doppioni (3.95: prima una rinomina li
+// lasciava al vecchio nome e le spese sparivano dal paniere). Funzione pura.
+export const panieriAggiornati = (panieri, macro, cat, sub, patch) => panieri
+  .filter(p => (p.voci || []).some(v => _matchNodo(v, macro, cat, sub)))
+  .map(p => {
+    const viste = new Set();
+    return { ...p, voci: p.voci.map(v => (_matchNodo(v, macro, cat, sub) ? { ...v, ...patch } : v))
+      .filter(v => { const k = [v.macro, v.cat || '', v.sub || ''].join('›'); return !viste.has(k) && viste.add(k); }) };
+  });
+
+// Le righe di anagrafica da aggiungere perche', eliminando un nodo, non sparisca anche chi lo
+// contiene: la macro (o la categoria) esiste solo finche' una riga la nomina. Funzione pura.
+export const righeDaTenere = (categorie, livello, macro, cat, sub) => {
+  if (livello === 'macro') return [];
+  const padre = livello === 'sub' ? cat : '';
+  const resta = categorie.some(c => _matchNodo(c, macro, padre, '') && !_matchNodo(c, macro, cat, livello === 'sub' ? sub : ''));
+  return resta ? [] : [{ macro, cat: padre, sub: '' }];
+};
+
 // Applica una patch ({macro} | {cat} | {sub}) a tutto ciò che usa il nodo:
-// movimenti, ricorrenti, mutuo, finanziamenti. Ritorna il n. di movimenti toccati.
+// movimenti, ricorrenti, mutuo, finanziamenti, panieri, suggerimenti. Ritorna il n. di movimenti toccati.
 const _propaga = async (macro, cat, sub, patch) => {
   // movimenti
   const movs = state.movimenti.filter(m => _matchNodo(m, macro, cat, sub))
@@ -101,6 +127,14 @@ const _propaga = async (macro, cat, sub, patch) => {
   const fins = state.finanziamenti.filter(f => _matchNodo(f, macro, cat, sub))
     .map(f => ({ ...f, ...patch }));
   if (fins.length) await dbBulkPut('finanziamenti', fins);
+
+  const pan = panieriAggiornati(state.panieri, macro, cat, sub, patch);
+  if (pan.length) await dbBulkPut('panieri', pan);
+
+  // i suggerimenti: senza, scrivendo una descrizione gia' usata tornerebbe il nome vecchio
+  const sug = state.suggerimenti.filter(s => s.classificazione && _matchNodo(s.classificazione, macro, cat, sub))
+    .map(s => ({ ...s, classificazione: { ...s.classificazione, ...patch } }));
+  if (sug.length) await dbBulkPut('suggerimenti', sug);
 
   return movs.length;
 };
@@ -157,6 +191,7 @@ export const eliminaNodo = async (livello, macro, cat, sub, riassegnaA = null) =
     if (livello === 'cat') return c.macro === macro && c.cat === cat;
     return c.macro === macro && c.cat === cat && c.sub === sub;
   });
+  for (const r of righeDaTenere(state.categorie, livello, macro, cat, sub)) await dbAdd('categorie', { id: uid(), attiva: true, ...r });
   for (const r of daEliminare) await dbDelete('categorie', r.id);
   // se i movimenti restano (nessuna riassegnazione) la loro natura resta valida
   if (riassegnaA) await eliminaChiaviNatura(livello, macro, cat, sub);

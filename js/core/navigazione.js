@@ -29,7 +29,7 @@ const GENITORE = {
   nuovo: 'movimenti', modifica: 'movimenti',
   conti: 'patrimonio', mutuo: 'patrimonio', finanziamenti: 'patrimonio', investimenti: 'patrimonio',
   'dettaglio-investimento': 'investimenti',
-  categorie: 'impostazioni', energia: 'impostazioni',
+  categorie: (p) => (p.macro ? 'categorie' : 'impostazioni'), energia: 'impostazioni',
   stipendi: 'impostazioni', fisco: 'impostazioni',
   'energia-anno': 'energia', 'bolletta-dettaglio': 'energia', 'bolletta-nuova': 'energia', 'bollette-storico': 'energia',
   'stipendi-anno': 'stipendi', 'stipendio-dettaglio': 'stipendi', 'stipendi-storico': 'stipendi',
@@ -83,6 +83,7 @@ export const tabDi = (name, params = {}) => catenaDi(name, params)[0].name;
 
 export const titoloDi = (name, params = {}) => {
   if (eRadice(name, params)) return ETICHETTA_TAB[name];
+  if (name === 'categorie' && params.macro) return params.macro;
   if (name === 'analisi' || name === 'drill') return params.sub || params.cat || params.macro || ETICHETTA_TAB[tabDi(name, params)];
   if (ROTTE_PRINCIPALI.includes(name)) return params.sub || params.cat || params.macro || ETICHETTA_TAB[name];
   return TITOLO[name] || 'Indietro';
