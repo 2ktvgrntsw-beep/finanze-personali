@@ -1697,7 +1697,23 @@ console.log('\nAnalisi › Confronta (3.81)');
   ok('confronta: in ordine di differenza', r.categorie[0].cat === 'Mobili');
   ok('confronta: composizione con colori fissi', r.composizione.B[0].colore === '#338ced' && r.composizione.B.reduce((t, s) => t + s.v, 0) === 190);
   ok('confronta: motivo "meno spesso"', CS.motivoCambio({ nA: 10, nB: 5, mediaA: 10, mediaB: 11 }) === 'meno spesso');
-  ok('confronta: motivo "come prima"', CS.motivoCambio({ nA: 10, nB: 10, mediaA: 10, mediaB: 10.5 }) === 'come prima');
+  ok('confronta: motivo "quasi uguale"', CS.motivoCambio({ nA: 10, nB: 10, mediaA: 10, mediaB: 10.5 }) === 'quasi uguale');
+  // 3.98: entrate, riepilogo, mesi, dettaglio
+  ok('confronta: salite e scese col loro totale', r.salite.tot === 90 && r.scese.tot === -340 && r.salite.voci.every(x => x.diff > 0), `${r.salite.tot} ${r.scese.tot}`);
+  const en = (id, data, imp, cat, tag = []) => ({ ...sp(id, data, imp, 'Entrate', cat, tag), tipo: 'entrata' });
+  state.movimenti.push(en('e1', '2024-01-27', 1000, 'Stipendio'), en('e2', '2026-01-27', 1500, 'Stipendio'), en('e3', '2026-02-10', 50, 'Rimborsi'),
+    en('e4', '2026-03-10', 700, 'Regali', ['una tantum']));
+  const re = CS.confrontoAbitudini(A, B, 'entrata');
+  ok('confronta: entrate per categoria, senza le spese', re.totA === 1000 && re.totB === 1550 && re.categorie[0].cat === 'Stipendio' && re.natura === null);
+  ok('confronta: entrate, motivo e peso per categoria', re.categorie[0].motivo === 'importi più alti' && re.composizione.B.map(x => x.nome).join() === 'Stipendio,Rimborsi');
+  ok('confronta: le entrate non entrano nelle spese', CS.confrontoAbitudini(A, B).totB === 190);
+  const ri = CS.riepilogoConfronto(A, B);
+  ok('confronta: riepilogo entrate, spese e resto', ri.entrate.diff === 550 && ri.spese.diff === -250 && ri.resta.a === 560 && ri.resta.b === 1360, JSON.stringify(ri));
+  ok('confronta: una tantum a parte', ri.unaTantum.entrata.b === 700 && ri.unaTantum.spesa.b === 5000 && ri.unaTantum.spesa.a === 0);
+  const ms = CS.mesiConfronto(A, B);
+  ok('confronta: mesi fino all\'ultimo in comune, somma uguale al totale', ms.length === 6 && ms.reduce((t, x) => t + x.a, 0) === 440 && ms.reduce((t, x) => t + x.b, 0) === 190);
+  const dc = CS.dettaglioConfronto(A, B, 'spesa', 'Svago', 'Cinema');
+  ok('confronta: dettaglio, dal piu\' recente', dc.movA.length === 2 && dc.movB[0].id === 'b2' && dc.sub[0].diff === 40);
   const m12 = CS.periodiConfronto('12mesi', {}, '2026-03-31');
   ok('confronta: 12 mesi contro i 12 prima', m12.B.da === '2025-04-01' && m12.A.da === '2024-04-01' && m12.A.a === '2025-03-31', JSON.stringify(m12));
   const me = CS.periodiConfronto('mese', {}, '2026-12-19');

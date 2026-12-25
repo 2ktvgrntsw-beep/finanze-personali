@@ -1,4 +1,4 @@
-// confrontoService.js — Analisi › Confronta: come sono cambiate le abitudini di spesa
+// confrontoService.js — Analisi › Confronta: come sono cambiate le spese e le entrate
 // fra due periodi. Per ogni categoria: totale, quante volte, quanto ogni volta e una
 // parola sul motivo del cambiamento. Una tantum fuori (come nei panieri).
 
@@ -48,20 +48,59 @@ export const periodiConfronto = (modo, { annoA, annoB } = {}, oggi = todayISO())
 export const periodoIncompleto = (p, primaData = primaDataMovimenti()) => p.da < primaData;
 
 // Una parola sul perche' una categoria e' cambiata
-export const motivoCambio = (r) => {
+export const motivoCambio = (r, tipo = 'spesa') => {
+  const [caro, basso] = tipo === 'entrata' ? ['importi più alti', 'importi più bassi'] : ['più cari', 'meno cari'];
   if (!r.nA && r.nB) return 'nuova';
   if (r.nA && !r.nB) return 'sparita';
   const rn = r.nB / r.nA, rm = r.mediaB / r.mediaA;
-  if (Math.abs(rn - 1) < 0.1 && Math.abs(rm - 1) < 0.1) return 'come prima';
-  if (rn >= 1.25 && rm <= 0.8) return 'più spesso, meno cari';
-  if (rn <= 0.8 && rm >= 1.25) return 'meno spesso, più cari';
+  if (Math.abs(rn - 1) < 0.1 && Math.abs(rm - 1) < 0.1) return 'quasi uguale';
+  if (rn >= 1.25 && rm <= 0.8) return `più spesso, ${basso}`;
+  if (rn <= 0.8 && rm >= 1.25) return `meno spesso, ${caro}`;
   if (Math.abs(Math.log(rn)) >= Math.abs(Math.log(rm))) return rn > 1 ? 'più spesso' : 'meno spesso';
-  return rm > 1 ? 'più cari' : 'meno cari';
+  return rm > 1 ? caro : basso;
 };
 
-const _spese = (p) => state.movimenti.filter(m => m.tipo === 'spesa' && m.data >= p.da && m.data <= p.a && !eUnaTantum(m));
+const _movimenti = (p, tipo, unaTantum = false) => state.movimenti.filter(m =>
+  m.tipo === tipo && m.data >= p.da && m.data <= p.a && eUnaTantum(m) === unaTantum);
+const _somma = (movs) => round2(movs.reduce((t, m) => t + m.imp, 0));
 
-export const confrontoAbitudini = (A, B) => {
+// Entrate, spese e quello che resta nei due periodi; a parte le una tantum lasciate fuori
+export const riepilogoConfronto = (A, B) => {
+  const riga = (a, b) => ({ a, b, diff: round2(b - a) });
+  const tot = (tipo, ut) => [_somma(_movimenti(A, tipo, ut)), _somma(_movimenti(B, tipo, ut))];
+  const [ea, eb] = tot('entrata'), [sa, sb] = tot('spesa');
+  return {
+    entrate: riga(ea, eb), spese: riga(sa, sb), resta: riga(round2(ea - sa), round2(eb - sb)),
+    unaTantum: { entrata: riga(...tot('entrata', true)), spesa: riga(...tot('spesa', true)) },
+  };
+};
+
+// Due anni mese per mese, fino all'ultimo mese dei periodi: [{ mese: 0-11, a, b }]
+export const mesiConfronto = (A, B, tipo = 'spesa') => {
+  const n = Number(B.a.slice(5, 7));
+  const out = Array.from({ length: n }, (_, mese) => ({ mese, a: 0, b: 0 }));
+  for (const [k, p] of [['a', A], ['b', B]])
+    for (const m of _movimenti(p, tipo)) out[Number(m.data.slice(5, 7)) - 1][k] += m.imp;
+  return out.map(x => ({ ...x, a: round2(x.a), b: round2(x.b) }));
+};
+
+// Una categoria nei due periodi: i movimenti (dal piu' recente) e le sottocategorie
+export const dettaglioConfronto = (A, B, tipo, macro, cat) => {
+  const lista = (p) => _movimenti(p, tipo).filter(m => (m.macro || '') === macro && (m.cat || '') === cat)
+    .sort((x, y) => y.data.localeCompare(x.data));
+  const movA = lista(A), movB = lista(B);
+  const sub = new Map();
+  for (const [k, movs] of [['a', movA], ['b', movB]]) for (const m of movs) {
+    const r = sub.get(m.sub || '') || { nome: m.sub || '', a: 0, b: 0 };
+    r[k] += m.imp; sub.set(m.sub || '', r);
+  }
+  return { movA, movB, sub: [...sub.values()].map(r => ({ nome: r.nome, a: round2(r.a), b: round2(r.b), diff: round2(r.b - r.a) }))
+    .sort((x, y) => Math.abs(y.diff) - Math.abs(x.diff)) };
+};
+
+export const confrontoAbitudini = (A, B, tipo = 'spesa') => {
+  // le entrate stanno quasi tutte in un gruppo solo: li' il peso si guarda per categoria
+  const gruppoDi = (m) => (tipo === 'entrata' ? m.cat || m.macro : m.macro) || 'Altro';
   const righe = new Map();
   const totMacro = { A: {}, B: {} };
   let totA = 0, totB = 0;
@@ -70,25 +109,31 @@ export const confrontoAbitudini = (A, B) => {
     const r = righe.get(k) || { macro: m.macro || '', cat: m.cat || '', totA: 0, nA: 0, totB: 0, nB: 0 };
     r['tot' + lato] += m.imp; r['n' + lato] += 1;
     righe.set(k, r);
-    totMacro[lato][m.macro || 'Altro'] = (totMacro[lato][m.macro || 'Altro'] || 0) + m.imp;
+    totMacro[lato][gruppoDi(m)] = (totMacro[lato][gruppoDi(m)] || 0) + m.imp;
   };
-  for (const m of _spese(A)) { aggiungi('A', m); totA += m.imp; }
-  for (const m of _spese(B)) { aggiungi('B', m); totB += m.imp; }
+  for (const m of _movimenti(A, tipo)) { aggiungi('A', m); totA += m.imp; }
+  for (const m of _movimenti(B, tipo)) { aggiungi('B', m); totB += m.imp; }
 
   const categorie = [...righe.values()].map(r => {
     const x = { ...r, totA: round2(r.totA), totB: round2(r.totB),
       mediaA: r.nA ? round2(r.totA / r.nA) : 0, mediaB: r.nB ? round2(r.totB / r.nB) : 0 };
     x.diff = round2(x.totB - x.totA);
-    x.motivo = motivoCambio(x);
+    x.motivo = motivoCambio(x, tipo);
     return x;
   }).sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff));
+
+  // chi e' salito e chi e' sceso, ognuno col suo totale
+  const parte = (segno) => {
+    const voci = categorie.filter(c => c.diff * segno > 0);
+    return { voci, tot: round2(voci.reduce((t, c) => t + c.diff, 0)) };
+  };
 
   // composizione: le 4 macro piu' pesanti nel secondo periodo, colori fissi, il resto in Altro
   const principali = Object.entries(totMacro.B).sort((a, b) => b[1] - a[1]).slice(0, MAX_VOCI_COLORATE).map(([k]) => k);
   const quote = (lato, tot) => {
     const seg = principali.map((k, i) => ({ k, nome: k, colore: COLORI_PANIERE[i], v: totMacro[lato][k] || 0 }));
     const altro = Object.entries(totMacro[lato]).filter(([k]) => !principali.includes(k)).reduce((t, [, v]) => t + v, 0);
-    if (altro > 0) seg.push({ k: 'altro', nome: 'Altro', colore: COLORE_ALTRO, v: altro });
+    if (altro > 0) seg.push({ k: 'altro', nome: 'Tutto il resto', colore: COLORE_ALTRO, v: altro });
     return seg.map(s => ({ ...s, v: round2(s.v), pct: tot > 0 ? Math.round(s.v / tot * 100) : 0 }));
   };
 
@@ -102,8 +147,8 @@ export const confrontoAbitudini = (A, B) => {
   return {
     totA: round2(totA), totB: round2(totB),
     pct: totA > 0 ? Math.round((totB - totA) / totA * 100) : null,
-    categorie,
+    categorie, salite: parte(1), scese: parte(-1),
     composizione: { A: quote('A', totA), B: quote('B', totB) },
-    natura: { A: natura(A), B: natura(B) },
+    natura: tipo === 'spesa' ? { A: natura(A), B: natura(B) } : null,
   };
 };

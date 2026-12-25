@@ -10,7 +10,7 @@ import { state } from '../core/store.js';
 import { fmtEUR, fmtEUR0, escapeHtml, nomeMese, annoDi, todayISO, conta, fmtCorto, fmtVar, scalaTonda } from '../core/utils.js';
 import { UI_SVG } from '../core/icons.js';
 import { navigate, buildHash, indietro } from '../core/router.js';
-import { abilitaSwipeIndietro, barraSchedeHTML, agganciaSchede, grigliaBarreHTML, grigliaCategorieHTML } from './shared.js';
+import { rigaMovimentoHTML, abilitaSwipeIndietro, barraSchedeHTML, agganciaSchede, grigliaBarreHTML, grigliaCategorieHTML } from './shared.js';
 import { spesePerAnno, aggregaPerLivello, soloSpese, tipoPrevalenteMacro, confrontoAnnoPrima, eUnaTantum, eAnnoFuturo } from '../services/movimentiService.js';
 import { panieriSezioneHTML, bindPanieri } from './panieri.js';
 import { confrontoSezioneHTML, bindConfronto } from './confronto.js';
@@ -26,6 +26,8 @@ let _cMacro = '', _cCat = '', _cSub = '', _cAnno = '', _cTipo = 'spesa';
 let _tagSel = new Set();   // tag selezionati per l'analisi incrociata
 let _tagQuery = '';       // testo digitato nella barra tag
 let _tagAnno = '';        // anno selezionato nel grafico a barre dell'analisi tag
+const SENZA_SUB = 'Senza sottocategoria';   // valore di `sub` nell'indirizzo per chi non ne ha
+const ULTIMI = 10;        // movimenti mostrati in fondo alla pagina di una sottocategoria
 const _norm = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 // Apre l'analisi per tag con un tag già selezionato (dalla gestione dei tag).
@@ -95,21 +97,18 @@ const _renderCategoriaTempo = (body, root) => {
 
   // livello corrente
   const livello = _cSub ? 'movimenti' : _cCat ? 'sub' : 'cat';
-  const filtroDesc = [_cMacro, _cCat, _cSub].filter(Boolean).join(' › ');
 
   // determina il tipo di movimento prevalente per questa macro:
   // così "Entrate" mostra le entrate e "Investimenti" i trasferimenti (non solo le spese).
   const tipoMacro = tipoPrevalenteMacro(_cMacro);
   _cTipo = tipoMacro;   // tipo dominante della macro analizzata (per la Cerca coerente)
-  const filtraTipo = (m) => m.tipo === tipoMacro;
+  const nelRamo = (m) => m.tipo === tipoMacro && m.macro === _cMacro && (!_cCat || m.cat === _cCat)
+    && (!_cSub || (_cSub === SENZA_SUB ? !m.sub : m.sub === _cSub));
 
   // totale per anno del ramo selezionato
   const perAnno = {};
   for (const m of state.movimenti) {
-    if (!filtraTipo(m)) continue;
-    if (m.macro !== _cMacro) continue;
-    if (_cCat && m.cat !== _cCat) continue;
-    if (_cSub && m.sub !== _cSub) continue;
+    if (!nelRamo(m)) continue;
     const a = annoDi(m.data);
     if (eAnnoFuturo(a)) continue;
     perAnno[a] = (perAnno[a] || 0) + m.imp;
@@ -142,8 +141,7 @@ const _renderCategoriaTempo = (body, root) => {
   const colTipo = tipoMacro === 'entrata' ? 'var(--up)' : tipoMacro === 'trasferimento' ? 'var(--transfer)' : 'var(--accent)';
   let deltaAnno = '';
   if (prevAnno) {
-    const filtro = (m) => filtraTipo(m) && m.macro === _cMacro && (!_cCat || m.cat === _cCat) && (!_cSub || m.sub === _cSub);
-    const c = confrontoAnnoPrima(filtro, _cAnno);
+    const c = confrontoAnnoPrima(nelRamo, _cAnno);
     if (c.pct != null) {
       const buono = tipoMacro === 'spesa' ? c.pct <= 0 : c.pct >= 0;
       deltaAnno = `<div class="delta ${c.pct === 0 ? 'u-c-txtm3' : buono ? 'better' : 'worse'} num u-mt-4">${fmtVar(c.pct)} vs ${c.prima}</div>`;
@@ -151,17 +149,16 @@ const _renderCategoriaTempo = (body, root) => {
   }
 
   // sotto-voci per il drill — filtrate sull'ANNO SELEZIONATO (si aggiornano con le frecce)
+  const movAnno = state.movimenti.filter(m => nelRamo(m) && annoDi(m.data) === _cAnno)
+    .sort((x, y) => y.data.localeCompare(x.data));
+  // in fondo al ramo (una sottocategoria, o una categoria che non ne ha) ci sono i movimenti
+  const foglia = livello === 'movimenti' || (livello === 'sub' && !movAnno.some(m => m.sub));
   let sottoVoci = [];
-  if (livello === 'cat') {
+  if (!foglia) {
     const agg = {};
-    for (const m of state.movimenti.filter(m => filtraTipo(m) && m.macro === _cMacro && annoDi(m.data) === _cAnno)) {
-      const k = m.cat || '(senza)'; agg[k] = (agg[k] || 0) + m.imp;
-    }
-    sottoVoci = Object.entries(agg).map(([nome, tot]) => ({ nome, tot })).sort((a, b) => b.tot - a.tot);
-  } else if (livello === 'sub') {
-    const agg = {};
-    for (const m of state.movimenti.filter(m => filtraTipo(m) && m.macro === _cMacro && m.cat === _cCat && annoDi(m.data) === _cAnno)) {
-      const k = m.sub || '(senza)'; agg[k] = (agg[k] || 0) + m.imp;
+    for (const m of movAnno) {
+      const k = livello === 'cat' ? m.cat || '(senza)' : m.sub || SENZA_SUB;
+      agg[k] = (agg[k] || 0) + m.imp;
     }
     sottoVoci = Object.entries(agg).map(([nome, tot]) => ({ nome, tot })).sort((a, b) => b.tot - a.tot);
   }
@@ -186,19 +183,23 @@ const _renderCategoriaTempo = (body, root) => {
       ${_barreAnni(anni.map(a => [a, perAnno[a]]), _cAnno, 'data-anno-bar', tipoMacro !== 'spesa' ? colTipo : '')}
     </div>
 
-    ${sottoVoci.length && livello !== 'movimenti' ? `
+    ${sottoVoci.length ? `
       <div class="section-lbl"><span>${livello === 'cat' ? 'Dettaglio' : 'Sottocategorie'} ${_cAnno}</span></div>
       ${sottoVoci.map(s => `
         <div class="catrow">
-          <div class="icon" data-drill="${escapeHtml(s.nome)}">${livello === 'cat' ? iconaCategoria(_cMacro, _cCat, s.nome) : iconaCategoria(_cMacro, s.nome)}</div>
+          <div class="icon" data-drill="${escapeHtml(s.nome)}">${livello === 'cat' ? iconaCategoria(_cMacro, s.nome) : iconaCategoria(_cMacro, _cCat, s.nome === SENZA_SUB ? '' : s.nome)}</div>
           <div class="body" data-drill="${escapeHtml(s.nome)}">
             <div class="row1"><span class="name">${escapeHtml(s.nome)}</span><span class="amt num">${fmtEUR(s.tot)}</span></div>
             <div class="bar"><span style="width:${Math.max(1.5, s.tot / maxSotto * 100)}%"></span></div>
           </div>
           <div class="chev">›</div>
         </div>`).join('')}` : ''}
+    ${foglia && movAnno.length ? `
+      <div class="section-lbl"><span>Movimenti ${_cAnno}</span><span class="num">${movAnno.length}</span></div>
+      ${movAnno.slice(0, ULTIMI).map(rigaMovimentoHTML).join('')}` : ''}
 
-    <div class="u-mt-18"><button class="btn btn-secondary" id="vedi-mov">Vedi i movimenti di ${escapeHtml(_cSub || _cCat || _cMacro)} nel ${_cAnno}</button></div>
+    ${!foglia || movAnno.length > ULTIMI ? `<div class="u-mt-18"><button class="btn btn-secondary" id="vedi-mov">${foglia ? 'Vedi tutti i movimenti del'
+      : `Vedi i movimenti di ${escapeHtml(_cCat || _cMacro)} nel`} ${_cAnno}</button></div>` : ''}
   `;
 
   // navigazione anni con le frecce
@@ -214,21 +215,13 @@ const _renderCategoriaTempo = (body, root) => {
   // drill nelle sotto-voci: naviga via hash (cronologia + swipe-back iOS)
   body.querySelectorAll('[data-drill]').forEach(el => el.addEventListener('click', () => {
     const raw = el.dataset.drill;
-    const isSenza = raw === '(senza)';
-    const v = isSenza ? '' : raw;
-    if (livello === 'cat') location.hash = buildHash('analisi', { macro: _cMacro, cat: v });
-    else if (livello === 'sub') {
-      // ultimo livello: vai alla RICERCA filtrata (così puoi modificare le spese)
-      navigate('ricerca', {
-        tipo: _cTipo, macro: _cMacro, cat: _cCat,
-        sub: isSenza ? '__vuota__' : v,
-        da: _cAnno + '-01-01', a: _cAnno + '-12-31',
-      });
-    }
+    if (livello === 'cat') location.hash = buildHash('analisi', { macro: _cMacro, cat: raw === '(senza)' ? '' : raw });
+    else location.hash = buildHash('analisi', { macro: _cMacro, cat: _cCat, sub: raw });
   }));
+  body.querySelectorAll('[data-mov]').forEach(el => el.addEventListener('click', () => navigate('modifica', { id: el.dataset.mov })));
   // vedi movimenti dell'anno selezionato -> apre la RICERCA filtrata (così puoi modificare da lì)
-  body.querySelector('#vedi-mov').addEventListener('click', () => navigate('ricerca', {
-    tipo: _cTipo, macro: _cMacro, cat: _cCat || '', sub: _cSub || '',
+  body.querySelector('#vedi-mov')?.addEventListener('click', () => navigate('ricerca', {
+    tipo: _cTipo, macro: _cMacro, cat: _cCat || '', sub: _cSub === SENZA_SUB ? '__vuota__' : _cSub || '',
     da: _cAnno + '-01-01', a: _cAnno + '-12-31',
   }));
 };

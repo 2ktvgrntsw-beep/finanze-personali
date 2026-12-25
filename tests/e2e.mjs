@@ -234,7 +234,7 @@ try {
         ...(campioni.strumento ? [{ strumento: campioni.strumento }] : []),
       ],
       paniere: campioni.paniere ? [{ id: campioni.paniere }] : [],
-      analisi: [{}, { macro: s.macro }, { macro: s.macro, cat: s.cat }],
+      analisi: [{}, { macro: s.macro }, { macro: s.macro, cat: s.cat }, { macro: s.macro, cat: s.cat, sub: 'Senza sottocategoria' }],
       movimenti: [{}, { periodo: 'anno' }],
       ricerca: [{}, { q: 'a' }],
       andamento: [{ voce: 'risparmio' }, { voce: 'desideri' }, { voce: 'emergenza' }, { voce: 'investito' }],
@@ -441,6 +441,13 @@ try {
         lato: document.documentElement.scrollWidth > window.innerWidth + 1 }));
       ok(`Analisi › Confronta (${modo}) si apre con le categorie`, st.righe > 0 && !/NaN|undefined/.test(st.txt) && !st.lato, `${st.righe} righe`);
     }
+    await page.click('#cf-modo [data-m="anni"]');
+    ok('Confronta: riepilogo con entrate, spese e resto', /Entrate[\s\S]*Spese[\s\S]*Resta/.test(await page.innerText('.cf-tot')));
+    await page.click('#cf-tipo [data-m="entrata"]');
+    const cfe = await page.evaluate(() => ({ righe: document.querySelectorAll('.cf-riga').length, mesi: document.querySelectorAll('#cf-mesi .escol').length,
+      txt: document.querySelector('#analisi-body').innerText, det: document.querySelector('#cf-mesi .ebar-detail').innerText }));
+    ok('Confronta: ci sono anche le entrate, col grafico dei mesi', cfe.righe > 0 && cfe.mesi > 0 && cfe.det && /Stipendio/.test(cfe.txt) && !/NaN|undefined/.test(cfe.txt), JSON.stringify(cfe).slice(0, 200));
+    await page.click('#cf-tipo [data-m="spesa"]');
     await page.click('.cf-riga');
     await page.waitForSelector('.sheet');
     ok('Confronta: toccando una categoria si vedono i suoi movimenti', (await page.locator('.sheet .mov').count()) > 0);
@@ -819,6 +826,14 @@ try {
     errori.length = 0;
     const rotta = (h) => page.waitForFunction((h) => (document.body.dataset.rotta || '') === h, h);
     const vai = async (h) => { await page.evaluate((h) => { location.hash = h; }, h); await rotta(h); };
+    // Regressione (3.98): la sottocategoria apriva la ricerca, senza grafico
+    const ramo = await page.evaluate(() => import('./js/core/store.js').then(({ state }) => { const m = state.movimenti.find(x => x.tipo === 'spesa' && x.sub && x.data <= new Date().toISOString()); return m && { macro: m.macro, cat: m.cat, anno: m.data.slice(0, 4) }; }));
+    await vai('#/analisi?macro=' + encodeURIComponent(ramo.macro) + '&cat=' + encodeURIComponent(ramo.cat));
+    await page.click(`[data-anno-bar="${ramo.anno}"]`);
+    await page.click('.catrow [data-drill]');
+    await page.waitForFunction(() => /[?&]sub=/.test(location.hash));
+    ok('Analisi: anche la sottocategoria ha il grafico degli anni e i suoi movimenti',
+      (await page.locator('.yc-bars .yb').count()) > 0 && (await page.locator('#analisi-body [data-mov]').count()) > 0);
     await vai('#/analisi');
     await page.click('.cat-cell[data-macro="Casa"]');
     await rotta('#/analisi?macro=Casa');

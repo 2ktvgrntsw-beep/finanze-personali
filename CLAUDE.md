@@ -231,6 +231,9 @@ Icone di categorie (3.97): nelle pagine SEMPRE `iconaCategoria(macro, cat, sub)`
 scelta a mano (campo `icona` della riga in 'categorie', segue rinomine, backup ed Excel) > proposta dal
 nome > quella della categoria > generica. Catalogo in `core/iconeCategorie.js` (disegni Lucide, licenza ISC
 da lasciare in testa): aggiungere voci, mai rinominare le chiavi (sono nei dati).
+Confronta rifatta (3.98): `riepilogoConfronto` (entrate, spese, resto), poi Spese | Entrate con
+`confrontoAbitudini(A, B, tipo)` (`salite`/`scese`), `mesiConfronto` (solo Anni) e `dettaglioConfronto`.
+Analisi › sottocategoria (`sub=` nell'indirizzo) ha la sua pagina: grafico degli anni e ultimi movimenti.
 Panieri (3.73): scheda "Panieri" di Analisi (Categoria · Anno · Tag · Panieri).
 `analisiPaniere(voci)` di panieriService: anni fino a oggi, primo anno incompleto senza %,
 confronto SENZA una tantum (che hanno un segmento loro), 4 voci colorate + Altro

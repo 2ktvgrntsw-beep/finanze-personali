@@ -1746,24 +1746,36 @@ input.sw:checked::after{transform:translateX(20px)}
 .cf-anni{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;margin-bottom:6px}
 .cf-anni .sheet-input{margin:0}
 .cf-freccia{color:var(--txt-3);font-size:16px}
-.cf-tot{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;gap:10px;align-items:center}
-.cf-tot div{display:flex;flex-direction:column;gap:2px;min-width:0}
-.cf-tot .lbl2{font-size:12px;color:var(--txt-2)}
-.cf-tot b{font-size:17px;font-weight:750}
-.cf-tot .delta{font-size:13px;font-weight:700}
-.cf-tot .delta.ok{color:var(--up)}
-.cf-tot .delta.ko{color:var(--down)}
-.cf-riga{padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.cf-tot .cf-t:last-child{font-size:15px;font-weight:750;border-bottom:0}
+.cf-t{display:grid;grid-template-columns:minmax(0,1.15fr) repeat(3,minmax(0,1fr));gap:6px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.cf-t span:first-child{color:var(--txt-2);min-width:0;overflow-wrap:break-word}
+.cf-t :is(b,i){text-align:right;font-style:normal;white-space:nowrap}
+.cf-t i{color:var(--txt-2)}
+@media (max-width:374px){.cf-t,.cf-tot .cf-t:last-child{font-size:12.5px;gap:4px;letter-spacing:-.02em;grid-template-columns:minmax(0,.8fr) repeat(3,minmax(0,1fr))}}
+.cf-t.testa{padding-top:0;font-size:11.5px;color:var(--txt-3);font-weight:650}
+.cf-t.testa i{color:var(--txt-3)}
+.cf-riga{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;padding:13px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .cf-riga:last-of-type{border-bottom:0}
+.cf-ic{width:36px;height:36px;border-radius:50%;background:var(--cerchio);display:flex;align-items:center;justify-content:center;color:var(--txt-2)}
+.cf-ic svg{width:18px;height:18px}
 .cf-r1{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
-.cf-nome{font-size:15px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cf-nome{font-size:15px;font-weight:600;min-width:0;overflow-wrap:break-word}
 .cf-r1 b{font-size:15px;flex:none}
-.cf-r2{font-size:12.5px;color:var(--txt-2);margin-top:2px}
-.cf-motivo{color:var(--accent)}
-.cf-r3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;font-size:12px;color:var(--txt-3);margin-top:4px}
-.cf-r3 span:last-child{text-align:right;color:var(--txt-2)}
-.cf-testa{margin:8px 0 0;padding-bottom:6px;border-bottom:1px solid var(--line);font-weight:700;text-transform:uppercase;letter-spacing:.05em;font-size:11px}
-.cf-altre{width:100%;background:none;border:0;border-top:1px solid var(--line);color:var(--accent);font-family:var(--font);font-size:14px;font-weight:600;padding:12px 0 8px;cursor:pointer}
+.cf-r2{font-size:12.5px;color:var(--txt-2);margin:2px 0 7px}
+.cf-lato{display:grid;grid-template-columns:52px minmax(0,1fr) 62px;gap:8px;align-items:center;font-size:12px;color:var(--txt-3);line-height:18px}
+.cf-lato.ora{color:var(--txt)}
+.cf-lato b{text-align:right;font-weight:600}
+.cf-lato i{display:block;height:7px;border-radius:4px;background:var(--txt-3);min-width:2px}
+.cf-lato.ora i{background:var(--accent)}
+.cf-coppia{display:flex;align-items:flex-end;justify-content:center;gap:2px;width:100%}
+.cf-coppia i{flex:1;max-width:11px;min-height:2px;border-radius:3px 3px 0 0;background:var(--txt-3)}
+.cf-coppia i:last-child{background:var(--accent)}
+.escol.sel .cf-coppia{outline:1.5px solid var(--blue-2);outline-offset:2px;border-radius:4px}
+.cf-punti{display:flex;gap:16px;font-size:12px;color:var(--txt-2);margin-bottom:8px}
+.cf-punti i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;background:var(--txt-3)}
+.cf-punti span:last-child i{background:var(--accent)}
+.sheet .mov{background:transparent}
+.cf-altre{width:100%;background:none;border:0;border-top:1px solid var(--line);color:var(--blue-2);font-family:var(--font);font-size:14px;font-weight:600;padding:12px 0 8px;cursor:pointer;min-height:44px}
 .cf-bl{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;align-items:center;margin-bottom:10px}
 .cf-bl .lbl2{font-size:12px;color:var(--txt-2)}
 .cf-barra{display:flex;gap:2px;height:14px;border-radius:7px;overflow:hidden;background:var(--surface-2)}
@@ -1771,11 +1783,8 @@ input.sw:checked::after{transform:translateX(20px)}
 .cf-leg{display:flex;flex-direction:column;gap:7px;margin-top:6px;font-size:13px}
 .cf-leg div{display:flex;justify-content:space-between;gap:10px;min-width:0}
 .cf-leg span{color:var(--txt-2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cf-leg .cf-stacco{border-top:1px solid var(--line);padding-top:9px;margin-top:3px}
 .cf-leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
-.cf-nat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.cf-nat div{display:flex;flex-direction:column;gap:2px}
-.cf-nat .lbl2{font-size:12px;color:var(--txt-2)}
-.cf-nat b{font-size:16px}
 .u-m-0{margin:0}
 
 /* ═══ 3.84: zone di tocco. Il segno resta piccolo, il dito trova almeno 44px ═══ */
