@@ -1,8 +1,9 @@
 // shared.js — Componenti UI riutilizzabili (bottom sheet, righe, selettori).
 
+import { iconaCategoria } from '../services/iconeService.js';
 import { escapeHtml, fmtEUR, fmtVar, fmtDataEstesa, todayISO, conta, fmtTacca } from '../core/utils.js';
 import { allineaAspetto } from '../services/aspettoService.js';
-import { iconaMacro, iconaTipo } from '../core/icons.js';
+import { iconaTipo } from '../core/icons.js';
 import { listaMacro, categorieDi, sottocategorieDi } from '../services/categorieService.js';
 import { eContoFondo, contributiBusteFino } from '../services/fondoPensioneService.js';
 import { TIPOLOGIE, MACRO_INVESTIMENTI } from '../services/strumentiService.js';
@@ -111,7 +112,7 @@ export const conferma = (messaggio, { titolo = 'Conferma', ok = 'Conferma', annu
 export const rigaMovimentoHTML = (m) => {
   const segno = m.tipo === 'spesa' ? '−' : m.tipo === 'entrata' ? '+' : '⇄ ';
   const cls = m.tipo === 'spesa' ? 'sp' : m.tipo === 'entrata' ? 'en' : 'tr';
-  const icona = m.macro ? iconaMacro(m.macro) : iconaTipo(m.tipo);
+  const icona = m.macro ? iconaCategoria(m.macro, m.cat, m.sub) : iconaTipo(m.tipo);
   const sotto = sottotitoloMovimento(m, contoPrincipale()?.nome);
   return `
     <div class="mov" data-mov="${m.id}">
@@ -125,9 +126,9 @@ export const rigaMovimentoHTML = (m) => {
 };
 
 // Griglia di icone delle categorie: una sola per la scelta, Analisi e la gestione (3.95).
-// `attr(nome)`: attributi del riquadro; `icona`: la macro di cui usare l'icona, se diversa.
-export const grigliaCategorieHTML = (nomi, attr, { sel = '', icona = '', coda = '' } = {}) => `<div class="cat-grid compatta tre">${nomi.map(n =>
-  `<div class="cat-cell ${n === sel ? 'sel' : ''}" ${attr(n)}><div class="ci">${iconaMacro(icona || n)}</div><span>${escapeHtml(n)}</span></div>`).join('')}${coda}</div>`;
+// `attr(nome)`: attributi del riquadro; `dentro`: { macro, cat } se i nomi non sono gruppi.
+export const grigliaCategorieHTML = (nomi, attr, { sel = '', dentro = {}, coda = '' } = {}) => `<div class="cat-grid compatta tre">${nomi.map(n =>
+  `<div class="cat-cell ${n === sel ? 'sel' : ''}" ${attr(n)}><div class="ci">${dentro.cat ? iconaCategoria(dentro.macro, dentro.cat, n) : dentro.macro ? iconaCategoria(dentro.macro, n) : iconaCategoria(n)}</div><span>${escapeHtml(n)}</span></div>`).join('')}${coda}</div>`;
 
 // --- Selettore categoria a griglia di icone (macro -> cat -> sub) ---
 // onSelect riceve { macro, cat, sub }
@@ -142,7 +143,7 @@ export const apriSelettoreCategoria = (onSelect) => {
     const subs = (sel.macro && sel.cat) ? sottocategorieDi(sel.macro, sel.cat) : [];
 
     const grid = (items, tipo, selezionato) => grigliaCategorieHTML(items,
-      it => `data-tipo="${tipo}" data-val="${escapeHtml(it)}"`, { sel: selezionato, icona: tipo === 'macro' ? '' : sel.macro });
+      it => `data-tipo="${tipo}" data-val="${escapeHtml(it)}"`, { sel: selezionato, dentro: tipo === 'macro' ? {} : tipo === 'cat' ? { macro: sel.macro } : { macro: sel.macro, cat: sel.cat } });
 
     body.innerHTML = `
       <div class="section-lbl" style="padding-top:0">Macrocategoria</div>

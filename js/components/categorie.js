@@ -5,6 +5,7 @@
 //    desiderio, elimina); "+" aggiunge nel punto in cui si trova.
 // Le modifiche si propagano a movimenti, ricorrenze, rate e panieri (categorieService).
 
+import { iconaCategoria, iconaScelta, chiaveIcona, impostaIcona } from '../services/iconeService.js';
 import { escapeHtml, conta, toast } from '../core/utils.js';
 import {
   listaMacro, categorieDi, sottocategorieDi, saveCategoria,
@@ -12,7 +13,8 @@ import {
 } from '../services/categorieService.js';
 import { navigate, indietro } from '../core/router.js';
 import { apriSheet, apriSelettoreCategoria, conferma, grigliaCategorieHTML } from './shared.js';
-import { iconaMacro, UI_SVG } from '../core/icons.js';
+import { UI_SVG } from '../core/icons.js';
+import { CATALOGO_ICONE, disegnoIcona, proponiIcona } from '../core/iconeCategorie.js';
 import { safeWrite } from '../core/db.js';
 import { macroDiSpesa, naturaCategoria, eccezioneSub, impostaNaturaCategoria, impostaEccezioneSub } from '../services/naturaService.js';
 import { MACRO_INVESTIMENTI } from '../services/strumentiService.js';
@@ -41,7 +43,7 @@ const _renderMacro = (root, macro) => {
 
   root.innerHTML = `
     <div class="card catg-testa">
-      <div class="catg-ic">${iconaMacro(macro)}</div>
+      <div class="catg-ic">${iconaCategoria(macro)}</div>
       <div class="catg-tx"><b>${escapeHtml(macro)}</b><span class="meta">${conta(cats.length, 'categoria', 'categorie')} · ${conta(nMov, 'movimento', 'movimenti')}</span></div>
       ${inv ? '' : `<button class="catg-mod" id="mod-macro">Modifica</button>`}
     </div>
@@ -49,6 +51,7 @@ const _renderMacro = (root, macro) => {
       const n = contaMovimentiNodo(macro, cat);
       return `<div class="card catg" data-i="${i}">
         <div class="catg-riga" ${inv ? '' : 'data-cat role="button"'}>
+          <div class="catg-ic">${iconaCategoria(macro, cat)}</div>
           <div class="catg-tx"><b>${escapeHtml(cat)}</b><span class="meta">${conta(n, 'movimento', 'movimenti')}</span></div>
           ${spesa ? _naturaHTML(naturaCategoria(macro, cat)) : ''}
           ${inv ? '' : '<span class="catg-chev">›</span>'}
@@ -56,7 +59,7 @@ const _renderMacro = (root, macro) => {
         <div class="catg-subs">
           ${sottocategorieDi(macro, cat).map(s => {
         const ecc = spesa && eccezioneSub(macro, cat, s);
-        return `<button class="catg-sub" data-sub="${escapeHtml(s)}" ${inv ? 'disabled' : ''}>${escapeHtml(s)}${ecc ? ` ${_naturaHTML(ecc)}` : ''}</button>`;
+        return `<button class="catg-sub" data-sub="${escapeHtml(s)}" ${inv ? 'disabled' : ''}>${iconaCategoria(macro, cat, s)}${escapeHtml(s)}${ecc ? ` ${_naturaHTML(ecc)}` : ''}</button>`;
       }).join('')}
           ${inv ? '' : `<button class="catg-sub nuova" data-piu-sub>+ Sottocategoria</button>`}
         </div>
@@ -86,6 +89,14 @@ const _scheda = ({ livello, macro = '', cat = '', sub = '', nome = '' }, dopo) =
   const conNatura = livello !== 'macro' && macroDiSpesa(macro) && (livello === 'cat' || !!naturaCategoria(macro, cat));
   const prima = !conNatura || nuovo ? '' : (livello === 'cat' ? naturaCategoria(macro, cat) : eccezioneSub(macro, cat, sub)) || '';
   let natura = prima;
+  // icona: '' = automatica (proposta dal nome); si puo' scegliere dal catalogo
+  const iconaPrima = nuovo ? '' : iconaScelta(macro, cat, sub) || '';
+  let icona = iconaPrima;
+  // quella che si vedrebbe col nome scritto finora
+  const vista = (scritto) => {
+    const k = icona || (livello === 'macro' ? null : proponiIcona(scritto) || (livello === 'sub' ? chiaveIcona(macro, cat) : 'altro'));
+    return k ? disegnoIcona(k) : iconaCategoria(scritto);
+  };
   const scelte = [...(livello === 'sub' ? [['', 'Come categoria']] : []), ['B', 'Bisogno'], ['D', 'Desiderio']];
 
   apriSheet(nuovo ? `${livello === 'macro' ? 'Nuovo' : 'Nuova'} ${LIVELLO[livello]}` : nome, `
@@ -93,6 +104,11 @@ const _scheda = ({ livello, macro = '', cat = '', sub = '', nome = '' }, dopo) =
     <div class="fld">
       <label class="meta" for="g-nome">Nome</label>
       <input id="g-nome" class="sheet-input" autocomplete="off" value="${escapeHtml(nome)}">
+      <button type="button" class="catg-icona" id="g-icona" aria-expanded="false"><span class="catg-ic" id="g-vista">${vista(nome)}</span>Cambia icona</button>
+      <div class="catg-scelta" id="g-scelta" hidden>
+        <button type="button" data-icona="" class="auto ${icona ? '' : 'on'}">Automatica</button>
+        ${CATALOGO_ICONE.map(([k, t]) => `<button type="button" data-icona="${k}" class="${k === icona ? 'on' : ''}" aria-label="${t}">${disegnoIcona(k)}</button>`).join('')}
+      </div>
       ${conNatura ? `<div class="seg-tab">${scelte.map(([v, t]) => `<button type="button" data-nat="${v}" class="${v === natura && (v || livello === 'sub') ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}
     </div>
     <button class="btn btn-primary" id="g-ok">${nuovo ? 'Aggiungi' : 'Salva'}</button>
@@ -101,6 +117,18 @@ const _scheda = ({ livello, macro = '', cat = '', sub = '', nome = '' }, dopo) =
     body.querySelectorAll('[data-nat]').forEach(b => b.addEventListener('click', () => {
       natura = b.dataset.nat;
       body.querySelectorAll('[data-nat]').forEach(x => x.classList.toggle('on', x === b));
+    }));
+    const campo = body.querySelector('#g-nome'), scelta = body.querySelector('#g-scelta');
+    const ridisegna = () => { body.querySelector('#g-vista').innerHTML = vista(campo.value.trim()); };
+    campo.addEventListener('input', ridisegna);
+    body.querySelector('#g-icona').addEventListener('click', (e) => {
+      scelta.hidden = !scelta.hidden;
+      e.currentTarget.setAttribute('aria-expanded', String(!scelta.hidden));
+    });
+    scelta.querySelectorAll('[data-icona]').forEach(b => b.addEventListener('click', () => {
+      icona = b.dataset.icona;
+      scelta.querySelectorAll('[data-icona]').forEach(x => x.classList.toggle('on', x === b));
+      ridisegna();
     }));
     body.querySelector('#g-ok').addEventListener('click', async () => {
       const scritto = body.querySelector('#g-nome').value.trim();
@@ -119,6 +147,11 @@ const _scheda = ({ livello, macro = '', cat = '', sub = '', nome = '' }, dopo) =
         if (conNatura && natura !== prima) {
           if (livello === 'cat') await impostaNaturaCategoria(macro, nuovo ? finale : cat, natura);
           else await impostaEccezioneSub(macro, cat, nuovo ? finale : sub, natura || null);
+        }
+        // anche l'icona sul nome vecchio, per lo stesso motivo
+        if (icona !== iconaPrima) {
+          const n = nuovo ? finale : nome;
+          await impostaIcona(macro || n, livello === 'cat' ? n : cat, livello === 'sub' ? n : '', icona);
         }
         if (!nuovo && finale !== nome) await rinominaNodo(livello, macro, cat, sub, finale);
       }, 'Categoria non salvata');

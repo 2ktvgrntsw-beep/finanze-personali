@@ -52,8 +52,8 @@ export const tintaMacro = (nome) => {
   if (nota !== 'Altro' || nome === 'Altro') return TINTA[nota];
   return [...String(nome || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
 };
-const _tinta = (svg, macro) => svg.replace('<svg ', `<svg class="ig" style="--tinta:${tintaMacro(macro)}" `);
-export const iconaMacro = (nome) => _tinta(ICONA_MACRO[_macroNota(nome)], nome);
+export const conTinta = (svg, macro) => svg.replace('<svg ', `<svg class="ig" style="--tinta:${tintaMacro(macro)}" `);
+export const iconaMacro = (nome) => conTinta(ICONA_MACRO[_macroNota(nome)], nome);
 
 // Icona per tipo movimento (fallback quando manca la macro)
 export const iconaTipo = (tipo) => tipo === 'entrata' ? ICONA_MACRO['Entrate'] : tipo === 'trasferimento' ? ICONA_MACRO['Investimenti'] : ICONA_MACRO['Altro'];

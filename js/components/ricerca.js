@@ -1,8 +1,9 @@
 // ricerca.js — Ricerca full-text con totale aggregato + selezione multipla e
 // modifica massiva di qualsiasi campo (categoria, conto, da/a conto, descrizione, tag).
 
+import { iconaCategoria } from '../services/iconeService.js';
 import { fmtEUR, escapeHtml, fmtGiornoMese, fmtNum, conta } from '../core/utils.js';
-import { iconaMacro, iconaTipo, UI_SVG } from '../core/icons.js';
+import { iconaTipo, UI_SVG } from '../core/icons.js';
 import { navigate } from '../core/router.js';
 import { state } from '../core/store.js';
 import { cercaMovimenti, partiSottotitolo } from '../services/movimentiService.js';
@@ -163,7 +164,7 @@ export const renderRicerca = async (root, params = {}) => {
     box.innerHTML = toolbar + '<div>' + risultati.slice(0, _limite).map(m => {
       const segno = m.tipo === 'spesa' ? '−' : m.tipo === 'entrata' ? '+' : '⇄ ';
       const cls = m.tipo === 'spesa' ? 'sp' : m.tipo === 'entrata' ? 'en' : 'tr';
-      const icona = m.macro ? iconaMacro(m.macro) : iconaTipo(m.tipo);
+      const icona = m.macro ? iconaCategoria(m.macro, m.cat, m.sub) : iconaTipo(m.tipo);
       const { testo: classif, conto } = partiSottotitolo(m, principale);
       const isSel = selMode && _sel.ha(m.id);
       return `<div class="mov tipo-${m.tipo} ${selMode ? 'selectable' : ''} ${isSel ? 'sel' : ''}" data-mov="${m.id}">

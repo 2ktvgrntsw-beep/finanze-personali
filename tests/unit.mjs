@@ -1959,5 +1959,29 @@ console.log('\nAspetto e temi (3.96)');
   ok('icone: ogni gruppo ha la sua tinta, anche uno nuovo', new Set(Object.keys(I.ICONA_MACRO).map(I.tintaMacro)).size === Object.keys(I.ICONA_MACRO).length && I.tintaMacro('Barca') === I.tintaMacro('Barca') && Number.isInteger(I.tintaMacro('Barca')));
 }
 
+console.log('\nIcone di categorie e sottocategorie (3.97)');
+{
+  const C = await import('../js/core/iconeCategorie.js'), S = await import('../js/services/iconeService.js'), X = await import('../js/core/icons.js');
+  const { state } = await import('../js/core/store.js');
+  const chiavi = C.CATALOGO_ICONE.map(v => v[0]), disegni = C.CATALOGO_ICONE.map(v => v[3]);
+  ok('catalogo: chiavi e disegni tutti diversi, anche da quelli dei gruppi', new Set(chiavi).size === chiavi.length
+    && new Set([...disegni, ...Object.values(X.ICONA_MACRO).map(s => s.replace(/^<svg[^>]*>|<\/svg>$/g, ''))]).size === disegni.length + Object.keys(X.ICONA_MACRO).length);
+  const attese = { Carburante: 'carburante', Benzina: 'benzina', Colazione: 'colazione', 'Trasporti Pubblici': 'mezzi', Riparazioni: 'riparazioni', Sport: 'sport', Azioni: 'azioni',
+    'Cibo per Animali': 'ciotola', Cibo: 'cibo', 'Rimborso IRPEF': 'percento', Rimborsi: 'rimborso', 'Abbonamenti TV': 'tv', Abbonamenti: 'abbonamenti', 'Manutenzione Auto': 'manutAuto', 'Manutenzione Casa': 'manutenzione', Gas: 'gas', Acqua: 'acqua' };
+  const sbagliate = Object.entries(attese).filter(([n, k]) => C.proponiIcona(n) !== k).map(([n]) => `${n}=${C.proponiIcona(n)}`);
+  ok('il nome propone l\'icona giusta (parole intere: Colazione non e\' "azione")', !sbagliate.length, sbagliate.join(' '));
+  ok('nome sconosciuto: nessuna proposta', C.proponiIcona('Xyz') === null && C.proponiIcona('') === null);
+  const prima = state.categorie;
+  state.categorie = [{ macro: 'Casa', cat: 'Utenze', sub: '', icona: 'stella' }, { macro: 'Casa', cat: 'Utenze', sub: 'Gas', icona: 'nonesiste' }];
+  ok('scelta a mano > nome > categoria > generica', S.chiaveIcona('Casa', 'Utenze') === 'stella' && S.chiaveIcona('Casa', 'Utenze', 'Gas') === 'gas'
+    && S.chiaveIcona('Casa', 'Utenze', 'Xyz') === 'stella' && S.chiaveIcona('Casa', 'Xyz') === 'altro' && S.chiaveIcona('Casa') === null);
+  ok('gruppo: resta il suo disegno; la tinta e\' sempre del gruppo', S.iconaCategoria('Casa') === X.iconaMacro('Casa') && S.iconaCategoria('Casa', 'Utenze', 'Gas').includes(`--tinta:${X.tintaMacro('Casa')}`));
+  state.categorie = prima;
+  const comp = readdirSync(new URL('../js/components/', import.meta.url)).map(f => readFileSync(new URL('../js/components/' + f, import.meta.url), 'utf8')).join('\n');
+  ok('le pagine chiedono l\'icona solo a iconaCategoria', !/iconaMacro\((?!'Casa'\))/.test(comp));
+  const ex = readFileSync(new URL('../js/services/excelService.js', import.meta.url), 'utf8');
+  ok('l\'icona scelta va e torna dall\'Excel', /Icona: c\.icona/.test(ex) && /icona: r\.Icona/.test(ex));
+}
+
 console.log(`\n${passati} passati, ${falliti} falliti\n`);
 process.exit(falliti ? 1 : 0);

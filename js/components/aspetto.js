@@ -1,8 +1,8 @@
 // aspetto.js — Altro › Aspetto (3.96): tema, colore delle icone, altezza delle righe.
 // Ogni scelta si vede subito; le anteprime dei temi usano i colori veri (data-tema).
 
+import { iconaCategoria } from '../services/iconeService.js';
 import { TEMI, ICONE, RIGHE, aspetto, impostaAspetto } from '../services/aspettoService.js';
-import { iconaMacro } from '../core/icons.js';
 import { safeWrite } from '../core/db.js';
 
 export const renderAspetto = async (root) => {
@@ -25,8 +25,8 @@ export const renderAspetto = async (root) => {
     <div class="section-lbl"><span>Righe degli elenchi</span></div>
     ${scelta('righe', RIGHE)}
     <div class="section-lbl"><span>Esempio</span></div>
-    <div>${[['Bolletta', 'Casa', '−60,00 €'], ['Benzina', 'Trasporti', '−40,00 €'], ['Hotel', 'Viaggi', '−90,00 €']].map(([d, m, imp]) => `
-      <div class="mov u-cur-default"><div class="ic">${iconaMacro(m)}</div><div class="body"><div class="d1">${d}</div><div class="d2"><span class="cls">${m}</span></div></div><div class="amt sp num">${imp}</div></div>`).join('')}</div>
+    <div>${[['Bolletta', 'Casa', 'Utenze', '−60,00 €'], ['Benzina', 'Trasporti', 'Carburante', '−40,00 €'], ['Hotel', 'Viaggi', 'Vacanze', '−90,00 €']].map(([d, m, c, imp]) => `
+      <div class="mov u-cur-default"><div class="ic">${iconaCategoria(m, c)}</div><div class="body"><div class="d1">${d}</div><div class="d2"><span class="cls">${c}</span></div></div><div class="amt sp num">${imp}</div></div>`).join('')}</div>
   `;
   const imposta = async (patch) => {
     if (await safeWrite(() => impostaAspetto(patch), 'Aspetto non salvato') !== false) await renderAspetto(root);

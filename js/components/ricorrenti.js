@@ -2,9 +2,10 @@
 // Due totali distinti. Modifica avanzata (importo col tastierino + ambito
 // "solo questa / future / anche passate").
 
+import { iconaCategoria } from '../services/iconeService.js';
 import { state } from '../core/store.js';
 import { fmtEUR, escapeHtml, round2, todayISO, fmtGiornoMese, fmtMeseAnno, fmtEURint, conta } from '../core/utils.js';
-import { iconaMacro, iconaTipo, UI_SVG } from '../core/icons.js';
+import { iconaTipo, UI_SVG } from '../core/icons.js';
 import { ricorrentiAttive, saveRicorrente, deleteRicorrente, FREQUENZE, infoRicorrenza, costoAnnuoAbbonamenti } from '../services/ricorrentiService.js';
 import { applicaModificaAmbito } from '../services/movimentiService.js';
 import { apriSheet, apriSelettoreCategoria, apriDataNativa } from './shared.js';
@@ -54,7 +55,7 @@ export const renderRicorrenti = async (root) => {
 
   const rigaRic = (r) => {
     const cls = r.tipo === 'trasferimento' ? 'tr' : r.tipo === 'entrata' ? 'en' : 'sp';
-    const icona = r.tipo === 'trasferimento' ? iconaTipo('trasferimento') : (r.macro ? iconaMacro(r.macro) : UI_SVG.ripeti);
+    const icona = r.tipo === 'trasferimento' ? iconaTipo('trasferimento') : (r.macro ? iconaCategoria(r.macro, r.cat, r.sub) : UI_SVG.ripeti);
     const bg = r.tipo === 'trasferimento' ? 'rgb(var(--accent-rgb)/.18)' : 'var(--surface-2)';
     const freq = FREQ_LABEL[r.frequenza] || r.frequenza;
     const extra = r.modalita === 'soglia' ? ` · a soglia ${fmtEUR(r.soglia)}` : '';

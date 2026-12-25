@@ -51,7 +51,7 @@ export const esportaBackup = async () => {
   })));
 
   // Categorie
-  sheet('Categorie', state.categorie.map(c => ({ Macro: c.macro, Categoria: c.cat, Sottocategoria: c.sub })));
+  sheet('Categorie', state.categorie.map(c => ({ Macro: c.macro, Categoria: c.cat, Sottocategoria: c.sub, Icona: c.icona || '' })));
 
   // Tag
   sheet('Tag', state.tag.map(t => ({ Nome: t.nome, Colore: t.colore || '' })));
@@ -197,7 +197,7 @@ export const importaBackup = async (file) => {
   })).filter(c => c.nome));
 
   // Categorie
-  await dbBulkPut('categorie', leggi('Categorie').map(r => ({ id: uid(), macro: r.Macro || '', cat: r.Categoria || '', sub: r.Sottocategoria || '', attiva: true })).filter(c => c.macro));
+  await dbBulkPut('categorie', leggi('Categorie').map(r => ({ id: uid(), macro: r.Macro || '', cat: r.Categoria || '', sub: r.Sottocategoria || '', icona: r.Icona || '', attiva: true })).filter(c => c.macro));
 
   // Tag
   await dbBulkPut('tag', leggi('Tag').map(r => ({ id: uid(), nome: r.Nome, colore: r.Colore || '' })).filter(t => t.nome));

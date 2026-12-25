@@ -1,9 +1,10 @@
 // spese.js — Home "Spese": la schermata che si apre ogni giorno.
 // Vista per periodo (Settimana/Mese/Anno) delle spese per categoria, con drill-down.
 
+import { iconaCategoria } from '../services/iconeService.js';
 import { state, movimentiDelMese } from '../core/store.js';
 import { fmtEUR, fmtEUR0, fmtPct, nomeMese, annomese, todayISO, toISO, escapeHtml, scalaTonda, fmtTacca } from '../core/utils.js';
-import { iconaMacro, UI_SVG } from '../core/icons.js';
+import { UI_SVG } from '../core/icons.js';
 import { navigate } from '../core/router.js';
 import {
   totaliPeriodo, aggregaPerLivello, baselineSpeseMensile, soloSpese,
@@ -91,7 +92,7 @@ export const renderSpese = async (root) => {
   const _intensita = (pct) => pct >= 30 ? 'hi' : pct >= 15 ? 'md' : pct >= 7 ? 'lo' : 'xlo';
   const righeHTML = righe.length ? righe.map(r => `
     <div class="catrow">
-      <div class="icon" data-macro-mov="${escapeHtml(r.chiave)}">${iconaMacro(r.chiave)}</div>
+      <div class="icon" data-macro-mov="${escapeHtml(r.chiave)}">${iconaCategoria(r.chiave)}</div>
       <div class="body" data-macro-drill="${escapeHtml(r.chiave)}">
         <div class="row1">
           <span class="name">${escapeHtml(r.chiave)}</span>

@@ -5,9 +5,10 @@
 //  2. Un anno (fotografia): scegli un anno, vedi tutte le categorie.
 //  3. Tag: confronto tra tag (pronto per quando ci saranno).
 
+import { iconaCategoria } from '../services/iconeService.js';
 import { state } from '../core/store.js';
 import { fmtEUR, fmtEUR0, escapeHtml, nomeMese, annoDi, todayISO, conta, fmtCorto, fmtVar, scalaTonda } from '../core/utils.js';
-import { iconaMacro, UI_SVG } from '../core/icons.js';
+import { UI_SVG } from '../core/icons.js';
 import { navigate, buildHash, indietro } from '../core/router.js';
 import { abilitaSwipeIndietro, barraSchedeHTML, agganciaSchede, grigliaBarreHTML, grigliaCategorieHTML } from './shared.js';
 import { spesePerAnno, aggregaPerLivello, soloSpese, tipoPrevalenteMacro, confrontoAnnoPrima, eUnaTantum, eAnnoFuturo } from '../services/movimentiService.js';
@@ -189,7 +190,7 @@ const _renderCategoriaTempo = (body, root) => {
       <div class="section-lbl"><span>${livello === 'cat' ? 'Dettaglio' : 'Sottocategorie'} ${_cAnno}</span></div>
       ${sottoVoci.map(s => `
         <div class="catrow">
-          <div class="icon" data-drill="${escapeHtml(s.nome)}">${iconaMacro(_cMacro)}</div>
+          <div class="icon" data-drill="${escapeHtml(s.nome)}">${livello === 'cat' ? iconaCategoria(_cMacro, _cCat, s.nome) : iconaCategoria(_cMacro, s.nome)}</div>
           <div class="body" data-drill="${escapeHtml(s.nome)}">
             <div class="row1"><span class="name">${escapeHtml(s.nome)}</span><span class="amt num">${fmtEUR(s.tot)}</span></div>
             <div class="bar"><span style="width:${Math.max(1.5, s.tot / maxSotto * 100)}%"></span></div>
@@ -274,7 +275,7 @@ const _renderAnno = (body, root) => {
     <div class="section-lbl"><span>Categorie ${_annoSel}</span></div>
     ${righe.map(r => `
       <div class="catrow">
-        <div class="icon" data-href="${buildHash('movimenti', { macro: r.chiave, periodo: 'anno', mese: _annoSel + '-01' })}">${iconaMacro(r.chiave)}</div>
+        <div class="icon" data-href="${buildHash('movimenti', { macro: r.chiave, periodo: 'anno', mese: _annoSel + '-01' })}">${iconaCategoria(r.chiave)}</div>
         <div class="body" data-href="${buildHash('drill', { macro: r.chiave, periodo: 'anno', mese: _annoSel + '-01' })}">
           <div class="row1"><span class="name">${escapeHtml(r.chiave)}</span><span class="amt num">${fmtEUR(r.totale)}</span></div>
           <div class="row2"><div class="bar"><span style="width:${Math.max(1.5, r.totale / maxCat * 100)}%"></span></div>${delta(confrontoAnnoPrima(m => m.tipo === 'spesa' && m.macro === r.chiave, _annoSel), 'cdelta')}</div>
@@ -364,13 +365,13 @@ const _renderTag = (body, root) => {
       </div>` : ''}
       <div class="section-lbl"><span>Per categoria${annoAttivo ? ' · ' + annoAttivo : ''}</span></div>
       ${cats.map(([nome, tot]) => `
-        <div class="catrow"><div class="icon">${iconaMacro(nome)}</div>
+        <div class="catrow"><div class="icon">${iconaCategoria(nome)}</div>
           <div class="body"><div class="row1"><span class="name">${escapeHtml(nome)}</span><span class="amt num">${fmtEUR(tot)}</span></div>
           <div class="bar"><span style="width:${Math.max(1.5, tot / maxC * 100)}%"></span></div></div>
         </div>`).join('')}
       <div class="section-lbl"><span>Movimenti (${movVista.length})${annoAttivo ? ' · ' + annoAttivo : ''}</span></div>
       ${movVista.slice(0, 40).map(m => `
-        <div class="mov u-cur-default"><div class="ic">${iconaMacro(m.macro || '')}</div>
+        <div class="mov u-cur-default"><div class="ic">${iconaCategoria(m.macro || '', m.cat, m.sub)}</div>
           <div class="body"><div class="d1">${escapeHtml(m.desc || m.macro)}</div><div class="d2">${m.data.split('-').reverse().join('/')} · ${escapeHtml(m.macro || '')}</div></div>
           <div class="amt ${m.tipo === 'spesa' ? 'sp' : m.tipo === 'entrata' ? 'en' : 'tr'} num">${m.tipo === 'spesa' ? '−' : m.tipo === 'entrata' ? '+' : '⇄ '}${fmtEUR(m.imp)}</div>
         </div>`).join('')}
