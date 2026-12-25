@@ -1,84 +1,97 @@
-// confronto.js — scheda "Confronta" di Analisi (3.81, rifatta nella 3.98): spese ed entrate
-// di due periodi a confronto. I calcoli stanno in confrontoService.
+// confronto.js — scheda "Confronta" di Analisi (3.81, rifatta nella 3.98, piu' anni dalla 3.99):
+// spese ed entrate di due periodi, o di 2-4 anni. I calcoli stanno in confrontoService.
 
-import { fmtEUR0, escapeHtml, todayISO, fmtGiornoMese, fmtMeseAnno, conta, nomeMese, scalaTonda } from '../core/utils.js';
+import { fmtEUR0, escapeHtml, todayISO, fmtGiornoMese, fmtMeseAnno, fmtNum, conta, nomeMese, scalaTonda, toast } from '../core/utils.js';
 import { navigate } from '../core/router.js';
 import { dettaglioGraficoHTML } from '../core/sparkline.js';
 import { iconaCategoria } from '../services/iconeService.js';
 import { apriSheet, rigaMovimentoHTML, grigliaBarreHTML } from './shared.js';
 import {
   anniConfrontabili, periodiConfronto, periodoIncompleto, confrontoAbitudini,
-  riepilogoConfronto, mesiConfronto, dettaglioConfronto,
+  riepilogoConfronto, mesiConfronto, dettaglioConfronto, cambiaAnno, MIN_ANNI, MAX_ANNI,
 } from '../services/confrontoService.js';
 
 let _modo = 'anni';
 let _tipo = 'spesa';       // 'spesa' | 'entrata'
-let _annoA = null, _annoB = null;
-let _tutte = new Set();    // elenchi aperti per intero: 'salite', 'scese'
+let _anni = [];           // gli anni scelti, dal piu' vecchio
+let _tutte = new Set();    // elenchi aperti per intero: 'salite', 'scese', 'oscillanti'
 const RIGHE_INIZIALI = 5;
 const ALT = 116;           // altezza del grafico fino alla linea piu' alta
 
 const _segno = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmtEUR0(Math.abs(n));
 // salire e' un bene per le entrate, un male per le spese
 const _colore = (diff, salireBene) => (!Math.round(diff) ? 'u-c-txtm3' : (diff > 0) === salireBene ? 'u-c-up' : 'u-c-down');
-const _periodi = () => periodiConfronto(_modo, { annoA: _annoA, annoB: _annoB }, todayISO());
+const _periodi = () => periodiConfronto(_modo, _anni, todayISO());
+const _ultimo = (v) => v[v.length - 1];
 
-// Nomi brevi dei due periodi: stanno nelle colonne e accanto alle barre
-const _nomi = ({ A, B }) => (_modo === 'anni' ? [_annoA, _annoB]
-  : _modo === 'mese' ? [fmtMeseAnno(A.da), fmtMeseAnno(B.da)] : ['Prima', 'Ora']);
+// Nomi brevi dei periodi: stanno nelle colonne e accanto alle barre
+const _nomi = (periodi) => (_modo === 'anni' ? _anni
+  : _modo === 'mese' ? periodi.map(p => fmtMeseAnno(p.da)) : ['Prima', 'Ora']);
 
-const _date = ({ A, B }) => {
-  if (_modo === 'anni') return A.a.slice(5) === '12-31' ? 'Anni interi' : `Dal 1 gen al ${fmtGiornoMese(B.a)}`;
+const _date = (periodi) => {
+  const B = _ultimo(periodi);
+  if (_modo === 'anni') return B.a.slice(5) === '12-31' ? 'Anni interi' : `Dal 1 gen al ${fmtGiornoMese(B.a)}`;
   if (_modo === 'mese') return `Dal 1 al ${fmtGiornoMese(B.a)}`;
   return `Ora: ${fmtGiornoMese(B.da)} ${B.da.slice(0, 4)} – ${fmtGiornoMese(B.a)} ${B.a.slice(0, 4)}`;
 };
 
-// Tabella "voce · prima · dopo · differenza"
-const _testa = (nA, nB) => `<div class="cf-t testa"><span></span><i>${escapeHtml(nA)}</i><i>${escapeHtml(nB)}</i><i>Diff.</i></div>`;
-const _rigaT = (nome, r, salireBene) => `<div class="cf-t num"><span>${escapeHtml(nome)}</span><i>${fmtEUR0(r.a)}</i><b>${fmtEUR0(r.b)}</b><b class="${_colore(r.diff, salireBene)}">${_segno(r.diff)}</b></div>`;
-
-// "più cari · in media 51 €, prima 26 €": il motivo coi numeri che lo spiegano
-const _perche = (c) => {
-  if (c.motivo === 'nuova') return `nuova · ${conta(c.nB, 'volta', 'volte')}`;
-  if (c.motivo === 'sparita') return `sparita · prima ${conta(c.nA, 'volta', 'volte')}`;
-  if (c.motivo === 'quasi uguale' || c.motivo.includes(',')) return c.motivo;
-  return c.motivo.includes('spesso')
-    ? `${c.motivo} · ${conta(c.nB, 'volta', 'volte')}, prima ${c.nA}`
-    : `${c.motivo} · in media ${fmtEUR0(c.mediaB)}, prima ${fmtEUR0(c.mediaA)}`;
+// Tabella "voce · un valore per periodo"; con due periodi anche la differenza. Da tre in su
+// lo spazio e' poco: niente differenza e il simbolo € una volta sola, in testa.
+const _rigaT = (nome, valori, { fmt = fmtEUR0, diff = '' } = {}) => `<div class="cf-t c${valori.length} num"><span>${escapeHtml(nome)}</span>${valori.map((v, i) =>
+  (i === valori.length - 1 ? `<b>${fmt(v)}</b>` : `<i>${fmt(v)}</i>`)).join('')}${valori.length === 2 ? diff : ''}</div>`;
+const _testa = (nomi) => `<div class="cf-t c${nomi.length} testa"><span>${nomi.length > 2 ? '€' : ''}</span>${nomi.map(n => `<i>${escapeHtml(n)}</i>`).join('')}${nomi.length === 2 ? '<i>Diff.</i>' : ''}</div>`;
+const _rigaE = (nome, valori, salireBene) => {
+  const d = _ultimo(valori) - valori[0];
+  return _rigaT(nome, valori, { fmt: valori.length > 2 ? (v) => fmtNum(Math.round(v)) : fmtEUR0, diff: `<b class="${_colore(d, salireBene)}">${_segno(d)}</b>` });
 };
 
-const _riga = (c, nA, nB) => {
-  const max = Math.max(c.totA, c.totB) || 1;
-  const lato = (nome, v, cls) => `<div class="cf-lato num ${cls}"><span>${escapeHtml(nome)}</span><div>${v > 0 ? `<i style="width:${(v / max * 100).toFixed(1)}%"></i>` : ''}</div><b>${fmtEUR0(v)}</b></div>`;
+// "più cari · media 51 €, prima 26 €": il motivo coi numeri che lo spiegano. Con piu'
+// anni "prima" diventa l'anno di partenza: "media 51 €, 26 € nel 2023".
+const _perche = (c, nomi) => {
+  if (c.oscilla) return `tra ${fmtEUR0(Math.min(...c.tot))} e ${fmtEUR0(Math.max(...c.tot))}`;
+  const prima = (v) => (nomi.length > 2 ? `${v} nel ${nomi[0]}` : `prima ${v}`);
+  const nA = c.n[0], nB = _ultimo(c.n);
+  if (c.motivo === 'nuova') return `nuova · ${conta(nB, 'volta', 'volte')}`;
+  if (c.motivo === 'sparita') return `sparita · ${prima(conta(nA, 'volta', 'volte'))}`;
+  if (c.motivo === 'quasi uguale' || c.motivo.includes(',')) return c.motivo;
+  return c.motivo.includes('spesso')
+    ? `${c.motivo} · ${conta(nB, 'volta', 'volte')}, ${prima(nA)}`
+    : `${c.motivo} · media ${fmtEUR0(_ultimo(c.media))}, ${prima(fmtEUR0(c.media[0]))}`;
+};
+
+const _riga = (c, nomi) => {
+  const max = Math.max(...c.tot) || 1;
   return `<div class="cf-riga" data-cf="${escapeHtml(c.macro)}|${escapeHtml(c.cat)}" role="button">
     <div class="cf-ic">${iconaCategoria(c.macro, c.cat)}</div>
     <div>
       <div class="cf-r1"><span class="cf-nome">${escapeHtml(c.cat || c.macro)}</span><b class="num ${_colore(c.diff, _tipo === 'entrata')}">${_segno(c.diff)}</b></div>
-      <div class="cf-r2">${_perche(c)}</div>
-      ${lato(nA, c.totA, '')}${lato(nB, c.totB, 'ora')}
+      <div class="cf-r2">${_perche(c, nomi)}</div>
+      ${c.tot.map((v, i) => `<div class="cf-lato num ${i === c.tot.length - 1 ? 'ora' : ''}"><span>${escapeHtml(nomi[i])}</span><div>${v > 0 ? `<i style="width:${(v / max * 100).toFixed(1)}%"></i>` : ''}</div><b>${fmtEUR0(v)}</b></div>`).join('')}
     </div>
   </div>`;
 };
 
-const _elenco = (chiave, titolo, { voci, tot }, nA, nB) => {
+const _elenco = (chiave, titolo, { voci, tot }, nomi) => {
   if (!voci.length) return '';
   const viste = _tutte.has(chiave) ? voci : voci.slice(0, RIGHE_INIZIALI);
   return `
     <div class="section-lbl"><span>${titolo}</span><span class="num ${_colore(tot, _tipo === 'entrata')}">${_segno(tot)}</span></div>
     <div class="card u-p-4-14">
-      ${viste.map(c => _riga(c, nA, nB)).join('')}
+      ${viste.map(c => _riga(c, nomi)).join('')}
       ${viste.length < voci.length ? `<button class="cf-altre" data-tutte="${chiave}">Mostra tutte (${voci.length})</button>` : ''}
     </div>`;
 };
 
-const _barra = (seg) => {
-  const tot = seg.reduce((t, s) => t + s.v, 0) || 1;
-  return `<div class="cf-barra">${seg.filter(s => s.v > 0).map(s =>
-    `<span style="width:${(s.v / tot * 100).toFixed(1)}%;background:${s.colore}"></span>`).join('')}</div>`;
+// la composizione nel periodo `i`
+const _barra = (seg, i) => {
+  const tot = seg.reduce((t, s) => t + s.tot[i], 0) || 1;
+  return `<div class="cf-barra">${seg.filter(s => s.tot[i] > 0).map(s =>
+    `<span style="width:${(s.tot[i] / tot * 100).toFixed(1)}%;background:${s.colore}"></span>`).join('')}</div>`;
 };
+const _quote = (nome, pct) => `<span>${nome}</span><b class="num">${pct.map(p => `${p}%`).join(' → ')}</b>`;
 
-const _mesiHTML = (mesi, nA, nB) => {
-  const scala = scalaTonda(0, Math.max(1, ...mesi.flatMap(m => [m.a, m.b])));
+const _mesiHTML = (mesi, [nA, nB]) => {
+  const scala = scalaTonda(0, Math.max(1, ...mesi.flatMap(m => m.tot)));
   const h = (v) => Math.round(Math.max(0, v) / scala.max * ALT);
   return `
     <div class="section-lbl"><span>Mese per mese</span></div>
@@ -86,7 +99,7 @@ const _mesiHTML = (mesi, nA, nB) => {
       <div class="cf-punti"><span><i></i>${nA}</span><span><i></i>${nB}</span></div>
       <div class="ebars-area">${grigliaBarreHTML(scala, ALT)}${mesi.map((m, i) => `
         <div class="escol" data-cf-mese="${i}">
-          <div class="cf-coppia"><i style="height:${h(m.a)}px"></i><i style="height:${h(m.b)}px"></i></div>
+          <div class="cf-coppia">${m.tot.map(v => `<i style="height:${h(v)}px"></i>`).join('')}</div>
           <div class="eslbl">${nomeMese(m.mese).slice(0, 3).toLowerCase()}</div>
         </div>`).join('')}
       </div>
@@ -97,55 +110,48 @@ const _mesiHTML = (mesi, nA, nB) => {
 export const confrontoSezioneHTML = () => {
   const oggi = todayISO();
   const anni = anniConfrontabili(oggi);
-  if (anni.length < 1) return '<div class="empty">Nessun movimento da confrontare</div>';
-  const Y = oggi.slice(0, 4);
-  if (!_annoB || !anni.includes(_annoB)) _annoB = anni.includes(Y) ? Y : anni[anni.length - 1];
-  if (!_annoA || !anni.includes(_annoA)) _annoA = anni[Math.max(0, anni.indexOf(_annoB) - 1)];
+  if (anni.length < MIN_ANNI) return '<div class="empty">Nessun movimento da confrontare</div>';
+  // all'inizio, e se un anno scelto non c'e' piu': gli ultimi due
+  if (_anni.length < MIN_ANNI || !_anni.every(a => anni.includes(a))) _anni = anni.slice(-MIN_ANNI);
 
-  const p = _periodi(), { A, B } = p;
-  const [nA, nB] = _nomi(p);
-  const s = riepilogoConfronto(A, B);
-  const r = confrontoAbitudini(A, B, _tipo);
+  const periodi = _periodi(), nomi = _nomi(periodi);
+  const s = riepilogoConfronto(periodi);
+  const r = confrontoAbitudini(periodi, _tipo);
   const entrate = _tipo === 'entrata';
   const ut = s.unaTantum[_tipo];
-  const opz = (sel) => anni.map(a => `<option value="${a}" ${a === sel ? 'selected' : ''}>${a}</option>`).join('');
-  const nat = r.natura && r.natura.A.desideri != null && r.natura.B.desideri != null ? r.natura : null;
+  const dal = nomi.length > 2 ? ` dal ${nomi[0]}` : '';
   const seg = (id, voci, sel) => `<div class="seg-tab u-mb-10" id="${id}">${voci.map(([v, n]) =>
     `<button data-m="${v}" class="${v === sel ? 'on' : ''}">${n}</button>`).join('')}</div>`;
 
   return `
     ${seg('cf-modo', [['anni', 'Anni'], ['12mesi', '12 mesi'], ['mese', 'Mese']], _modo)}
     ${_modo === 'anni' ? `
-    <div class="cf-anni">
-      <select id="cf-a" class="sheet-input" aria-label="Primo anno">${opz(_annoA)}</select>
-      <span class="cf-freccia">→</span>
-      <select id="cf-b" class="sheet-input" aria-label="Secondo anno">${opz(_annoB)}</select>
-    </div>` : ''}
-    <div class="meta u-mb-10">${_date(p)}${periodoIncompleto(A) ? ' · primo periodo con dati parziali' : ''}</div>
+    <div class="cf-anni" id="cf-anni">${anni.map(a =>
+    `<button data-anno="${a}" class="${_anni.includes(a) ? 'on' : ''}" aria-pressed="${_anni.includes(a)}">${a}</button>`).join('')}</div>` : ''}
+    <div class="meta u-mb-10">${_date(periodi)}${periodoIncompleto(periodi[0]) ? ' · primo periodo con dati parziali' : ''}</div>
 
     <div class="card cf-tot">
-      ${_testa(nA, nB)}
-      ${_rigaT('Entrate', s.entrate, true)}
-      ${_rigaT('Spese', s.spese, false)}
-      ${_rigaT('Resta', s.resta, true)}
+      ${_testa(nomi)}
+      ${_rigaE('Entrate', s.entrate, true)}
+      ${_rigaE('Spese', s.spese, false)}
+      ${_rigaE('Resta', s.resta, true)}
     </div>
 
     ${seg('cf-tipo', [['spesa', 'Spese'], ['entrata', 'Entrate']], _tipo)}
-    ${ut.a || ut.b ? `<div class="meta u-mb-10">Una tantum escluse: ${fmtEUR0(ut.a)} → ${fmtEUR0(ut.b)}</div>` : ''}
+    ${ut.some(Boolean) ? `<div class="meta u-mb-10">Una tantum escluse: ${ut.map((v, i) => (v ? `${fmtEUR0(v)} (${escapeHtml(nomi[i])})` : '')).filter(Boolean).join(', ')}</div>` : ''}
     ${r.categorie.length ? '' : `<div class="empty">Nessuna ${entrate ? 'entrata' : 'spesa'}</div>`}
-    ${_elenco('salite', entrate ? 'Entra di più' : 'Spendi di più', r.salite, nA, nB)}
-    ${_elenco('scese', entrate ? 'Entra di meno' : 'Spendi di meno', r.scese, nA, nB)}
-    ${_modo === 'anni' && r.categorie.length ? _mesiHTML(mesiConfronto(A, B, _tipo), nA, nB) : ''}
+    ${_elenco('salite', (entrate ? 'Entra di più' : 'Spendi di più') + dal, r.salite, nomi)}
+    ${_elenco('scese', (entrate ? 'Entra di meno' : 'Spendi di meno') + dal, r.scese, nomi)}
+    ${_elenco('oscillanti', 'Su e giù', r.oscillanti, nomi)}
+    ${_modo === 'anni' && nomi.length === 2 && r.categorie.length ? _mesiHTML(mesiConfronto(periodi, _tipo), nomi) : ''}
 
     ${r.categorie.length ? `
     <div class="section-lbl"><span>${entrate ? 'Da dove arrivano' : 'Dove vanno'}</span></div>
     <div class="card">
-      <div class="cf-bl"><span class="lbl2">${escapeHtml(nA)}</span>${_barra(r.composizione.A)}</div>
-      <div class="cf-bl"><span class="lbl2">${escapeHtml(nB)}</span>${_barra(r.composizione.B)}</div>
-      <div class="cf-leg">${r.composizione.B.map((x, i) => `
-        <div><span><i style="background:${x.colore}"></i>${escapeHtml(x.nome)}</span><b class="num">${(r.composizione.A[i] || {}).pct ?? 0}% → ${x.pct}%</b></div>`).join('')}
-        ${nat ? `<div class="cf-stacco"><span>Bisogni</span><b class="num">${nat.A.bisogni}% → ${nat.B.bisogni}%</b></div>
-        <div><span>Desideri</span><b class="num">${nat.A.desideri}% → ${nat.B.desideri}%</b></div>` : ''}
+      ${nomi.map((n, i) => `<div class="cf-bl"><span class="lbl2">${escapeHtml(n)}</span>${_barra(r.composizione, i)}</div>`).join('')}
+      <div class="cf-leg">${r.composizione.map(x => `<div>${_quote(`<i style="background:${x.colore}"></i>${escapeHtml(x.nome)}`, x.pct)}</div>`).join('')}
+        ${r.natura ? `<div class="cf-stacco">${_quote('Bisogni', r.natura.map(n => n.bisogni))}</div>
+        <div>${_quote('Desideri', r.natura.map(n => n.desideri))}</div>` : ''}
       </div>
     </div>` : ''}`;
 };
@@ -154,44 +160,45 @@ export const bindConfronto = (body, rerender) => {
   const seg = (id, fai) => body.querySelectorAll(`#${id} button`).forEach(b => b.addEventListener('click', () => { fai(b.dataset.m); _tutte = new Set(); rerender(); }));
   seg('cf-modo', (v) => { _modo = v; });
   seg('cf-tipo', (v) => { _tipo = v; });
-  // scegliere da un lato l'anno che sta gia' dall'altro li scambia
-  const a = body.querySelector('#cf-a'), b = body.querySelector('#cf-b');
-  if (a) a.addEventListener('change', () => { if (a.value === _annoB) _annoB = _annoA; _annoA = a.value; rerender(); });
-  if (b) b.addEventListener('change', () => { if (b.value === _annoA) _annoA = _annoB; _annoB = b.value; rerender(); });
+  body.querySelectorAll('#cf-anni button').forEach(b => b.addEventListener('click', () => {
+    const nuovi = cambiaAnno(_anni, b.dataset.anno);
+    if (!nuovi) { toast(_anni.length === MAX_ANNI ? `Al massimo ${MAX_ANNI} anni` : `Almeno ${MIN_ANNI} anni`); return; }
+    _anni = nuovi; rerender();
+  }));
   body.querySelectorAll('[data-tutte]').forEach(el => el.addEventListener('click', () => { _tutte.add(el.dataset.tutte); rerender(); }));
   body.querySelectorAll('[data-cf]').forEach(el => el.addEventListener('click', () => _dettaglio(...el.dataset.cf.split('|'))));
 
   const graf = body.querySelector('#cf-mesi');
   if (graf) {
-    const { A, B } = _periodi(), mesi = mesiConfronto(A, B, _tipo);
+    const mesi = mesiConfronto(_periodi(), _tipo);
     const scegli = (i) => {
       graf.querySelectorAll('.escol').forEach((c, j) => c.classList.toggle('sel', j === i));
       const m = mesi[i];
-      graf.querySelector('.ebar-detail').innerHTML = dettaglioGraficoHTML(nomeMese(m.mese), _segno(m.b - m.a), [
-        { nome: _annoA, valore: fmtEUR0(m.a), colore: 'var(--txt-3)' }, { nome: _annoB, valore: fmtEUR0(m.b), colore: 'var(--accent)' }]);
+      graf.querySelector('.ebar-detail').innerHTML = dettaglioGraficoHTML(nomeMese(m.mese), _segno(m.tot[1] - m.tot[0]), [
+        { nome: _anni[0], valore: fmtEUR0(m.tot[0]), colore: 'var(--txt-3)' }, { nome: _anni[1], valore: fmtEUR0(m.tot[1]), colore: 'var(--accent)' }]);
     };
     graf.querySelectorAll('[data-cf-mese]').forEach(el => el.addEventListener('click', () => scegli(Number(el.dataset.cfMese))));
     scegli(mesi.length - 1);
   }
 };
 
-// Una categoria nei due periodi: numeri, sottocategorie, movimenti
+// Una categoria in ogni periodo: numeri, sottocategorie, movimenti dal periodo piu' recente
 const _dettaglio = (macro, cat) => {
-  const p = _periodi();
-  const [nA, nB] = _nomi(p);
-  const d = dettaglioConfronto(p.A, p.B, _tipo, macro, cat);
-  const c = confrontoAbitudini(p.A, p.B, _tipo).categorie.find(x => x.macro === macro && x.cat === cat);
+  const periodi = _periodi(), nomi = _nomi(periodi);
+  const d = dettaglioConfronto(periodi, _tipo, macro, cat);
+  const c = confrontoAbitudini(periodi, _tipo).categorie.find(x => x.macro === macro && x.cat === cat);
   const bene = _tipo === 'entrata';
+  const volte = _ultimo(c.n) - c.n[0];
   const blocco = (nome, movs) => `
     <div class="section-lbl u-p-8-0"><span>${escapeHtml(nome)}</span><span class="num">${movs.length}</span></div>
     ${movs.length ? movs.map(rigaMovimentoHTML).join('') : '<div class="meta u-p-8-0">Nessun movimento</div>'}`;
   apriSheet(cat || macro, `
-    ${_testa(nA, nB)}
-    ${_rigaT('Totale', { a: c.totA, b: c.totB, diff: c.diff }, bene)}
-    <div class="cf-t num"><span>Volte</span><i>${c.nA}</i><b>${c.nB}</b><b>${c.nB > c.nA ? '+' : c.nB < c.nA ? '−' : ''}${Math.abs(c.nB - c.nA)}</b></div>
-    ${_rigaT('In media', { a: c.mediaA, b: c.mediaB, diff: c.mediaB - c.mediaA }, bene)}
-    ${d.sub.length > 1 ? `<div class="section-lbl u-p-8-0"><span>Sottocategorie</span></div>${d.sub.map(x => _rigaT(x.nome || 'Senza', x, bene)).join('')}` : ''}
-    ${blocco(nB, d.movB)}${blocco(nA, d.movA)}`, (sheet) => {
+    ${_testa(nomi)}
+    ${_rigaE('Totale', c.tot, bene)}
+    ${_rigaT('Volte', c.n, { fmt: fmtNum, diff: `<b>${volte > 0 ? '+' : volte < 0 ? '−' : ''}${Math.abs(volte)}</b>` })}
+    ${_rigaE('In media', c.media, bene)}
+    ${d.sub.length > 1 ? `<div class="section-lbl u-p-8-0"><span>Sottocategorie</span></div>${d.sub.map(x => _rigaE(x.nome || 'Senza', x.tot, bene)).join('')}` : ''}
+    ${nomi.map((n, i) => blocco(n, d.mov[i])).reverse().join('')}`, (sheet) => {
     sheet.querySelectorAll('[data-mov]').forEach(el => el.addEventListener('click', () => navigate('modifica', { id: el.dataset.mov })));
   });
 };

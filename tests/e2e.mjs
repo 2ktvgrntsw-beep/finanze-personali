@@ -448,6 +448,18 @@ try {
       txt: document.querySelector('#analisi-body').innerText, det: document.querySelector('#cf-mesi .ebar-detail').innerText }));
     ok('Confronta: ci sono anche le entrate, col grafico dei mesi', cfe.righe > 0 && cfe.mesi > 0 && cfe.det && /Stipendio/.test(cfe.txt) && !/NaN|undefined/.test(cfe.txt), JSON.stringify(cfe).slice(0, 200));
     await page.click('#cf-tipo [data-m="spesa"]');
+    // 3.99: fino a quattro anni, a 320px la tabella deve starci
+    for (let i = 0; i < 6; i++) {
+      const spento = page.locator('#cf-anni button:not(.on)');
+      if (await spento.count()) await spento.last().click();
+    }
+    await page.setViewportSize({ width: 320, height: 700 });
+    const cf4 = await page.evaluate(() => ({ on: document.querySelectorAll('#cf-anni .on').length, tutti: document.querySelectorAll('#cf-anni button').length,
+      barre: document.querySelector('.cf-riga').querySelectorAll('.cf-lato').length, mesi: !!document.querySelector('#cf-mesi'), txt: document.querySelector('#analisi-body').innerText,
+      esce: [...document.querySelectorAll('.cf-t > *')].filter(e => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().top - e.parentElement.getBoundingClientRect().top > 16 || e.getBoundingClientRect().height > 30).map(e => e.textContent) }));
+    ok('Confronta: quattro anni al massimo, una barra per anno, senza il grafico dei mesi', cf4.on === Math.min(4, cf4.tutti) && cf4.barre === cf4.on && (cf4.on === 2 || !cf4.mesi) && !/NaN|undefined/.test(cf4.txt), JSON.stringify({ ...cf4, txt: '' }));
+    ok('Confronta: i numeri della tabella non escono dalle colonne a 320px', cf4.esce.length === 0, cf4.esce.join(' | '));
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.click('.cf-riga');
     await page.waitForSelector('.sheet');
     ok('Confronta: toccando una categoria si vedono i suoi movimenti', (await page.locator('.sheet .mov').count()) > 0);
@@ -832,6 +844,7 @@ try {
     await page.click(`[data-anno-bar="${ramo.anno}"]`);
     await page.click('.catrow [data-drill]');
     await page.waitForFunction(() => /[?&]sub=/.test(location.hash));
+    await page.waitForSelector('#analisi-body [data-mov]', { timeout: 3000 }).catch(() => {});   // l'indirizzo cambia prima del disegno
     ok('Analisi: anche la sottocategoria ha il grafico degli anni e i suoi movimenti',
       (await page.locator('.yc-bars .yb').count()) > 0 && (await page.locator('#analisi-body [data-mov]').count()) > 0);
     await vai('#/analisi');

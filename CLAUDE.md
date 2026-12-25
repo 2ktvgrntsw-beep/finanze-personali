@@ -174,7 +174,7 @@ Mutuo (3.79): `interessiPrestito` (pagati / da pagare) e `simulaEstinzione` (est
 rata invariata: interessi risparmiati, mesi in meno, nuova fine) di prestitiService; la
 simulazione non salva nulla.
 Analisi (3.81): le schede (Categorie · Anni · Tag · Panieri · Confronta) stanno in una barra
-sotto l'header (`barraSchedeHTML` di shared.js, dalla 3.88 anche Spese e Movimenti: Settimana · Mese · Anno), mai nell'header. Confronta: `confrontoAbitudini(A, B)` di
+sotto l'header (`barraSchedeHTML` di shared.js, dalla 3.88 anche Spese e Movimenti: Settimana · Mese · Anno), mai nell'header. Confronta: `confrontoAbitudini` di
 confrontoService (per categoria totale, volte, media e `motivoCambio`; composizione per macro
 con `COLORI_PANIERE`; bisogni/desideri da `vociTra`), periodi da `periodiConfronto` (anni
 tagliati allo stesso giorno se uno e' l'anno in corso, 12 mesi, mese); una tantum fuori.
@@ -231,8 +231,10 @@ Icone di categorie (3.97): nelle pagine SEMPRE `iconaCategoria(macro, cat, sub)`
 scelta a mano (campo `icona` della riga in 'categorie', segue rinomine, backup ed Excel) > proposta dal
 nome > quella della categoria > generica. Catalogo in `core/iconeCategorie.js` (disegni Lucide, licenza ISC
 da lasciare in testa): aggiungere voci, mai rinominare le chiavi (sono nei dati).
-Confronta rifatta (3.98): `riepilogoConfronto` (entrate, spese, resto), poi Spese | Entrate con
-`confrontoAbitudini(A, B, tipo)` (`salite`/`scese`), `mesiConfronto` (solo Anni) e `dettaglioConfronto`.
+Confronta rifatta (3.98), da 2 a 4 anni (3.99): i service ricevono l'ELENCO dei periodi (dal piu' vecchio) e
+rispondono con un valore per periodo: `riepilogoConfronto` (entrate, spese, resto), `confrontoAbitudini(periodi,
+tipo)` (`salite`/`scese` dal primo all'ultimo, `oscillanti` = "Su e giù"), `mesiConfronto` (solo due anni),
+`dettaglioConfronto`. Differenza e grafico dei mesi solo con due periodi; `cambiaAnno` tiene i limiti.
 Analisi › sottocategoria (`sub=` nell'indirizzo) ha la sua pagina: grafico degli anni e ultimi movimenti.
 Panieri (3.73): scheda "Panieri" di Analisi (Categoria · Anno · Tag · Panieri).
 `analisiPaniere(voci)` di panieriService: anni fino a oggi, primo anno incompleto senza %,
