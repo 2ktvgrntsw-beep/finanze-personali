@@ -1994,6 +1994,13 @@ console.log('\nAspetto e temi (3.96)');
   ok('icone: ogni gruppo ha la sua tinta, anche uno nuovo', new Set(Object.keys(I.ICONA_MACRO).map(I.tintaMacro)).size === Object.keys(I.ICONA_MACRO).length && I.tintaMacro('Barca') === I.tintaMacro('Barca') && Number.isInteger(I.tintaMacro('Barca')));
 }
 
+console.log('\nPassaggi fra le pagine (4.2)');
+{
+  const { marginiDi } = await import('../js/core/passaggi.js');
+  ok('margini del riquadro toccato', marginiDi({ top: 100, right: 380, bottom: 180, left: 10 }, 390, 844) === '100px 10px 664px 10px');
+  ok('riquadro fuori dallo schermo: mai margini negativi', marginiDi({ top: -50, right: 500, bottom: 2000, left: -5 }, 390, 844) === '0px 0px 0px 0px');
+}
+
 console.log('\nIcone di categorie e sottocategorie (3.97)');
 {
   const C = await import('../js/core/iconeCategorie.js'), S = await import('../js/services/iconeService.js'), X = await import('../js/core/icons.js');

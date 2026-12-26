@@ -1009,6 +1009,27 @@ try {
     await aspetta('#/analisi', true);
     ok('swipe dal bordo sinistro = indietro', true);
 
+    // togliendo uno stile vecchio se n'erano andati anche quelli dei bottoni (4.2): i test non lo vedevano
+    await page.goto(BASE + '#/nuovo'); await aspetta('#/nuovo');
+    ok('ogni bottone ha il suo stile, non quello grezzo del browser', await page.evaluate(() =>
+      [...document.querySelectorAll('button')].filter(b => b.offsetWidth && getComputedStyle(b).borderStyle.includes('outset')).length) === 0);
+    await page.goto(BASE + '#/analisi'); await aspetta('#/analisi', true);
+    // passaggi continui (4.2): tornando indietro si riparte dal punto in cui si era
+    await page.evaluate(() => window.scrollTo(0, 120));
+    const y0 = await page.evaluate(() => window.scrollY);
+    await page.evaluate(() => document.querySelector('.kpi-card [data-kpi="desideri"]').click());
+    await aspetta('#/andamento');
+    ok('una pagina nuova parte dall\'alto', await page.evaluate(() => window.scrollY) === 0);
+    await page.click('#btn-back');
+    await aspetta('#/analisi', true);
+    await page.waitForFunction(() => !document.documentElement.dataset.passaggio);
+    ok('indietro riporta al punto in cui si era', y0 > 50 && Math.abs(await page.evaluate(() => window.scrollY) - y0) < 3, `${y0}`);
+    // due cambi di pagina attaccati: vince l'ultimo, senza pagine a meta'
+    await page.evaluate(() => { location.hash = '#/bilancio'; location.hash = '#/bisogni'; });
+    await aspetta('#/bisogni');
+    ok('due cambi di fila: resta l\'ultima pagina', await page.$eval('#view-title', e => e.textContent) === 'Bisogni e desideri');
+    await page.goto(BASE + '#/analisi'); await aspetta('#/analisi', true);
+
     // tocco sulla scheda attiva da una sottopagina → radice
     await page.click('.kpi-card [data-kpi="risparmio"]');
     await page.waitForSelector('.kpi-tab');
@@ -1209,7 +1230,10 @@ try {
     ok('un mese passato mostra il riepilogo', /maggio chiuso a/i.test(await p.locator('.ritmo-tit').innerText()));
     // vista per anno (dalla 3.47): stesso pulsante, stesso grafico, conti sull'anno
     await p.click('.barra-schede [data-t="anno"]');
-    ok('il "+" resta in fondo a destra dell\'header', await p.evaluate(() => innerWidth - document.getElementById('btn-add').getBoundingClientRect().right < 24));
+    ok('il "+" sta in basso a destra, accanto alla barra, senza coprirla', await p.evaluate(() => {
+      const b = document.getElementById('btn-add').getBoundingClientRect(), n = document.getElementById('bottom-nav').getBoundingClientRect();
+      return innerWidth - b.right < 24 && innerHeight - b.bottom < 40 && n.right < b.left && b.width >= 44;
+    }));
     await p.waitForTimeout(100);
     ok('anche nella vista per anno c\'e\' il pulsante', !!(await p.$('.hero-spese #spark-toggle')));
     if (!(await visibile('.ritmo-card'))) await p.click('#spark-toggle');

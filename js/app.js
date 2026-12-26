@@ -96,8 +96,8 @@ const registraRotte = () => {
 };
 
 const costruisciChrome = () => {
-  // Header: [titolo] … [lente, solo Movimenti] [selettore periodo, Spese/Movimenti] [+].
-  // Nelle sottopagine: [‹ da dove vengo] [titolo] [+ dove serve].
+  // Header: [titolo] … [lente, solo Movimenti].
+  // Nelle sottopagine: [‹ da dove vengo] [titolo]. Il "+" sta in basso, accanto alla barra (4.2).
   const header = document.getElementById('app-header');
   header.innerHTML = `
     <button class="hbtn" id="btn-search" title="Cerca" aria-label="Cerca movimenti" style="order:3">
@@ -110,7 +110,6 @@ const costruisciChrome = () => {
     </button>
     <div class="title" id="view-title" style="order:2">Spese</div>
     <div id="head-spacer" style="flex:1;display:none;order:2"></div>
-    <button class="hbtn add" id="btn-add" title="Aggiungi" aria-label="Nuovo movimento" style="order:9">+</button>
   `;
 
   document.getElementById('btn-back').addEventListener('click', indietro);
@@ -123,11 +122,11 @@ const costruisciChrome = () => {
   document.getElementById('btn-search').addEventListener('click', () => navigate('ricerca'));
 
 
-  // Bottom nav (5 icone uniformi)
+  // Barra sospesa (4.2): solo icone, il nome della pagina e' gia' in alto
   const nav = document.getElementById('bottom-nav');
   const voci = Object.entries(ETICHETTA_TAB);
   nav.innerHTML = voci.map(([r, label]) =>
-    `<a data-route="${r}"><span class="ni">${NAV_SVG[r]}</span>${label}</a>`).join('');
+    `<a data-route="${r}" role="button" aria-label="${label}"><span class="ni">${NAV_SVG[r]}</span></a>`).join('');
   nav.querySelectorAll('a').forEach(a => a.addEventListener('click', () => vaiTab(a.dataset.route)));
 };
 
