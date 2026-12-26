@@ -832,42 +832,41 @@ try {
     ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
   }
 
-  console.log('\ncerca: i filtri per categoria funzionano');
+  console.log('\ncerca: i filtri (4.4)');
   {
     errori.length = 0;
     await page.goto(BASE + '#/ricerca');
-    await page.waitForSelector('#toggle-filtri');
-    await page.click('#toggle-filtri');
-    const macro = await page.$$eval('#f-macro option', o => o.map(x => x.value).filter(Boolean));
-    const scelta = macro.includes('Casa') ? 'Casa' : macro[0];
-    await page.selectOption('#f-macro', scelta);
-    await page.waitForFunction(() => !document.querySelector('#f-cat').disabled, null, { timeout: 3000 }).catch(() => {});
-    const leggi = () => page.evaluate(() => ({
-      aperto: getComputedStyle(document.querySelector('#pannello-filtri')).display !== 'none',
-      macro: document.querySelector('#f-macro').value,
-      cat: document.querySelector('#f-cat').value,
-      categorie: [...document.querySelectorAll('#f-cat option')].map(o => o.value).filter(Boolean),
-      btn: document.querySelector('#toggle-filtri').textContent.trim(),
-      righe: [...document.querySelectorAll('#ris [data-mov]')].map(e => e.dataset.mov),
-    }));
-    // la riga non ripete la macro (e' l'icona): si controlla sul movimento vero
+    await page.waitForSelector('[data-filtro="categoria"]');
+    const righe = () => page.$$eval('#ris [data-mov]', e => e.map(x => x.dataset.mov));
+    const acceso = (id) => page.$eval(`[data-filtro="${id}"]`, b => (b.parentElement.classList.contains('on') ? b.textContent.trim() : ''));
     const tutte = (ids, campi) => page.evaluate(async ([ids, campi]) => {
       const { state } = await import('./js/core/store.js');
-      return ids.every(id => { const m = state.movimenti.find(x => x.id === id); return Object.entries(campi).every(([k, v]) => m[k] === v); });
+      return ids.length > 0 && ids.every(id => { const m = state.movimenti.find(x => x.id === id); return Object.entries(campi).every(([k, v]) => m[k] === v); });
     }, [ids, campi]);
-    const dopoMacro = await leggi();
-    ok('scelta la macro il pannello resta aperto e la tiene', dopoMacro.aperto && dopoMacro.macro === scelta && dopoMacro.btn === 'Filtri · 1', JSON.stringify({ ...dopoMacro, righe: dopoMacro.righe.length }));
-    ok('...e mostra solo i movimenti di quella macro', dopoMacro.righe.length > 0 && await tutte(dopoMacro.righe, { macro: scelta }), String(dopoMacro.righe.length));
-    if (dopoMacro.categorie.length) {
-      await page.selectOption('#f-cat', dopoMacro.categorie[0]);
-      await page.waitForFunction(() => !document.querySelector('#f-sub').disabled, null, { timeout: 3000 }).catch(() => {});
-      const dopoCat = await leggi();
-      ok('scelta la categoria il pannello resta aperto e la tiene', dopoCat.aperto && dopoCat.cat === dopoMacro.categorie[0] && dopoCat.btn === 'Filtri · 2', JSON.stringify({ ...dopoCat, righe: dopoCat.righe.length }));
-      ok('...e mostra solo quella categoria', dopoCat.righe.length > 0 && await tutte(dopoCat.righe, { macro: scelta, cat: dopoMacro.categorie[0] }), String(dopoCat.righe.length));
-    }
+    await page.click('[data-filtro="categoria"]');
+    await page.click('.sheet [data-val="Casa"]');
+    ok('scelto il gruppo la scheda passa alle categorie e conta', /^Vedi [\d.]+ moviment/.test(await page.textContent('#f-vedi')));
+    ok('...e sotto i risultati sono gia\' filtrati', await tutte(await righe(), { macro: 'Casa' }));
+    const cat = await page.$eval('.sheet .cat-cell', e => e.dataset.val);
+    await page.click(`.sheet .cat-cell[data-val="${cat}"]`);
+    await page.click('#f-vedi');
+    ok('il bottone mostra il filtro scelto', await acceso('categoria') === cat && await tutte(await righe(), { macro: 'Casa', cat }), await acceso('categoria'));
+    await page.click('[data-filtro="tipo"]');
+    await page.click('.sheet [data-val="spesa"]');
+    ok('una scelta secca chiude la scheda', !(await page.$('.sheet')) && await acceso('tipo') === 'Spese');
+    await page.click('[data-filtro="periodo"]');
+    await page.click('.sheet .anni .chip:nth-child(2)');
+    ok('periodo: l\'anno si legge sul bottone', /^20\d\d$/.test(await acceso('periodo')), await acceso('periodo'));
+    await page.click('[data-via="categoria"]');
+    ok('la ✕ toglie solo quel filtro', await acceso('categoria') === '' && await acceso('tipo') === 'Spese');
+    await page.click('#ris [data-mov]');
+    await page.waitForSelector('#btn-annulla', { state: 'visible' });
+    await page.waitForFunction(() => document.body.dataset.rotta.startsWith('#/modifica'));
+    await page.click('#btn-annulla');
+    await page.waitForSelector('[data-filtro="tipo"]');
+    ok('tornando da una modifica i filtri restano', await acceso('tipo') === 'Spese' && /^20/.test(await acceso('periodo')));
     await page.click('#f-reset');
-    const dopoReset = await leggi();
-    ok('Azzera filtri svuota i filtri ma lascia il pannello aperto', dopoReset.aperto && dopoReset.btn === 'Filtri' && dopoReset.macro === '', JSON.stringify({ ...dopoReset, righe: dopoReset.righe.length }));
+    ok('Azzera li toglie tutti', !(await page.$('.filtro.on')) && !(await righe()).length);
     ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
   }
 

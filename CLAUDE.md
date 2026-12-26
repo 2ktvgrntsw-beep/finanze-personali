@@ -250,6 +250,9 @@ punto di scorrimento lasciato (`_altezze` del router).
 Vetro (4.3): `--vetro` da 0 (pieno) a 1 (liquido), cursore in Aspetto (`vetro` di aspettoService). Tutto nella sezione
 VETRO di styles.css: sfocatura solo su testata, schede, barra e fogli, mai sulle card. Nei grafici per anno l'ordine e'
 barre, tratteggio dell'obiettivo, valori (test).
+Filtri di Cerca (4.4): un bottone per filtro col valore in vista (`vociFiltro` di filtriService, unica fonte di
+etichette, periodi pronti e lettura degli importi) e una scheda ciascuno (`_SCHEDE` di ricerca.js). Il conto vale
+in partenza e in arrivo.
 Panieri (3.73): scheda "Panieri" di Analisi (Categoria · Anno · Tag · Panieri).
 `analisiPaniere(voci)` di panieriService: anni fino a oggi, primo anno incompleto senza %,
 confronto SENZA una tantum (che hanno un segmento loro), 4 voci colorate + Altro

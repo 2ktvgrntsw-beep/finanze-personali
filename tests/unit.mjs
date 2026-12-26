@@ -1994,6 +1994,25 @@ console.log('\nAspetto e temi (3.96)');
   ok('icone: ogni gruppo ha la sua tinta, anche uno nuovo', new Set(Object.keys(I.ICONA_MACRO).map(I.tintaMacro)).size === Object.keys(I.ICONA_MACRO).length && I.tintaMacro('Barca') === I.tintaMacro('Barca') && Number.isInteger(I.tintaMacro('Barca')));
 }
 
+console.log('\nFiltri di Cerca (4.4)');
+{
+  const F = await import('../js/services/filtriService.js'), M = await import('../js/services/movimentiService.js');
+  const { state } = await import('../js/core/store.js');
+  const v = (f, id) => F.vociFiltro({ ...F.FILTRI_VUOTI, ...f }, '2026-03-31').find(x => x.id === id).valore;
+  ok('importi scritti in ogni modo', ['1.200,50', '1200.5', '1.200', '12,5', '', 'x'].map(F.importoDa).join() === '1200.5,1200.5,1200,12.5,,');
+  ok('periodi pronti anche a fine mese', F.periodiRapidi('2026-03-31').map(p => p.da + p.a).join() === '2026-03-012026-03-31,2026-02-012026-02-28,2026-01-012026-03-31,2025-04-012026-03-31');
+  ok('etichette del periodo', [v({ da: '2025-01-01', a: '2025-12-31' }, 'periodo'), v({ da: '2026-02-01', a: '2026-02-28' }, 'periodo'), v({ da: '2025-05-03' }, 'periodo'), v({}, 'periodo')].join('|') === '2025|Mese scorso|dal 3 mag 25|');
+  const g = F.filtriPerRicerca({ ...F.FILTRI_VUOTI, da: '2026-05-01', a: '2026-01-01', min: '50', max: '10' });
+  ok('estremi invertiti: si rimettono in ordine', g.da === '2026-01-01' && g.min === 10 && g.max === 50);
+  // regressione: un trasferimento si trovava solo dal conto di partenza
+  const prima = state.movimenti;
+  state.movimenti = [{ id: 'a', data: '2026-01-02', tipo: 'trasferimento', conto: 'Uno', contoDest: 'Due', imp: 5, tag: ['mare'] }, { id: 'b', data: '2026-01-03', tipo: 'spesa', conto: 'Uno', imp: 7 }];
+  const ids = (f) => M.cercaMovimenti('', { ...F.filtriPerRicerca({ ...F.FILTRI_VUOTI, ...f }) }).risultati.map(m => m.id).join();
+  ok('filtro conto: anche i soldi arrivati', ids({ conto: 'Due' }) === 'a' && ids({ conto: 'Uno' }) === 'b,a');
+  ok('filtro tag', ids({ tag: 'mare' }) === 'a');
+  state.movimenti = prima;
+}
+
 console.log('\nGrafico degli anni: obiettivo in vista (4.3)');
 {
   const { colonneAnniHTML } = await import('../js/components/shared.js');
