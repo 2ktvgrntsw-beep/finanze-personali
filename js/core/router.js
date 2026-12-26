@@ -137,7 +137,6 @@ const _disegna = async (p) => {
   window.scrollTo(0, p.verso === 'indietro' ? _altezze.get(h) || 0 : 0);
 };
 
-const CON_SCHEDE = ['spese', 'movimenti', 'analisi'];
 const CON_PIU = ['spese', 'movimenti', 'drill', 'patrimonio', 'ricorrenti', 'conti', 'investimenti', 'dettaglio-investimento'];
 
 // Aggiorna barra di navigazione attiva e visibilità del tasto indietro
@@ -169,8 +168,8 @@ const _updateChrome = (name, params = {}) => {
     // titolo centrato nelle pagine con Annulla a sinistra (modifica, modifica ricorrenza)
     titolo.classList.toggle('center', isInserimento && name !== 'nuovo');
   }
-  // con le schede in cima il titolo e' una riga sprecata: la pagina la dice la barra in basso (4.5)
-  document.body.classList.toggle('senza-testata', CON_SCHEDE.includes(name) && !conIndietro);
+  // nelle pagine della barra in basso il titolo e' una riga sprecata: lo dice l'icona accesa (4.6)
+  document.body.classList.toggle('senza-testata', eRadice(name, params));
   // Annulla: gestito con isInserimento/isRicerca. Il "+" sta accanto alla barra in basso (4.2)
   const addBtn = document.getElementById('btn-add');
   // Il "+" crea un MOVIMENTO (uno strumento, in Investimenti): solo dove serve davvero.
@@ -178,11 +177,6 @@ const _updateChrome = (name, params = {}) => {
   if (addBtn) addBtn.style.display = CON_PIU.includes(name) ? 'flex' : 'none';
   const annulla = document.getElementById('btn-annulla');
   if (annulla) annulla.style.display = (isInserimento || isRicerca) ? 'flex' : 'none';
-  // filtro patrimonio: visibile SOLO nella pagina Patrimonio, a sinistra del titolo
-  const filtroPat = document.getElementById('btn-filtro-pat');
-  if (filtroPat) filtroPat.style.display = (name === 'patrimonio') ? 'flex' : 'none';
-  const spacer = document.getElementById('head-spacer');
-  if (spacer) spacer.style.display = (ROTTE_PRINCIPALI.includes(name) && !conIndietro) ? 'block' : 'none';
   const headerEl = document.getElementById('app-header');
   if (headerEl) headerEl.classList.toggle('sub', !ROTTE_PRINCIPALI.includes(name) || conIndietro);
 };

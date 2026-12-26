@@ -786,7 +786,6 @@ input[type=date].sheet-input{-webkit-appearance:none;appearance:none}
 
 #btn-search{background:var(--surface-2)}
 
-.app-header .hbtn.on{background:rgb(var(--accent-rgb)/.14);border-color:rgb(var(--accent-rgb)/.4);color:var(--blue-2)}
 
 
 /* selettore segmentato: attivo con gradiente blu→viola */
@@ -1043,7 +1042,8 @@ input[type=date].sheet-input{-webkit-appearance:none;appearance:none}
 
 /* ═══ COCKPIT — net-card patrimonio: icone filtro/grafico + finestrella + grafico a scomparsa ═══ */
 
-.net-icons{position:absolute;top:14px;right:14px;display:flex;gap:8px;z-index:4}
+.net-icons{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;z-index:4}
+.net-icons ~ .lbl{padding:0 28px}
 
 .net-ic{width:34px;height:34px;border-radius:10px;background:var(--surface-3);border:1px solid var(--line);
   color:var(--txt-2);display:grid;place-items:center;cursor:pointer;padding:0}
@@ -1805,7 +1805,7 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 
 .barra-schede + .month-nav{margin-top:0}
 .barra-schede ~ .mov-sticky{top:calc(var(--testata) + 42px + var(--safe-top))}
-/* Spese, Movimenti, Analisi (4.5): niente riga del titolo, le schede salgono al suo posto.
+/* Pagine della barra in basso (4.5, tutte dalla 4.6): niente riga del titolo, il contenuto sale.
    Della testata resta solo la striscia dietro all'orologio. */
 body.senza-testata{--testata:0px}
 .senza-testata .app-header{border-bottom:0}

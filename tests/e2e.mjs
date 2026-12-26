@@ -832,11 +832,28 @@ try {
     ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
   }
 
-  console.log('\ntestata (4.5): le pagine con le schede non hanno la riga del titolo');
+  console.log('\ntestata (4.5, 4.6): le pagine della barra non hanno la riga del titolo');
   {
     errori.length = 0;
     const alto = async (h) => { await page.goto(BASE + h); await page.waitForSelector('.barra-schede'); await page.waitForTimeout(150); return page.evaluate(() => ({ y: document.querySelector('.barra-schede').getBoundingClientRect().top, t: document.querySelector('#view-title').offsetHeight > 0 })); };
     for (const h of ['#/spese', '#/analisi', '#/movimenti']) { const a = await alto(h); ok(`${h}: le schede sono in cima, senza titolo`, a.y === 0 && !a.t, JSON.stringify(a)); }
+    for (const h of ['#/patrimonio', '#/ricorrenti', '#/impostazioni']) {
+      await page.goto(BASE + h); await page.waitForFunction(h => document.body.dataset.rotta === h && document.querySelector('#app-root').children.length, h);
+      const y = await page.evaluate(() => ({ y: document.querySelector('#app-root > *').getBoundingClientRect().top, t: document.querySelector('#view-title').offsetHeight }));
+      ok(`${h}: il contenuto parte in cima, senza titolo`, y.y < 40 && y.t === 0, JSON.stringify(y));
+    }
+    await page.goto(BASE + '#/patrimonio'); await page.waitForSelector('#btn-filtro-pat');
+    const netto = () => page.$eval('.net-card .big', e => e.textContent);
+    const prima = await netto();
+    await page.click('#btn-filtro-pat');
+    await page.click('.net-filtro-riga');
+    const cambia = (uguale) => page.waitForFunction(([p, u]) => (document.querySelector('.net-card .big').textContent === p) === u, [prima, uguale], { timeout: 3000 }).then(() => true, () => false);
+    ok('Patrimonio: il filtro si apre dalla card e cambia il totale', await cambia(false) && await page.$eval('#btn-filtro-pat', b => b.classList.contains('on')));
+    await page.click('.net-filtro-riga');
+    const tornato = await cambia(true);
+    await page.click('#btn-filtro-pat');
+    ok('...e si richiude col totale di prima', tornato && !(await page.$eval('#btn-filtro-pat', b => b.classList.contains('on'))));
+    await alto('#/movimenti');
     const pos = await page.evaluate(() => { window.scrollTo(0, 400); const r = s => document.querySelector(s).getBoundingClientRect(); return { l: r('#btn-search'), s: r('#attiva-sel'), b: r('.barra-schede').bottom, m: r('.mov-sticky').top, w: innerWidth }; });
     ok('lente e Seleziona sono speculari', Math.abs(pos.l.left - (pos.w - pos.s.right)) < 1 && Math.abs(pos.l.top - pos.s.top) < 1, JSON.stringify(pos));
     ok('scorrendo, il mese resta attaccato alle schede', Math.abs(pos.b - pos.m) < 1, JSON.stringify(pos));

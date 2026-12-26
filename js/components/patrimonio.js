@@ -96,6 +96,9 @@ export const renderPatrimonio = async (root) => {
   root.innerHTML = `
     <div class="net-card">
       <div class="net-icons">
+        <button class="net-ic ${_filtroPatAperto || _tipiEsclusi.size ? 'on' : ''}" id="btn-filtro-pat" aria-label="Filtra patrimonio">
+          <svg viewBox="0 0 24 24"><path d="M4 5h16l-6 8v5l-4 2v-7z"/></svg>
+        </button>
         <button class="net-ic ${_graficoPatAperto ? 'on' : ''}" id="grafico-pat" aria-label="Andamento" title="Andamento">
           <svg viewBox="0 0 24 24"><path d="M4 18l5-6 4 4 6-8"/><path d="M3 21h18"/></svg>
         </button>
@@ -199,21 +202,13 @@ export const renderPatrimonio = async (root) => {
     if (_graficoPatAperto) _agganciaGraficoPat(root);
   });
 
-  // toggle finestrella filtro categorie — il pulsante ora è nell'HEADER, a sinistra del titolo
-  const fBtn = document.getElementById('btn-filtro-pat');
-  const fBox = root.querySelector('#net-filtro');
-  if (fBtn) {
+  // toggle finestrella filtro categorie (icona nella net-card, di fronte al grafico: 4.6)
+  const fBtn = root.querySelector('#btn-filtro-pat');
+  fBtn.addEventListener('click', () => {
+    _filtroPatAperto = !_filtroPatAperto;
+    root.querySelector('#net-filtro').classList.toggle('open', _filtroPatAperto);
     fBtn.classList.toggle('on', _filtroPatAperto || _tipiEsclusi.size > 0);
-    // rimpiazzo il listener clonando per non accumulare handler tra i re-render
-    const fresh = fBtn.cloneNode(true);
-    fBtn.parentNode.replaceChild(fresh, fBtn);
-    fresh.style.display = 'flex';
-    fresh.addEventListener('click', () => {
-      _filtroPatAperto = !_filtroPatAperto;
-      if (fBox) fBox.classList.toggle('open', _filtroPatAperto);
-      fresh.classList.toggle('on', _filtroPatAperto || _tipiEsclusi.size > 0);
-    });
-  }
+  });
 
   // checkbox categorie: includi/escludi dal totale + grafico
   root.querySelectorAll('[data-tipo-filtro]').forEach(cb => cb.addEventListener('change', () => {

@@ -96,17 +96,13 @@ const registraRotte = () => {
 };
 
 const costruisciChrome = () => {
-  // Header: [titolo]. Spese, Movimenti e Analisi non ce l'hanno (4.5: `senza-testata` del router).
+  // Header: [titolo]. Le pagine della barra in basso non ce l'hanno (4.6: `senza-testata` del router).
   // Nelle sottopagine: [‹ da dove vengo] [titolo]. Il "+" sta in basso, accanto alla barra (4.2).
   const header = document.getElementById('app-header');
   header.innerHTML = `
     <button class="hbtn back" id="btn-back" aria-label="Indietro" style="display:none;order:1"><span class="back-chev">‹</span><span class="back-lbl"></span></button>
     <button id="btn-annulla" style="display:none;order:1;background:none;border:0;color:var(--down);font-size:15px;font-weight:600;padding:6px 4px;cursor:pointer">Annulla</button>
-    <button class="hbtn" id="btn-filtro-pat" title="Filtra patrimonio" aria-label="Filtra patrimonio" style="display:none;order:1">
-      <svg viewBox="0 0 24 24" style="width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linejoin:round"><path d="M4 5h16l-6 8v5l-4 2v-7z"/></svg>
-    </button>
     <div class="title" id="view-title" style="order:2">Spese</div>
-    <div id="head-spacer" style="flex:1;display:none;order:2"></div>
   `;
 
   document.getElementById('btn-back').addEventListener('click', indietro);
