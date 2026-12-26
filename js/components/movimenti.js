@@ -187,18 +187,20 @@ export const renderMovimenti = async (root, params = {}) => {
   const btnSeleziona = (movs.length && !_sel.attiva())
     ? `<button class="sel-mini" id="attiva-sel" aria-label="Seleziona operazioni"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 12l2.2 2.2L15.5 9.5"/></svg></button>`
     : '';
+  // la lente sta nella riga del periodo, di fronte a "Seleziona" (4.5)
+  const btnCerca = haFiltri ? '' : `<button class="sel-mini" id="btn-search" aria-label="Cerca movimenti">${UI_SVG.lente}</button>`;
   const toolbarHTML = _sel.attiva() ? _sel.toolbarHTML() : '';
 
   root.innerHTML = `
     ${barraSchedeHTML(PERIODI, _periodo)}
     <div class="mov-sticky">
       ${_periodo !== 'settimana' ? `
-        <div class="month-nav withsel" style="margin:6px 0">
+        <div class="month-nav withsel" style="margin:6px 0">${btnCerca}
           <button class="arr" id="prev">‹</button>
           <div class="m">${labelPeriodo}</div>
           <button class="arr" id="next">›</button>
           ${btnSeleziona}
-        </div>` : `<div class="month-nav withsel" style="margin:6px 0"><div class="m">${labelPeriodo}</div>${btnSeleziona}</div>`}
+        </div>` : `<div class="month-nav withsel" style="margin:6px 0">${btnCerca}<div class="m">${labelPeriodo}</div>${btnSeleziona}</div>`}
       ${haFiltri ? `<div class="filtro-badge">Filtro: <b>${escapeHtml(titolo)}</b>${intervallo ? ` · ${params.da.split('-').reverse().join('/')} – ${params.a.split('-').reverse().join('/')}` : ''} · ${movs.length} mov <span id="clear-filtro">✕</span></div>` : ''}
       ${toolbarHTML}
       ${cardsHTML}
@@ -237,6 +239,7 @@ export const renderMovimenti = async (root, params = {}) => {
   // swipe-to-delete + tap per modifica + long-press per selezione multipla
   _abilitaInterazioni(root, refreshLista);
   agganciaGruppi(root, gruppi, _mesiAperti, (corpo) => _abilitaInterazioni(corpo, refreshLista));
+  root.querySelector('#btn-search')?.addEventListener('click', () => navigate('ricerca'));
   const attivaSelBtn = root.querySelector('#attiva-sel');
   if (attivaSelBtn) attivaSelBtn.addEventListener('click', () => _sel.avvia());
   if (_sel.attiva()) {

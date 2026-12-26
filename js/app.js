@@ -96,13 +96,10 @@ const registraRotte = () => {
 };
 
 const costruisciChrome = () => {
-  // Header: [titolo] … [lente, solo Movimenti].
+  // Header: [titolo]. Spese, Movimenti e Analisi non ce l'hanno (4.5: `senza-testata` del router).
   // Nelle sottopagine: [‹ da dove vengo] [titolo]. Il "+" sta in basso, accanto alla barra (4.2).
   const header = document.getElementById('app-header');
   header.innerHTML = `
-    <button class="hbtn" id="btn-search" title="Cerca" aria-label="Cerca movimenti" style="order:3">
-      <svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-    </button>
     <button class="hbtn back" id="btn-back" aria-label="Indietro" style="display:none;order:1"><span class="back-chev">‹</span><span class="back-lbl"></span></button>
     <button id="btn-annulla" style="display:none;order:1;background:none;border:0;color:var(--down);font-size:15px;font-weight:600;padding:6px 4px;cursor:pointer">Annulla</button>
     <button class="hbtn" id="btn-filtro-pat" title="Filtra patrimonio" aria-label="Filtra patrimonio" style="display:none;order:1">
@@ -119,10 +116,9 @@ const costruisciChrome = () => {
     if (currentRoute()?.name === 'investimenti') apriNuovoStrumento(renderCurrent);
     else navigate('nuovo');
   });
-  document.getElementById('btn-search').addEventListener('click', () => navigate('ricerca'));
 
 
-  // Barra sospesa (4.2): solo icone, il nome della pagina e' gia' in alto
+  // Barra sospesa (4.2): solo icone, il nome e' in aria-label
   const nav = document.getElementById('bottom-nav');
   const voci = Object.entries(ETICHETTA_TAB);
   nav.innerHTML = voci.map(([r, label]) =>

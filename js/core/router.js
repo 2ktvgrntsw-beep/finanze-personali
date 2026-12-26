@@ -137,6 +137,7 @@ const _disegna = async (p) => {
   window.scrollTo(0, p.verso === 'indietro' ? _altezze.get(h) || 0 : 0);
 };
 
+const CON_SCHEDE = ['spese', 'movimenti', 'analisi'];
 const CON_PIU = ['spese', 'movimenti', 'drill', 'patrimonio', 'ricorrenti', 'conti', 'investimenti', 'dettaglio-investimento'];
 
 // Aggiorna barra di navigazione attiva e visibilità del tasto indietro
@@ -168,9 +169,8 @@ const _updateChrome = (name, params = {}) => {
     // titolo centrato nelle pagine con Annulla a sinistra (modifica, modifica ricorrenza)
     titolo.classList.toggle('center', isInserimento && name !== 'nuovo');
   }
-  // lente: solo nei Movimenti
-  const lente = document.getElementById('btn-search');
-  if (lente) lente.style.display = name === 'movimenti' && !conIndietro ? 'flex' : 'none';
+  // con le schede in cima il titolo e' una riga sprecata: la pagina la dice la barra in basso (4.5)
+  document.body.classList.toggle('senza-testata', CON_SCHEDE.includes(name) && !conIndietro);
   // Annulla: gestito con isInserimento/isRicerca. Il "+" sta accanto alla barra in basso (4.2)
   const addBtn = document.getElementById('btn-add');
   // Il "+" crea un MOVIMENTO (uno strumento, in Investimenti): solo dove serve davvero.
