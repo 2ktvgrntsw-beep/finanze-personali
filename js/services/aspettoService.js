@@ -7,7 +7,7 @@ import { dbAdd } from '../core/db.js';
 import { state, refreshAll } from '../core/store.js';
 
 export const CHIAVE_ASPETTO = '__aspetto';
-export const TEMI = [['notte', 'Notte'], ['ametista', 'Ametista'], ['giorno', 'Giorno'], ['carta', 'Carta']];
+export const TEMI = [['notte', 'Notte'], ['rame', 'Rame'], ['giorno', 'Giorno']];
 export const ICONE = [['uno', 'Un colore'], ['gruppi', 'Un colore per gruppo']];
 export const RIGHE = [['comode', 'Comode'], ['compatte', 'Compatte']];
 const _VALIDI = { tema: ['auto', ...TEMI.map(t => t[0])], icone: ICONE.map(t => t[0]), righe: RIGHE.map(t => t[0]) };

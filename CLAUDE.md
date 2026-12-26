@@ -221,7 +221,7 @@ una scheda sola per aggiungere/modificare). Rinomine e spostamenti toccano anche
 (`panieriAggiornati`) e suggerimenti; eliminare l'ultima voce non elimina il gruppo (`righeDaTenere`).
 Temi e Aspetto (3.96): pagina `#/aspetto` (Altro › Aspetto), scelte in `aspettoService.js` (chiave
 `__aspetto` dello store 'natura', quindi nel backup; copia in localStorage per `aspettoAvvio.js`, lo script
-classico che colora la pagina prima del primo disegno). Quattro temi: blocchi `[data-tema=…]` in cima a
+classico che colora la pagina prima del primo disegno). Tre temi (Notte, Rame, Giorno; dalla 4.1 tolti Carta e Ametista, chi li aveva torna a Notte): blocchi `[data-tema=…]` in cima a
 styles.css, che ridefiniscono SOLO variabili di Notte. MAI un colore scritto a mano fuori da li' (test):
 trasparenze con `rgb(var(--accent-rgb)/.2)`, voci dei grafici con `--g-*` (anche nei JS), datori e palette
 dei panieri fissi. Ogni testo ≥ 4,5:1 in ogni tema (test). `--fascia`: nei temi chiari l'orologio di iOS

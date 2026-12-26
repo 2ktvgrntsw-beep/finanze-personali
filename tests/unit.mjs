@@ -1973,7 +1973,7 @@ console.log('\nAspetto e temi (3.96)');
 {
   const A = await import('../js/services/aspettoService.js'), X = await import('../js/services/excelService.js'), I = await import('../js/core/icons.js');
   ok('aspetto: valori sconosciuti o mancanti = quelli di base', A.scriviAspetto(A.leggiAspetto('tema=fucsia;righe=compatte')) === 'tema=notte;icone=uno;righe=compatte' && A.leggiAspetto(undefined).tema === 'notte');
-  const n = { '__aspetto': 'tema=carta;icone=gruppi;righe=comode', 'Casa›Tasse': 'B', '__tettoDesideri': 30 };
+  const n = { '__aspetto': 'tema=rame;icone=gruppi;righe=comode', 'Casa›Tasse': 'B', '__tettoDesideri': 30 };
   ok('aspetto: va e torna dall\'Excel', JSON.stringify(X.naturaDaRighe(X.righeNatura(n)).map(r => r.valore)) === JSON.stringify(Object.values(n)));
   const css = readFileSync(new URL('../css/styles.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const blocco = (t) => Object.fromEntries([...css.match(new RegExp(`\\[data-tema="${t}"\\]\\{([^}]*)\\}`))[1].matchAll(/--([\w-]+):([^;]+);/g)].map(m => [m[1], m[2].trim()]));
