@@ -69,6 +69,7 @@
 :root{
   --r:22px; --r-md:16px; --r-sm:12px;
   --safe-top:env(safe-area-inset-top);
+  --testata:50px;
   --safe-bottom:env(safe-area-inset-bottom);
   /* font: quello del telefono (San Francisco su iPhone), niente scaricato da internet */
   --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
@@ -82,7 +83,7 @@
 html,body{background:var(--bg);color:var(--txt);font-family:var(--font);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 
 body{
-  padding-top:calc(50px + var(--safe-top));
+  padding-top:calc(var(--testata) + var(--safe-top));
   padding-bottom:calc(90px + var(--safe-bottom));
   font-size:15px; line-height:1.45;
   max-width:480px; margin:0 auto;
@@ -96,7 +97,7 @@ body{
 
 .app-header{
   position:fixed;top:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;
-  height:calc(50px + var(--safe-top));padding-top:var(--safe-top);
+  height:calc(var(--testata) + var(--safe-top));padding-top:var(--safe-top);
   background:rgb(var(--bg-rgb)/.82);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
   border-bottom:1px solid var(--line);
   display:flex;align-items:center;gap:6px;padding-left:18px;padding-right:14px;z-index:100;
@@ -529,7 +530,7 @@ input,select,textarea{font-family:var(--font);font-size:16px}
 
 /* selezione multipla nella ricerca */
 
-.sel-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface-2);border-radius:12px;padding:10px 14px;margin-bottom:10px;position:sticky;top:calc(50px + var(--safe-top));z-index:40}
+.sel-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface-2);border-radius:12px;padding:10px 14px;margin-bottom:10px;position:sticky;top:calc(var(--testata) + var(--safe-top));z-index:40}
 
 .sel-toolbar .sel-count{font-size:14px;font-weight:700}
 
@@ -594,7 +595,7 @@ input,select,textarea{font-family:var(--font);font-size:16px}
 
 /* header movimenti bloccato in alto (sticky) + badge filtro */
 
-.mov-sticky{position:sticky;top:calc(50px + var(--safe-top));background:var(--bg);z-index:30;padding-top:8px;margin:-8px -4px 4px;padding-left:4px;padding-right:4px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.mov-sticky{position:sticky;top:calc(var(--testata) + var(--safe-top));background:var(--bg);z-index:30;padding-top:8px;margin:-12px -16px 4px;padding-left:16px;padding-right:16px;padding-bottom:6px;border-bottom:1px solid var(--line)}
 
 .filtro-badge{background:var(--surface-2);border-radius:10px;padding:8px 12px;font-size:12.5px;color:var(--txt-2);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 
@@ -785,7 +786,7 @@ input[type=date].sheet-input{-webkit-appearance:none;appearance:none}
 
 #btn-search{background:var(--surface-2)}
 
-#btn-search.on, .app-header .hbtn.on{background:rgb(var(--accent-rgb)/.14);border-color:rgb(var(--accent-rgb)/.4);color:var(--blue-2)}
+.app-header .hbtn.on{background:rgb(var(--accent-rgb)/.14);border-color:rgb(var(--accent-rgb)/.4);color:var(--blue-2)}
 
 
 /* selettore segmentato: attivo con gradiente blu→viola */
@@ -1261,6 +1262,7 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 .sel-mini:active{color:var(--blue-2);border-color:var(--blue-2)}
 .month-nav.withsel{position:relative}
 .month-nav.withsel .sel-mini{position:absolute;right:0;top:50%;transform:translateY(-50%)}
+.month-nav.withsel #btn-search{right:auto;left:0}
 .summary-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 
 
@@ -1703,7 +1705,7 @@ input.sw:checked::after{transform:translateX(20px)}
 .mutuo-kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0}
 
 /* Schede sotto l'header (Spese, Movimenti, Analisi), testo con sottolineatura, fisse in alto */
-.barra-schede{height:42px;position:sticky;top:calc(50px + var(--safe-top));z-index:30;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
+.barra-schede{height:42px;position:sticky;top:calc(var(--testata) + var(--safe-top));z-index:30;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
   margin:-16px -16px 12px;padding:0 6px;background:rgb(var(--bg-rgb)/.92);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
 .barra-schede button{background:none;border:0;border-bottom:2px solid transparent;color:var(--txt-2);font-family:var(--font);font-size:13px;font-weight:600;
   padding:0;cursor:pointer;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1778,7 +1780,7 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
   .hero-spese{padding-left:14px;padding-right:14px}
   .metrics-row .val{font-size:13.5px;letter-spacing:-.02em}
   .metrics-row .lbl{letter-spacing:.02em}
-  .month-nav.withsel{gap:8px;padding-right:40px}
+  .month-nav.withsel{gap:8px;padding-left:40px;padding-right:40px}
   .month-nav.withsel .m{min-width:110px}
   .barra-schede{padding-left:8px;padding-right:8px}
   .bil-tr{grid-template-columns:44px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 34px;gap:3px;padding-left:0;padding-right:0;font-size:12px;letter-spacing:-.03em}
@@ -1802,7 +1804,12 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 .fld .fasce-in{margin-top:8px}
 
 .barra-schede + .month-nav{margin-top:0}
-.barra-schede ~ .mov-sticky{top:calc(92px + var(--safe-top))}
+.barra-schede ~ .mov-sticky{top:calc(var(--testata) + 42px + var(--safe-top))}
+/* Spese, Movimenti, Analisi (4.5): niente riga del titolo, le schede salgono al suo posto.
+   Della testata resta solo la striscia dietro all'orologio. */
+body.senza-testata{--testata:0px}
+.senza-testata .app-header{border-bottom:0}
+.senza-testata .app-header > *{display:none !important}
 
 /* Riga con una seconda riga di dettaglio: la linea sta sotto a tutt'e due, mai in mezzo */
 .riga-doppia{padding:10px 0;border-bottom:1px solid var(--line)}

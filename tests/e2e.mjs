@@ -832,6 +832,22 @@ try {
     ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
   }
 
+  console.log('\ntestata (4.5): le pagine con le schede non hanno la riga del titolo');
+  {
+    errori.length = 0;
+    const alto = async (h) => { await page.goto(BASE + h); await page.waitForSelector('.barra-schede'); await page.waitForTimeout(150); return page.evaluate(() => ({ y: document.querySelector('.barra-schede').getBoundingClientRect().top, t: document.querySelector('#view-title').offsetHeight > 0 })); };
+    for (const h of ['#/spese', '#/analisi', '#/movimenti']) { const a = await alto(h); ok(`${h}: le schede sono in cima, senza titolo`, a.y === 0 && !a.t, JSON.stringify(a)); }
+    const pos = await page.evaluate(() => { window.scrollTo(0, 400); const r = s => document.querySelector(s).getBoundingClientRect(); return { l: r('#btn-search'), s: r('#attiva-sel'), b: r('.barra-schede').bottom, m: r('.mov-sticky').top, w: innerWidth }; });
+    ok('lente e Seleziona sono speculari', Math.abs(pos.l.left - (pos.w - pos.s.right)) < 1 && Math.abs(pos.l.top - pos.s.top) < 1, JSON.stringify(pos));
+    ok('scorrendo, il mese resta attaccato alle schede', Math.abs(pos.b - pos.m) < 1, JSON.stringify(pos));
+    await page.click('#btn-search');
+    await page.waitForSelector('[data-filtro]');
+    ok('la lente apre Cerca, che ha la sua testata', await page.$eval('#view-title', e => e.offsetHeight > 0));
+    const sotto = await alto('#/analisi?macro=Casa');
+    ok('una categoria in Analisi tiene titolo e indietro', sotto.y === 50 && sotto.t, JSON.stringify(sotto));
+    ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
+  }
+
   console.log('\ncerca: i filtri (4.4)');
   {
     errori.length = 0;
@@ -1028,6 +1044,8 @@ try {
     ok('"Elimina" si vede solo trascinando la riga', rosso === 'hidden,visible', rosso);
     await page.goto(BASE + '#/analisi'); await aspetta('#/analisi', true);
     // tornando indietro si riparte dal punto in cui si era (4.2)
+    const vp = page.viewportSize();   // schermo basso: senza titolo Analisi sta quasi tutta in vista (4.5)
+    await page.setViewportSize({ ...vp, height: 560 });
     await page.evaluate(() => window.scrollTo(0, 120));
     const y0 = await page.evaluate(() => window.scrollY);
     await page.evaluate(() => document.querySelector('.kpi-card [data-kpi="desideri"]').click());
@@ -1037,6 +1055,7 @@ try {
     await aspetta('#/analisi', true);
     await page.waitForFunction(y => Math.abs(window.scrollY - y) < 3, y0).catch(() => {});
     ok('indietro riporta al punto in cui si era', y0 > 50 && Math.abs(await page.evaluate(() => window.scrollY) - y0) < 3, `${y0}`);
+    await page.setViewportSize(vp);
     // due cambi di pagina attaccati: vince l'ultimo, senza pagine a meta'
     await page.evaluate(() => { location.hash = '#/bilancio'; location.hash = '#/bisogni'; });
     await aspetta('#/bisogni');
