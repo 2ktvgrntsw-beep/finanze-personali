@@ -322,6 +322,11 @@ try {
     await page.waitForSelector('[data-val="gruppi"].on');
     const tinte = await page.$$eval('.mov svg.ig', e => e.map(x => getComputedStyle(x).color));
     ok('icone: un colore per gruppo', new Set(tinte).size === tinte.length, tinte.join(' '));
+    const barra = () => page.$eval('.bottom-nav', e => getComputedStyle(e).backgroundColor + getComputedStyle(e).backgroundImage + getComputedStyle(e).backdropFilter);
+    const vetro50 = await barra();
+    await page.fill('#vetro', '100');
+    await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--vetro') === '1' && localStorage.getItem('aspetto')?.includes('vetro=100'));
+    ok('vetro: il cursore cambia la barra e si salva', await barra() !== vetro50 && await page.$eval('#vetro', e => e.value) === '100');
     await page.click('[data-scelta="righe"][data-val="compatte"]');
     await page.waitForSelector('[data-val="compatte"].on');
     ok('righe compatte ancora comode da toccare', await page.$eval('.mov', e => e.getBoundingClientRect().height) >= 44);
@@ -330,7 +335,7 @@ try {
     await page.reload();
     await page.waitForSelector('.tema.on[data-val="giorno"]');
     const dopo = await html();
-    ok('la scelta sta nei dati, non solo nel telefono', dopo.tema === 'giorno' && dopo.righe === 'compatte', JSON.stringify(dopo));
+    ok('la scelta sta nei dati, non solo nel telefono', dopo.tema === 'giorno' && dopo.righe === 'compatte' && await page.$eval('#vetro', e => e.value) === '100', JSON.stringify(dopo));
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.click('#tema-auto');
     await page.waitForFunction(() => document.documentElement.dataset.tema === 'notte');
@@ -1014,7 +1019,16 @@ try {
     ok('ogni bottone ha il suo stile, non quello grezzo del browser', await page.evaluate(() =>
       [...document.querySelectorAll('button')].filter(b => b.offsetWidth && getComputedStyle(b).borderStyle.includes('outset')).length) === 0);
     await page.goto(BASE + '#/analisi'); await aspetta('#/analisi', true);
-    // passaggi continui (4.2): tornando indietro si riparte dal punto in cui si era
+    // righe trasparenti (4.3): il rosso di "Elimina" si vede solo trascinando la riga
+    await page.goto(BASE + '#/movimenti?periodo=anno'); await aspetta('#/movimenti');
+    if (!(await page.$('.mov-wrap'))) await page.click('.mese-head');
+    const rosso = await page.$eval('.mov-wrap', w => {
+      const m = w.querySelector('.mov'), v = () => getComputedStyle(w.querySelector('.del-bg')).visibility, r = [v()];
+      m.style.transform = 'translateX(-40px)'; r.push(v()); m.style.transform = ''; return r.join();
+    });
+    ok('"Elimina" si vede solo trascinando la riga', rosso === 'hidden,visible', rosso);
+    await page.goto(BASE + '#/analisi'); await aspetta('#/analisi', true);
+    // tornando indietro si riparte dal punto in cui si era (4.2)
     await page.evaluate(() => window.scrollTo(0, 120));
     const y0 = await page.evaluate(() => window.scrollY);
     await page.evaluate(() => document.querySelector('.kpi-card [data-kpi="desideri"]').click());
@@ -1022,7 +1036,7 @@ try {
     ok('una pagina nuova parte dall\'alto', await page.evaluate(() => window.scrollY) === 0);
     await page.click('#btn-back');
     await aspetta('#/analisi', true);
-    await page.waitForFunction(() => !document.documentElement.dataset.passaggio);
+    await page.waitForFunction(y => Math.abs(window.scrollY - y) < 3, y0).catch(() => {});
     ok('indietro riporta al punto in cui si era', y0 > 50 && Math.abs(await page.evaluate(() => window.scrollY) - y0) < 3, `${y0}`);
     // due cambi di pagina attaccati: vince l'ultimo, senza pagine a meta'
     await page.evaluate(() => { location.hash = '#/bilancio'; location.hash = '#/bisogni'; });

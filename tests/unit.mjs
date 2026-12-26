@@ -1972,8 +1972,8 @@ console.log('\nGestione categorie (3.95)');
 console.log('\nAspetto e temi (3.96)');
 {
   const A = await import('../js/services/aspettoService.js'), X = await import('../js/services/excelService.js'), I = await import('../js/core/icons.js');
-  ok('aspetto: valori sconosciuti o mancanti = quelli di base', A.scriviAspetto(A.leggiAspetto('tema=fucsia;righe=compatte')) === 'tema=notte;icone=uno;righe=compatte' && A.leggiAspetto(undefined).tema === 'notte');
-  const n = { '__aspetto': 'tema=rame;icone=gruppi;righe=comode', 'Casa›Tasse': 'B', '__tettoDesideri': 30 };
+  ok('aspetto: valori sconosciuti o mancanti = quelli di base', A.scriviAspetto(A.leggiAspetto('tema=fucsia;righe=compatte')) === 'tema=notte;icone=uno;righe=compatte;vetro=50' && A.leggiAspetto('vetro=37').vetro === '50' && A.leggiAspetto(undefined).tema === 'notte');
+  const n = { '__aspetto': 'tema=rame;icone=gruppi;righe=comode;vetro=70', 'Casa›Tasse': 'B', '__tettoDesideri': 30 };
   ok('aspetto: va e torna dall\'Excel', JSON.stringify(X.naturaDaRighe(X.righeNatura(n)).map(r => r.valore)) === JSON.stringify(Object.values(n)));
   const css = readFileSync(new URL('../css/styles.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const blocco = (t) => Object.fromEntries([...css.match(new RegExp(`\\[data-tema="${t}"\\]\\{([^}]*)\\}`))[1].matchAll(/--([\w-]+):([^;]+);/g)].map(m => [m[1], m[2].trim()]));
@@ -1994,11 +1994,11 @@ console.log('\nAspetto e temi (3.96)');
   ok('icone: ogni gruppo ha la sua tinta, anche uno nuovo', new Set(Object.keys(I.ICONA_MACRO).map(I.tintaMacro)).size === Object.keys(I.ICONA_MACRO).length && I.tintaMacro('Barca') === I.tintaMacro('Barca') && Number.isInteger(I.tintaMacro('Barca')));
 }
 
-console.log('\nPassaggi fra le pagine (4.2)');
+console.log('\nGrafico degli anni: obiettivo in vista (4.3)');
 {
-  const { marginiDi } = await import('../js/core/passaggi.js');
-  ok('margini del riquadro toccato', marginiDi({ top: 100, right: 380, bottom: 180, left: 10 }, 390, 844) === '100px 10px 664px 10px');
-  ok('riquadro fuori dallo schermo: mai margini negativi', marginiDi({ top: -50, right: 500, bottom: 2000, left: -5 }, 390, 844) === '0px 0px 0px 0px');
+  const { colonneAnniHTML } = await import('../js/components/shared.js');
+  const h = colonneAnniHTML([2024, 2025, 2026].map((anno, i) => ({ anno, valore: 30 + i })), { testo: v => `${v}%`, obiettivo: 20, nomeObiettivo: 'tetto', etichetta: 'Prova' });
+  ok('il tratteggio sta sopra alle barre e sotto ai valori', h.lastIndexOf('kpi-col') < h.indexOf('kpi-obj') && h.indexOf('kpi-obj') < h.indexOf('kpi-lab'));
 }
 
 console.log('\nIcone di categorie e sottocategorie (3.97)');
