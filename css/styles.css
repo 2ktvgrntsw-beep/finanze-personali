@@ -1,7 +1,7 @@
 
 /* ============================================================================
    Finanze PWA v2 — Design System 
-   Quattro temi (Notte, Ametista, Giorno, Carta), numeri tabulari, molto respiro.
+   Tre temi (Notte, Rame, Giorno), numeri tabulari, molto respiro.
    ============================================================================ */
 
 :root,[data-tema="notte"]{
@@ -27,18 +27,19 @@
   --g-viola:#7B6CFF; --g-lilla:#9D8FFF; --g-ambra:#FFB020;
   --ig-s:75%; --ig-l:68%;                            /* icone "un colore per gruppo" */
 }
-[data-tema="ametista"]{
+[data-tema="rame"]{
   color-scheme:dark;
-  --bg:#000000; --bg-rgb:0 0 0;
-  --surface:#101013; --surface-2:#17171C; --surface-3:#222229;
-  --line:#2A2A33;
-  --txt:#F3F1F7; --txt-2:#A29DAF; --txt-2-rgb:162 157 175; --txt-3:#8F8A9C;
-  --accent:#A78BFA; --accent-rgb:167 139 250; --accent-2:#C4B0FF; --accent-deep:#7C5CE0;
-  --accent-solid:#7048D8; --accent-solid-2:#5B38B8;
-  --violet:#4FA8FF; --violet-rgb:79 168 255; --violet-2:#7DC0FF;
-  --up:#3ADB9A; --up-rgb:58 219 154;
-  --down:#FF5470; --down-rgb:255 84 112; --down-2:#FF7A8E;
-  --barra:#33303F;
+  --bg:#1C1917; --bg-rgb:28 25 23;
+  --surface:#272320; --surface-2:#2F2A26; --surface-3:#3A342F;
+  --line:#463F38;
+  --txt:#F6F0E9; --txt-2:#BDB2A6; --txt-2-rgb:189 178 166; --txt-3:#B0A598;
+  --accent:#F2955C; --accent-rgb:242 149 92; --accent-2:#FFB98C; --accent-deep:#D9743A;
+  --accent-solid:#B04E22; --accent-solid-2:#96401A;
+  --violet:#A99CFF; --violet-rgb:169 156 255; --violet-2:#C0B6FF;
+  --up:#4FD6A0; --up-rgb:79 214 160;
+  --down:#FF7D8F; --down-rgb:255 125 143; --down-2:#FF97A5;
+  --warn:#F4C95D; --warn-rgb:244 201 93;
+  --barra:#51483F;
 }
 [data-tema="giorno"]{
   color-scheme:light;
@@ -57,24 +58,6 @@
   --g-blu:#1F7AE0; --g-celeste:#5BB6E8; --g-verde:#17A673; --g-rosso:#DB3553;
   --g-viola:#6A5AE0; --g-lilla:#A79AF0; --g-ambra:#E39A12;
   --ig-s:62%; --ig-l:38%;
-}
-[data-tema="carta"]{
-  color-scheme:light;
-  --bg:#F3EEE4; --bg-rgb:243 238 228;
-  --surface:#FCF9F3; --surface-2:#F6F1E7; --surface-3:#EAE2D3;
-  --line:#DED4C2;
-  --txt:#2A241B; --txt-2:#625747; --txt-2-rgb:98 87 71; --txt-3:#665B4B;
-  --accent:#0B6670; --accent-rgb:15 124 134; --accent-2:#0A5E67; --accent-deep:#084C54;
-  --accent-solid:#0C6E78; --accent-solid-2:#095660;
-  --violet:#7A5AA8; --violet-rgb:122 90 168; --violet-2:#644690;
-  --up:#33672F; --up-rgb:63 125 58;
-  --down:#A5302A; --down-rgb:185 58 50; --down-2:#A5302A;
-  --warn:#7F4B00; --warn-rgb:168 98 0;
-  --barra:#D0C3AC; --fascia:var(--accent-solid);
-  --cerchio:var(--surface-3); --spenta:opacity(.5);
-  --g-blu:#2F78B7; --g-celeste:#6DB3CF; --g-verde:#4F9A4A; --g-rosso:#C4473E;
-  --g-viola:#7A5AA8; --g-lilla:#B39BD6; --g-ambra:#D9951F;
-  --ig-s:48%; --ig-l:36%;
 }
 /* nomi derivati: si ricalcolano anche dentro le anteprime dei temi */
 :root,[data-tema]{
@@ -1899,7 +1882,7 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 [data-righe="compatte"] .mov{padding-top:6px;padding-bottom:6px}
 [data-righe="compatte"] :is(.mov .ic,.recrow .ic,.catrow .icon,.patrow .icon){width:34px;height:34px}
 [data-righe="compatte"] .mov .amt{margin-top:5px}
-.temi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.temi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .tema{padding:0;border:2px solid var(--line);border-radius:var(--r-md);overflow:hidden;background:var(--bg);color:var(--txt);font:600 14px var(--font);text-align:left;cursor:pointer}
 .tema.on{border-color:var(--accent)}
 .tema-scena{display:block;margin:12px 12px 0;padding:10px;border-radius:10px;background:var(--surface);border:1px solid var(--line)}

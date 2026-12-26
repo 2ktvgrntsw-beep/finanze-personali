@@ -312,12 +312,12 @@ try {
     const prima = await html();
     ok('si parte dal tema Notte', prima.tema === 'notte' && prima.icone === 'uno' && prima.righe === 'comode', JSON.stringify(prima));
     const sfondi = new Set([prima.bg]);
-    for (const t of ['ametista', 'carta', 'giorno']) {
+    for (const t of ['rame', 'giorno']) {
       await page.click(`.tema[data-val="${t}"]`);
       await page.waitForSelector(`.tema.on[data-val="${t}"]`);
       sfondi.add((await html()).bg);
     }
-    ok('ogni tema cambia davvero lo sfondo', sfondi.size === 4, [...sfondi].join(' '));
+    ok('ogni tema cambia davvero lo sfondo', sfondi.size === 3, [...sfondi].join(' '));
     await page.click('[data-scelta="icone"][data-val="gruppi"]');
     await page.waitForSelector('[data-val="gruppi"].on');
     const tinte = await page.$$eval('.mov svg.ig', e => e.map(x => getComputedStyle(x).color));
