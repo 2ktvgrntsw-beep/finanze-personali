@@ -253,9 +253,9 @@ barre, tratteggio dell'obiettivo, valori (test).
 Filtri di Cerca (4.4): un bottone per filtro col valore in vista (`vociFiltro` di filtriService, unica fonte di
 etichette, periodi pronti e lettura degli importi) e una scheda ciascuno (`_SCHEDE` di ricerca.js). Il conto vale
 in partenza e in arrivo.
-Testata (4.5): Spese, Movimenti e Analisi (`CON_SCHEDE` del router) alla radice non hanno la riga del titolo:
+Testata (4.5, 4.6): le sei pagine della barra in basso, alla radice, non hanno la riga del titolo:
 classe `senza-testata` sul body, che azzera `--testata`. Cio' che sta fisso in alto usa `var(--testata)`, mai 50px.
-La lente di Cerca sta nella riga del periodo di Movimenti.
+La lente di Cerca sta nella riga del periodo di Movimenti, il filtro di Patrimonio nella sua card.
 Panieri (3.73): scheda "Panieri" di Analisi (Categoria · Anno · Tag · Panieri).
 `analisiPaniere(voci)` di panieriService: anni fino a oggi, primo anno incompleto senza %,
 confronto SENZA una tantum (che hanno un segmento loro), 4 voci colorate + Altro
