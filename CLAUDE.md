@@ -87,7 +87,6 @@ js/core/
   db.js               IndexedDB: STORES, DB_VERSION, dbAdd/dbGet/dbAll/dbBulkPut, safeWrite
   store.js            state in memoria, refreshAll, subscribe, indici
   router.js           routing hash, aggiornamento header/nav
-  passaggi.js         animazione fra le pagine (il riquadro toccato diventa la pagina)
   utils.js            formattazione €, date locali (toISO, todayISO, annomese...), uid, toast
   version.js          APP_VERSION (unica fonte di verità della versione)
   icons.js, sparkline.js
@@ -246,8 +245,11 @@ Bisogni). Elenchi lunghi: `gruppiHTML`/`agganciaGruppi` di shared.js (mesi, anni
 Numeri interi che devono sommare al totale: `partiIntere` di utils. Voci senza nome: `SENZA` di movimentiService.
 Confronta a gennaio parte dagli ultimi due anni completi (`anniPredefiniti`).
 Barra sospesa (4.2): `.dock` = barra a sole icone (nome in `aria-label`) + `#btn-add`, che non sta piu' in testata.
-Passaggi continui (4.2): `core/passaggi.js` (`conPassaggio`), chiamato SOLO dal router al cambio di pagina; ridisegnare
-la pagina in cui si e' (`renderCurrent`) non anima. Tornando indietro si riparte dal punto di scorrimento lasciato.
+Niente animazioni fra le pagine (provate nella 4.2, su iPhone scattavano: tolte). Tornando indietro si riparte dal
+punto di scorrimento lasciato (`_altezze` del router).
+Vetro (4.3): `--vetro` da 0 (pieno) a 1 (liquido), cursore in Aspetto (`vetro` di aspettoService). Tutto nella sezione
+VETRO di styles.css: sfocatura solo su testata, schede, barra e fogli, mai sulle card. Nei grafici per anno l'ordine e'
+barre, tratteggio dell'obiettivo, valori (test).
 Panieri (3.73): scheda "Panieri" di Analisi (Categoria · Anno · Tag · Panieri).
 `analisiPaniere(voci)` di panieriService: anni fino a oggi, primo anno incompleto senza %,
 confronto SENZA una tantum (che hanno un segmento loro), 4 voci colorate + Altro

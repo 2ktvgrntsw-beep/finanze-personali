@@ -3,7 +3,6 @@
 // (es. #/spese?macro=Casa&cat=Bollette) e per i filtri dei movimenti.
 
 import { creaNavigazione, ROTTE_PRINCIPALI, ETICHETTA_TAB, eRadice } from './navigazione.js';
-import { conPassaggio, seguiTocchi } from './passaggi.js';
 
 const routes = {};
 let _current = null;
@@ -79,16 +78,15 @@ export const parseHash = () => {
 
 export const currentRoute = () => _current;
 
-// Ridisegna la pagina in cui si e' (dopo una modifica, all'avvio): nessun passaggio.
+// Ridisegna la pagina in cui si e' (dopo una modifica, all'avvio), senza ricordare lo scorrimento.
 export const renderCurrent = () => _disegna(_registra());
 
-// Cambio di pagina: prima si annota dove si va (subito, la cronologia non aspetta), poi si
-// disegna dentro al passaggio.
+// Cambio di pagina: si ricorda il punto di scorrimento di quella che si lascia. Niente
+// animazioni fra le pagine: provate nella 4.2, su iPhone scattavano.
 const _cambiaPagina = () => {
   const da = document.body.dataset.rotta;
   if (da) _altezze.set(da, window.scrollY);
-  const p = _registra();
-  return conPassaggio(p.verso, da, p.h, () => _disegna(p));
+  return _disegna(_registra());
 };
 
 const _registra = () => {
@@ -216,7 +214,6 @@ const _abilitaSwipeBordo = () => {
 export const initRouter = () => {
   window.addEventListener('hashchange', _cambiaPagina);
   history.scrollRestoration = 'manual';
-  seguiTocchi();
   _abilitaSwipeBordo();
   if (!location.hash) location.hash = '#/spese';
   else renderCurrent();

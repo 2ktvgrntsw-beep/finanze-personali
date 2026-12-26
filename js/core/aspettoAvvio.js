@@ -10,6 +10,7 @@
     html.dataset.tema = a.tema === 'auto' ? (chiaro.matches ? 'giorno' : 'notte') : a.tema || 'notte';
     html.dataset.icone = a.icone || 'uno';
     html.dataset.righe = a.righe || 'comode';
+    html.style.setProperty('--vetro', (a.vetro ?? 50) / 100);
     document.querySelector('meta[name="theme-color"]').content = getComputedStyle(html).getPropertyValue('--bg').trim();
   };
   chiaro.addEventListener('change', globalThis.applicaAspetto);   // "Automatico": segue il telefono

@@ -1,8 +1,8 @@
-// aspetto.js — Altro › Aspetto (3.96): tema, colore delle icone, altezza delle righe.
+// aspetto.js — Altro › Aspetto (3.96): tema, colore delle icone, altezza delle righe, vetro (4.3).
 // Ogni scelta si vede subito; le anteprime dei temi usano i colori veri (data-tema).
 
 import { iconaCategoria } from '../services/iconeService.js';
-import { TEMI, ICONE, RIGHE, aspetto, impostaAspetto } from '../services/aspettoService.js';
+import { TEMI, ICONE, RIGHE, PASSO_VETRO, aspetto, impostaAspetto } from '../services/aspettoService.js';
 import { safeWrite } from '../core/db.js';
 
 export const renderAspetto = async (root) => {
@@ -20,6 +20,8 @@ export const renderAspetto = async (root) => {
     <div class="card menu u-mt-12">
       <label class="menu-riga"><div class="mt">Automatico<small>Giorno o Notte, come l'iPhone</small></div><input type="checkbox" class="sw" id="tema-auto" ${a.tema === 'auto' ? 'checked' : ''}></label>
     </div>
+    <div class="section-lbl"><span>Effetto vetro</span></div>
+    <label class="card vetro-riga"><span>Pieno</span><input type="range" id="vetro" min="0" max="100" step="${PASSO_VETRO}" value="${a.vetro}" aria-label="Effetto vetro"><span>Liquido</span></label>
     <div class="section-lbl"><span>Icone delle categorie</span></div>
     ${scelta('icone', ICONE)}
     <div class="section-lbl"><span>Righe degli elenchi</span></div>
@@ -32,6 +34,10 @@ export const renderAspetto = async (root) => {
     if (await safeWrite(() => impostaAspetto(patch), 'Aspetto non salvato') !== false) await renderAspetto(root);
   };
   root.querySelectorAll('[data-scelta]').forEach(b => b.addEventListener('click', () => imposta({ [b.dataset.scelta]: b.dataset.val })));
+  // mentre si trascina si vede subito; si salva quando si lascia
+  const vetro = root.querySelector('#vetro');
+  vetro.addEventListener('input', () => document.documentElement.style.setProperty('--vetro', vetro.value / 100));
+  vetro.addEventListener('change', () => imposta({ vetro: vetro.value }));
   // spento l'automatico resta il tema che si sta vedendo
   root.querySelector('#tema-auto').addEventListener('change', (e) => imposta({ tema: e.target.checked ? 'auto' : document.documentElement.dataset.tema }));
 };

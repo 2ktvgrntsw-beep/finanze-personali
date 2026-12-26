@@ -81,14 +81,17 @@ export const colonneAnniHTML = (dati, { testo, esteso = testo, obiettivo = null,
       ${tocco ? `<rect x="${left + i * passo}" y="0" width="${passo}" height="${H}" fill="transparent"/>` : ''}
       <rect x="${x}" y="${Math.min(y0, y1)}" width="${larg}" height="${Math.max(1, Math.abs(y0 - y1))}" rx="4" class="kpi-col ${su ? 'on' : ''}"/>
       <text x="${x + larg / 2}" y="${H - 6}" text-anchor="middle" class="kpi-ax">'${String(k.anno).slice(2)}</text>
-      ${su || tuttiValori ? `<text x="${x + larg / 2}" y="${Math.min(y0, y1) - 5}" text-anchor="middle" class="${su ? 'kpi-lab' : 'kpi-ax'}">${testi[i]}</text>` : ''}</g>`;
+      </g>`;
   }).join('');
+  // sopra a tutto: prima il tratteggio dell'obiettivo (dietro alle barre non si vedeva), poi i valori
+  const valori = dati.map((k, i) => (k.anno === acceso || tuttiValori
+    ? `<text x="${left + i * passo + passo / 2}" y="${Math.min(y(0), y(k.valore)) - 5}" text-anchor="middle" class="${k.anno === acceso ? 'kpi-lab' : 'kpi-ax'}">${testi[i]}</text>` : '')).join('');
   const griglia = rif.valori.map(v => (v === 0 ? '' : `<line x1="${left}" x2="${W}" y1="${y(v)}" y2="${y(v)}" class="kpi-base"/>`)
     + `<text x="${left - 6}" y="${y(v) + 4}" text-anchor="end" class="kpi-ax">${fmtTacca(v, rif.passo)}</text>`).join('');
   const linea = obiettivo != null && obiettivo <= max
     ? `<line x1="${left}" x2="${W}" y1="${y(obiettivo)}" y2="${y(obiettivo)}" class="kpi-obj"/>` : '';
   return `${linea ? `<div class="elegend"><span><i class="tratto"></i>${nomeObiettivo}</span></div>` : ''}<svg class="kpi-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeHtml(etichetta)}">
-    ${griglia}<line x1="${left}" x2="${W}" y1="${y(0)}" y2="${y(0)}" class="kpi-base"/>${linea}${barre}</svg>`;
+    ${griglia}<line x1="${left}" x2="${W}" y1="${y(0)}" y2="${y(0)}" class="kpi-base"/>${barre}${linea}${valori}</svg>`;
 };
 
 // Elenchi lunghi divisi in gruppi che si aprono (mesi nei Movimenti; dalla 4.0 anni nello
