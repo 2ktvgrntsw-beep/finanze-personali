@@ -191,15 +191,6 @@ body{
 
 /* ------------------------------------------------------------- Bottom nav */
 
-.bottom-nav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--txt-3);
-  font-size:11px;font-weight:600;text-decoration:none;cursor:pointer;position:relative;padding-top:4px;transition:color .15s;min-width:0;white-space:nowrap}
-@media (max-width:359px){.bottom-nav a{font-size:11px;letter-spacing:-.04em}}
-
-.bottom-nav a .ni{width:24px;height:24px;display:flex;align-items:center;justify-content:center}
-
-.bottom-nav a .ni svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.8}
-
-
 /* -------------------------------------------------- Lista movimenti per giorno */
 
 .day-head{display:flex;justify-content:space-between;padding:18px 4px 8px;font-size:11.5px;color:var(--txt-2);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
@@ -636,7 +627,6 @@ button,.hbtn,.numpad button,.mov,.catrow,.chip,.frow .fval,.type-switch-bottom b
 
 /* header v2.7: + a destra nelle sottopagine; selettore periodo compatto nell'header */
 
-.app-header.sub #btn-add{order:7;margin-left:auto}
 
 
 
@@ -782,7 +772,6 @@ input[type=date].sheet-input{-webkit-appearance:none;appearance:none}
 
 /* header + pulsanti: da tondi a squadrati con bordo strumento */
 .hbtn{width:36px;height:36px;border-radius:11px;background:var(--surface-2);border:1px solid var(--line);color:var(--txt-2);display:grid;align-items:center;justify-content:center;font-size:17px;flex:none;cursor:pointer;transition:transform .1s,background .15s;place-items:center}
-.hbtn.add{background:linear-gradient(135deg,var(--accent-solid),var(--accent-solid-2));box-shadow:0 0 18px rgb(var(--accent-rgb)/.35),0 4px 14px rgb(var(--accent-rgb)/.3);font-size:22px;font-weight:300;border:0;color:#fff}
 
 .hbtn svg{stroke-width:1.8}
 
@@ -823,9 +812,21 @@ input[type=date].sheet-input{-webkit-appearance:none;appearance:none}
 
 
 /* dock: indicatore attivo blu con glow */
-.bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:linear-gradient(0deg,var(--bg) 55%,rgb(var(--bg-rgb)/.9));backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-around;height:calc(72px + var(--safe-bottom));padding-bottom:var(--safe-bottom);z-index:100}
-.bottom-nav a.active{color:var(--blue)}
-.bottom-nav a.active::before{content:'';position:absolute;top:0;width:20px;height:3px;border-radius:0 0 3px 3px;background:linear-gradient(90deg,var(--blue),var(--blue-2));box-shadow:0 0 8px var(--blue)}
+/* Barra sospesa (4.2): vetro, sole icone, il "+" accanto a portata di pollice */
+.dock{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:flex;gap:10px;z-index:100;pointer-events:none;
+  padding:22px 16px max(14px,calc(var(--safe-bottom) - 8px));background:linear-gradient(0deg,var(--bg) 30%,transparent)}
+.dock > *{pointer-events:auto}
+.bottom-nav{flex:1;min-width:0;height:58px;border-radius:29px;padding:0 6px;display:flex;align-items:center;border:1px solid var(--line);
+  background:var(--surface-2);background:color-mix(in srgb,var(--surface-2) 72%,transparent);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.bottom-nav a{flex:1;min-width:0;height:56px;display:grid;place-items:center;color:var(--txt-2);cursor:pointer}
+.bottom-nav a .ni{width:100%;max-width:50px;height:42px;border-radius:21px;display:grid;place-items:center;transition:background .2s}
+.bottom-nav a .ni svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bottom-nav a.active{color:var(--accent-2)}
+.bottom-nav a.active .ni{background:rgb(var(--accent-rgb)/.18)}
+#btn-add{flex:none;padding:0;place-content:center;width:58px;height:58px;border:0;border-radius:29px;display:grid;place-items:center;color:#fff;cursor:pointer;
+  background:linear-gradient(135deg,var(--accent-solid),var(--accent-solid-2));box-shadow:0 8px 24px rgba(0,0,0,.3)}
+#btn-add svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+#btn-add:active{transform:scale(.92)}
 
 
 /* pulsanti primari: gradiente blu */
@@ -1891,3 +1892,21 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 .tema-scena i:nth-child(3){width:45%;background:var(--down);margin-bottom:0}
 .tema-nome{display:flex;justify-content:space-between;padding:10px 14px 12px}
 .tema-nome em{font-style:normal;color:var(--accent-2)}
+
+/* ═══ PASSAGGI fra le pagine (4.2, passaggi.js) ═══ */
+/* testata e barra restano ferme: hanno un nome solo durante il passaggio */
+[data-passaggio] .app-header{view-transition-name:testata}
+[data-passaggio] .dock{view-transition-name:barra}
+::view-transition{pointer-events:none}
+::view-transition-group(*){animation-duration:.32s}
+::view-transition-image-pair(root){isolation:auto}
+::view-transition-old(root),::view-transition-new(root){mix-blend-mode:normal}
+[data-passaggio="scheda"]::view-transition-old(root){animation:none}
+[data-passaggio="scheda"]::view-transition-new(root){animation:fade .18s ease both}
+[data-passaggio="avanti"]::view-transition-old(root){animation:allontana .32s ease both}
+[data-passaggio="avanti"]::view-transition-new(root){animation:apri .32s cubic-bezier(.2,.8,.2,1) both}
+[data-passaggio="indietro"]::view-transition-old(root){z-index:1;animation:apri .28s cubic-bezier(.4,0,.6,1) reverse both,svanisci .28s ease both}
+[data-passaggio="indietro"]::view-transition-new(root){animation:allontana .28s ease reverse both}
+@keyframes apri{from{clip-path:inset(var(--punto) round 18px);opacity:.2}35%{opacity:1}to{clip-path:inset(0 round 0)}}
+@keyframes allontana{to{transform:scale(.96);opacity:.35}}
+@keyframes svanisci{70%{opacity:1}to{opacity:0}}

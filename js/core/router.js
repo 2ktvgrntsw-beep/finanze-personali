@@ -3,6 +3,7 @@
 // (es. #/spese?macro=Casa&cat=Bollette) e per i filtri dei movimenti.
 
 import { creaNavigazione, ROTTE_PRINCIPALI, ETICHETTA_TAB, eRadice } from './navigazione.js';
+import { conPassaggio, seguiTocchi } from './passaggi.js';
 
 const routes = {};
 let _current = null;
@@ -17,6 +18,8 @@ let _sostituisci = false;     // il prossimo cambio di hash è un location.repla
 // porta a un hash uguale a uno già visto (es. tornando su una scheda).
 const _storia = [];
 let _seq = Date.now();
+let _tornando = false;        // indietro() chiamato: vale anche quando sostituisce la pagina
+const _altezze = new Map();   // hash -> punto di scorrimento: tornando indietro si riparte da li' (4.2)
 
 const _vaiA = (hash) => { if (location.hash === hash) renderCurrent(); else location.hash = hash; };
 
@@ -27,8 +30,9 @@ const _vaiA = (hash) => { if (location.hash === hash) renderCurrent(); else loca
 export const indietro = () => {
   const d = _nav.destinazioneIndietro();
   if (!d) return;
+  _tornando = true;
   if (_storia.length >= 2 && _storia[_storia.length - 2].h === d.hash) { history.back(); return; }
-  if (location.hash === d.hash) { renderCurrent(); return; }
+  if (location.hash === d.hash) { _tornando = false; renderCurrent(); return; }
   _sostituisci = true;
   location.replace(d.hash);
 };
@@ -75,10 +79,20 @@ export const parseHash = () => {
 
 export const currentRoute = () => _current;
 
-export const renderCurrent = async () => {
+// Ridisegna la pagina in cui si e' (dopo una modifica, all'avvio): nessun passaggio.
+export const renderCurrent = () => _disegna(_registra());
+
+// Cambio di pagina: prima si annota dove si va (subito, la cronologia non aspetta), poi si
+// disegna dentro al passaggio.
+const _cambiaPagina = () => {
+  const da = document.body.dataset.rotta;
+  if (da) _altezze.set(da, window.scrollY);
+  const p = _registra();
+  return conPassaggio(p.verso, da, p.h, () => _disegna(p));
+};
+
+const _registra = () => {
   const { name, params } = parseHash();
-  _current = { name, params };
-  const handler = routes[name] || routes['spese'];
 
   // specchio della cronologia (vedi _storia)
   const h = location.hash || '#/spese';
@@ -91,12 +105,20 @@ export const renderCurrent = async () => {
     _storia.push({ n: nuovo, h });
   } else {                                         // voce già vista: back/forward del browser
     const i = _storia.findIndex(x => x.n === n);
+    if (i >= 0 && i < _storia.length - 1) _tornando = true;
     if (i >= 0) _storia.length = i + 1; else _storia.push({ n, h });
   }
   if (_storia.length > 200) _storia.splice(0, _storia.length - 200);
   _nav.registra(routes[name] ? name : 'spese', routes[name] ? params : {}, _tabRichiesta);
-  _tabRichiesta = null;
+  const verso = _tabRichiesta ? 'scheda' : _tornando ? 'indietro' : 'avanti';
+  _tabRichiesta = null; _tornando = false;
+  return (_current = { name, params, h, verso });
+};
 
+const _disegna = async (p) => {
+  if (p !== _current) return;      // nel frattempo si e' gia' andati altrove
+  const { name, params, h } = p;
+  const handler = routes[name] || routes['spese'];
   const root = document.getElementById('app-root');
   root.className = 'app-main view-' + name;
   root.innerHTML = '';
@@ -114,7 +136,7 @@ export const renderCurrent = async () => {
   if (vt && vt.style.display !== 'none') _nav.impostaTitolo(vt.textContent.trim());
   document.body.dataset.rotta = h;   // pagina disegnata (i collaudi aspettano questo)
 
-  window.scrollTo(0, 0);
+  window.scrollTo(0, p.verso === 'indietro' ? _altezze.get(h) || 0 : 0);
 };
 
 const CON_PIU = ['spese', 'movimenti', 'drill', 'patrimonio', 'ricorrenti', 'conti', 'investimenti', 'dettaglio-investimento'];
@@ -151,7 +173,7 @@ const _updateChrome = (name, params = {}) => {
   // lente: solo nei Movimenti
   const lente = document.getElementById('btn-search');
   if (lente) lente.style.display = name === 'movimenti' && !conIndietro ? 'flex' : 'none';
-  // + e Annulla: gestiti con isInserimento/isRicerca
+  // Annulla: gestito con isInserimento/isRicerca. Il "+" sta accanto alla barra in basso (4.2)
   const addBtn = document.getElementById('btn-add');
   // Il "+" crea un MOVIMENTO (uno strumento, in Investimenti): solo dove serve davvero.
   // Una pagina nuova non lo ha, se non la si aggiunge qui.
@@ -192,7 +214,9 @@ const _abilitaSwipeBordo = () => {
 };
 
 export const initRouter = () => {
-  window.addEventListener('hashchange', renderCurrent);
+  window.addEventListener('hashchange', _cambiaPagina);
+  history.scrollRestoration = 'manual';
+  seguiTocchi();
   _abilitaSwipeBordo();
   if (!location.hash) location.hash = '#/spese';
   else renderCurrent();

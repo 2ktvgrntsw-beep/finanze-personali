@@ -22,7 +22,10 @@
 
   <main class="app-main" id="app-root"></main>
 
-  <nav class="bottom-nav" id="bottom-nav"></nav>
+  <div class="dock">
+    <nav class="bottom-nav" id="bottom-nav"></nav>
+    <button id="btn-add" aria-label="Nuovo movimento"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  </div>
 
   <!-- SheetJS (Excel) non si carica qui: excelService.caricaXlsx() la chiede solo
        quando serve; il service worker la tiene in cache per l'uso offline. -->
