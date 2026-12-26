@@ -6,9 +6,11 @@ import { fmtEUR, escapeHtml, fmtGiornoMese, fmtNum, conta } from '../core/utils.
 import { iconaTipo, UI_SVG } from '../core/icons.js';
 import { navigate } from '../core/router.js';
 import { state } from '../core/store.js';
-import { cercaMovimenti, partiSottotitolo } from '../services/movimentiService.js';
+import { SENZA, cercaMovimenti, partiSottotitolo } from '../services/movimentiService.js';
 import { contoPrincipale } from '../services/contiService.js';
-import { categorieDi, sottocategorieDi } from '../services/categorieService.js';
+import { elencoTag } from '../services/tagService.js';
+import { FILTRI_VUOTI, SENZA_SUB_FILTRO, TIPI, filtriPerRicerca, periodiRapidi, annoIntero, anniMovimenti, contiMovimenti, vociFiltro } from '../services/filtriService.js';
+import { apriSheet, grigliaCategorieHTML } from './shared.js';
 import { creaSelezione } from './selezioneMultipla.js';
 
 let _ultimiRisultati = [];
@@ -18,8 +20,7 @@ let _preserva = false;  // true quando si apre una modifica dai risultati: al ri
 // STATO PERSISTENTE: query e filtri sopravvivono alla navigazione — tornando
 // dalla modifica di un movimento ritrovi la ricerca esattamente com'era.
 let _q = '';
-let _filtri = { tipo: '', macro: '', cat: '', sub: '', conto: '', da: '', a: '', min: '', max: '' };
-let _filtriAperti = false;
+let _filtri = { ...FILTRI_VUOTI };
 const PASSO_RIGHE = 100;   // righe mostrate per volta
 let _limite = PASSO_RIGHE, _chiaveLimite = '';
 
@@ -35,28 +36,10 @@ export const renderRicerca = async (root, params = {}) => {
   if (_preserva) {
     _preserva = false;   // consumo il flag: vale per un solo ritorno
   } else {
-    const arrivaConFiltri = params.macro !== undefined || params.cat !== undefined ||
-      params.sub !== undefined || params.da !== undefined || params.a !== undefined ||
-      params.tipo !== undefined || params.conto !== undefined;
-
-    if (params.q) _q = params.q; else if (!arrivaConFiltri) _q = '';
-
-    if (arrivaConFiltri) {
-      _filtri = {
-        tipo: params.tipo || '', macro: params.macro || '', cat: params.cat || '', sub: params.sub || '',
-        conto: params.conto || '', da: params.da || '', a: params.a || '', min: '', max: '',
-      };
-      _filtriAperti = false;
-    } else {
-      // nessun parametro: azzero i filtri della sessione precedente
-      _filtri = { tipo: '', macro: '', cat: '', sub: '', conto: '', da: '', a: '', min: '', max: '' };
-      _filtriAperti = false;
-    }
+    const arrivati = Object.fromEntries(Object.keys(FILTRI_VUOTI).filter(k => params[k] !== undefined).map(k => [k, params[k]]));
+    if (params.q) _q = params.q; else if (!Object.keys(arrivati).length) _q = '';
+    _filtri = { ...FILTRI_VUOTI, ...arrivati };
   }
-
-  const nFiltri = Object.values(_filtri).filter(v => v !== '').length;
-  const macros = [...new Set(state.movimenti.map(m => m.macro).filter(Boolean))].sort();
-  const conti = state.conti.filter(c => c.attivo !== false).map(c => c.nome);
 
   root.innerHTML = `
     <div class="searchbar">
@@ -65,69 +48,13 @@ export const renderRicerca = async (root, params = {}) => {
       <button id="q-clear" class="q-clear" aria-label="Cancella ricerca" style="display:${_q ? 'flex' : 'none'}">
         <svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
-      <button id="toggle-filtri" class="filtri-btn ${nFiltri ? 'on' : ''}">Filtri${nFiltri ? ' · ' + nFiltri : ''}</button>
     </div>
-    <div id="pannello-filtri" style="display:${_filtriAperti ? 'block' : 'none'}" class="card filtri-card">
-      <div class="filtri-riga">
-        <label class="meta">Tipo</label>
-        <div class="chip-row">
-          ${[['', 'Tutti'], ['spesa', 'Spese'], ['entrata', 'Entrate'], ['trasferimento', 'Accant.']].map(([v, l]) =>
-            `<div class="chip ${_filtri.tipo === v ? 'on' : ''}" data-ftipo="${v}">${l}</div>`).join('')}
-        </div>
-      </div>
-      <div class="filtri-riga filtri-2col">
-        <div><label class="meta">Macro-categoria</label>
-          <select id="f-macro" class="sheet-input">
-            <option value="">Tutte</option>
-            ${macros.map(m => `<option ${_filtri.macro === m ? 'selected' : ''}>${escapeHtml(m)}</option>`).join('')}
-          </select></div>
-        <div><label class="meta">Conto</label>
-          <select id="f-conto" class="sheet-input">
-            <option value="">Tutti</option>
-            ${conti.map(c => `<option ${_filtri.conto === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
-          </select></div>
-      </div>
-      <div class="filtri-riga filtri-2col">
-        <div><label class="meta">Categoria</label>
-          <select id="f-cat" class="sheet-input" ${_filtri.macro ? '' : 'disabled'}>
-            <option value="">Tutte</option>
-            ${_filtri.macro ? categorieDi(_filtri.macro).map(c => `<option ${_filtri.cat === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('') : ''}
-          </select></div>
-        <div><label class="meta">Sottocategoria</label>
-          <select id="f-sub" class="sheet-input" ${_filtri.cat ? '' : 'disabled'}>
-            <option value="">Tutte</option>
-            <option value="__vuota__" ${_filtri.sub === '__vuota__' ? 'selected' : ''}>— Senza sottocategoria —</option>
-            ${_filtri.macro && _filtri.cat ? sottocategorieDi(_filtri.macro, _filtri.cat).map(s => `<option ${_filtri.sub === s ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('') : ''}
-          </select></div>
-      </div>
-      <div class="filtri-riga">
-        <label class="meta">Anno rapido</label>
-        <div class="anno-chips" id="anno-chips">${_anniMovimenti().map(a => {
-          const attivo = _filtri.da === a + '-01-01' && _filtri.a === a + '-12-31';
-          return `<button class="anno-chip ${attivo ? 'on' : ''}" data-chip-anno="${a}">'${String(a).slice(2)}</button>`;
-        }).join('')}</div>
-      </div>
-      <div class="filtri-riga filtri-2col">
-        <div><label class="meta">Dal</label><input type="date" id="f-da" value="${_filtri.da}" class="sheet-input"></div>
-        <div><label class="meta">Al</label><input type="date" id="f-a" value="${_filtri.a}" class="sheet-input"></div>
-      </div>
-      <div class="filtri-riga filtri-2col">
-        <div><label class="meta">Importo min €</label><input type="text" inputmode="decimal" id="f-min" value="${_filtri.min}" class="sheet-input" placeholder="—"></div>
-        <div><label class="meta">Importo max €</label><input type="text" inputmode="decimal" id="f-max" value="${_filtri.max}" class="sheet-input" placeholder="—"></div>
-      </div>
-      <button class="btn btn-ghost u-mt-6 u-fs-13" id="f-reset">Azzera filtri</button>
-    </div>
+    <div id="filtri" class="filtri"></div>
     <div id="ris"></div>
   `;
 
   const inp = root.querySelector('#q');
   const box = root.querySelector('#ris');
-
-  const filtriNumerici = () => ({
-    ..._filtri,
-    min: _filtri.min !== '' ? parseFloat(String(_filtri.min).replace(',', '.')) : null,
-    max: _filtri.max !== '' ? parseFloat(String(_filtri.max).replace(',', '.')) : null,
-  });
 
   const clearBtn = root.querySelector('#q-clear');
 
@@ -140,9 +67,9 @@ export const renderRicerca = async (root, params = {}) => {
   const esegui = () => {
     _q = inp.value;
     if (clearBtn) clearBtn.style.display = _q ? 'flex' : 'none';
-    const { risultati, totali, count } = cercaMovimenti(_q, filtriNumerici());
+    const { risultati, totali, count } = cercaMovimenti(_q, filtriPerRicerca(_filtri));
     _ultimiRisultati = risultati;
-    const attivi = Object.values(_filtri).some(v => v !== '');
+    const attivi = Object.values(_filtri).some(Boolean);
     if (!_q.trim() && !attivi) { box.innerHTML = '<div class="empty">Cerca tra tutti i movimenti</div>'; return; }
     if (!count) { box.innerHTML = `<div class="empty"><div class="big-ic">${UI_SVG.lente}</div>Nessun risultato</div>`; return; }
 
@@ -219,63 +146,98 @@ export const renderRicerca = async (root, params = {}) => {
     inp.focus();
   });
 
-  // pannello filtri
-  root.querySelector('#toggle-filtri').addEventListener('click', () => {
-    _filtriAperti = !_filtriAperti;
-    root.querySelector('#pannello-filtri').style.display = _filtriAperti ? 'block' : 'none';
-  });
-  root.querySelectorAll('[data-ftipo]').forEach(el => el.addEventListener('click', () => {
-    _filtri.tipo = el.dataset.ftipo;
-    root.querySelectorAll('[data-ftipo]').forEach(x => x.classList.toggle('on', x.dataset.ftipo === _filtri.tipo));
-    esegui();
-  }));
-  const bindFiltro = (sel, campo) => {
-    const el = root.querySelector(sel);
-    if (el) el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => { _filtri[campo] = el.value; esegui(); });
+  // i filtri: uno per bottone, con il valore scelto in vista e la ✕ per toglierlo
+  const barra = root.querySelector('#filtri');
+  const disegnaFiltri = () => {
+    const voci = vociFiltro(_filtri), accesi = voci.filter(v => v.valore).length;
+    barra.innerHTML = voci.map(v => `<span class="filtro ${v.valore ? 'on' : ''}">
+      <button data-filtro="${v.id}" aria-label="${escapeHtml(v.valore ? `${v.nome}: ${v.valore}` : v.nome)}">${escapeHtml(v.valore || v.nome)}</button>${v.valore ? `<button class="via" data-via="${v.id}" aria-label="Togli ${v.nome}">✕</button>` : ''}</span>`).join('')
+      + (accesi > 1 ? '<button class="filtri-azzera" id="f-reset">Azzera</button>' : '');
+    barra.querySelectorAll('[data-filtro]').forEach(b => b.addEventListener('click', () => {
+      inp.blur();
+      _SCHEDE[b.dataset.filtro](cambia, () => cercaMovimenti(_q, filtriPerRicerca(_filtri)).count);
+    }));
+    barra.querySelectorAll('[data-via]').forEach(b => b.addEventListener('click', () =>
+      cambia(Object.fromEntries(voci.find(v => v.id === b.dataset.via).campi.map(c => [c, ''])))));
+    barra.querySelector('#f-reset')?.addEventListener('click', () => cambia(FILTRI_VUOTI));
   };
-  // ridisegno DALL'INTERNO della pagina (menu a cascata, Azzera filtri): NON è un
-  // nuovo ingresso, quindi filtri, query e pannello aperto restano come sono.
-  // Senza _preserva il render senza parametri li azzerava e chiudeva il pannello.
-  const ridisegna = () => { _preserva = true; renderRicerca(root); };
-  // macro: cambia -> azzera cat/sub e ri-renderizza (per popolare i menu a cascata)
-  const elMacro = root.querySelector('#f-macro');
-  if (elMacro) elMacro.addEventListener('change', () => {
-    _filtri.macro = elMacro.value; _filtri.cat = ''; _filtri.sub = '';
-    ridisegna();
-  });
-  // cat: cambia -> azzera sub e ri-renderizza
-  const elCat = root.querySelector('#f-cat');
-  if (elCat) elCat.addEventListener('change', () => {
-    _filtri.cat = elCat.value; _filtri.sub = '';
-    ridisegna();
-  });
-  bindFiltro('#f-sub', 'sub'); bindFiltro('#f-conto', 'conto');
-  bindFiltro('#f-da', 'da'); bindFiltro('#f-a', 'a');
+  const cambia = (patch) => { _filtri = { ..._filtri, ...patch }; disegnaFiltri(); esegui(); };
 
-  // chip anno: un tap imposta l'intero anno (da/a), un secondo tap lo toglie
-  root.querySelectorAll('[data-chip-anno]').forEach(chip => chip.addEventListener('click', () => {
-    const a = chip.dataset.chipAnno;
-    const giaAttivo = _filtri.da === a + '-01-01' && _filtri.a === a + '-12-31';
-    _filtri.da = giaAttivo ? '' : a + '-01-01';
-    _filtri.a = giaAttivo ? '' : a + '-12-31';
-    root.querySelector('#f-da').value = _filtri.da;
-    root.querySelector('#f-a').value = _filtri.a;
-    root.querySelectorAll('[data-chip-anno]').forEach(c => c.classList.toggle('on', !giaAttivo && c === chip));
-    esegui();
-  }));
-  bindFiltro('#f-min', 'min'); bindFiltro('#f-max', 'max');
-  root.querySelector('#f-reset').addEventListener('click', () => {
-    _filtri = { tipo: '', macro: '', cat: '', sub: '', conto: '', da: '', a: '', min: '', max: '' };
-    ridisegna();
-  });
-
+  disegnaFiltri();
   esegui();
   // il focus solo quando parti da zero: tornando dalla modifica NON ruba la vista dei risultati
-  if (!_q && !Object.values(_filtri).some(v => v !== '')) setTimeout(() => inp.focus(), 100);
+  if (!_q && !Object.values(_filtri).some(Boolean)) setTimeout(() => inp.focus(), 100);
 };
 
-// anni presenti nei movimenti (per i chip di filtro rapido), dal più recente
-const _anniMovimenti = () => {
-  const anni = new Set(state.movimenti.map(m => m.data.slice(0, 4)));
-  return Array.from(anni).sort().reverse();
+// ---- Le schede dei filtri. Una scelta secca si applica e chiude; periodo, categoria e
+// importo si affinano, e il bottone in fondo dice quanti movimenti restano.
+const _bottone = '<button class="btn btn-primary u-mt-18" id="f-vedi"></button>';
+const _conta = (body, chiudi, quanti) => {
+  const b = body.querySelector('#f-vedi');
+  b.onclick = chiudi;
+  const attivi = vociFiltro(_filtri).some(v => v.valore) || _q.trim();
+  b.textContent = attivi ? `Vedi ${conta(quanti(), 'movimento', 'movimenti')}` : 'Chiudi';
+};
+const _elenco = (titolo, campo, voci) => (cambia) => apriSheet(titolo, `<div class="card menu">${voci().map(([v, t, n]) =>
+  `<button type="button" class="menu-riga" data-val="${escapeHtml(v)}" aria-pressed="${_filtri[campo] === v}"><span class="mt">${escapeHtml(t)}</span>${n ? `<span class="mc num">${fmtNum(n)}</span>` : ''}${_filtri[campo] === v ? '<span class="filtro-si">✓</span>' : ''}</button>`).join('')
+  || '<div class="empty">Nessuna voce</div>'}</div>`, (body, chiudi) =>
+  body.querySelectorAll('[data-val]').forEach(b => b.addEventListener('click', () => {
+    cambia({ [campo]: _filtri[campo] === b.dataset.val ? '' : b.dataset.val });
+    chiudi();
+  })));
+
+const _periodo = (cambia, quanti) => apriSheet('Periodo', '', (body, chiudi) => {
+  const pronti = [...periodiRapidi(), ...anniMovimenti().map(a => ({ nome: a, ...annoIntero(a) }))];
+  const chip = (p, i) => `<button type="button" class="chip ${p.da === _filtri.da && p.a === _filtri.a ? 'on' : ''}" data-p="${i}">${p.nome}</button>`;
+  body.innerHTML = `<div class="filtri-pronti">${pronti.slice(0, 4).map(chip).join('')}</div>
+    <div class="filtri-pronti anni">${pronti.slice(4).map((p, i) => chip(p, i + 4)).join('')}</div>
+    <div class="filtri-2col u-mt-12">
+      <label class="meta">Dal<input type="date" id="f-da" value="${_filtri.da}" class="sheet-input"></label>
+      <label class="meta">Al<input type="date" id="f-a" value="${_filtri.a}" class="sheet-input"></label>
+    </div>${_bottone}`;
+  body.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => {
+    const { da, a } = pronti[b.dataset.p], tolto = da === _filtri.da && a === _filtri.a;
+    cambia(tolto ? { da: '', a: '' } : { da, a });
+    chiudi();
+  }));
+  for (const k of ['da', 'a']) body.querySelector(`#f-${k}`).addEventListener('change', (e) => { cambia({ [k]: e.target.value }); _conta(body, chiudi, quanti); });
+  _conta(body, chiudi, quanti);
+});
+
+const _importo = (cambia, quanti) => apriSheet('Importo', `<div class="filtri-2col">
+    <label class="meta">Da €<input type="text" inputmode="decimal" id="f-min" value="${escapeHtml(_filtri.min)}" class="sheet-input"></label>
+    <label class="meta">A €<input type="text" inputmode="decimal" id="f-max" value="${escapeHtml(_filtri.max)}" class="sheet-input"></label>
+  </div>${_bottone}`, (body, chiudi) => {
+  for (const k of ['min', 'max']) body.querySelector(`#f-${k}`).addEventListener('input', (e) => { cambia({ [k]: e.target.value }); _conta(body, chiudi, quanti); });
+  _conta(body, chiudi, quanti);
+});
+
+// Un livello per volta: gruppo, poi categoria, poi sottocategoria. Quello gia' scelto sta in
+// alto e si toglie da li'. Solo voci che hanno davvero dei movimenti.
+const _categoria = (cambia, quanti) => apriSheet('Categoria', '', (body, chiudi) => {
+  const disegna = () => {
+    const { macro, cat, sub } = _filtri, campo = !macro ? 'macro' : !cat ? 'cat' : 'sub';
+    const dentro = state.movimenti.filter(m => (!macro || m.macro === macro) && (!cat || m.cat === cat));
+    const nomi = [...new Set(dentro.map(m => m[campo]).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'it'));
+    const senza = campo === 'sub' && nomi.length && dentro.some(m => !m.sub);
+    const scelti = [['macro', macro], ['cat', cat], ['sub', sub === SENZA_SUB_FILTRO ? SENZA.sub : sub]].filter(x => x[1]);
+    body.innerHTML = `${scelti.length ? `<div class="filtri">${scelti.map(([k, n]) =>
+      `<span class="filtro on"><button data-su="${k}" aria-label="Togli ${escapeHtml(n)}">${escapeHtml(n)} ✕</button></span>`).join('')}</div>` : ''}
+      ${sub ? '' : grigliaCategorieHTML(nomi, n => `data-val="${escapeHtml(n)}" role="button"`, { dentro: { macro, cat },
+        coda: senza ? `<div class="cat-cell nuova" data-val="${SENZA_SUB_FILTRO}" role="button"><span>${SENZA.sub}</span></div>` : '' })}
+      ${_bottone}`;
+    const vai = (patch) => { cambia(patch); disegna(); };
+    body.querySelectorAll('[data-val]').forEach(c => c.addEventListener('click', () => vai({ [campo]: c.dataset.val })));
+    body.querySelectorAll('[data-su]').forEach(b => b.addEventListener('click', () =>
+      vai({ macro: { macro: '', cat: '', sub: '' }, cat: { cat: '', sub: '' }, sub: { sub: '' } }[b.dataset.su])));
+    _conta(body, chiudi, quanti);
+  };
+  disegna();
+});
+
+const _SCHEDE = {
+  periodo: _periodo, categoria: _categoria, importo: _importo,
+  tipo: _elenco('Tipo', 'tipo', () => TIPI),
+  conto: _elenco('Conto', 'conto', () => contiMovimenti().map(c => [c, c])),
+  tag: _elenco('Tag', 'tag', () => elencoTag().filter(t => t.movimenti).map(t => [t.nome, t.nome, t.movimenti])),
 };

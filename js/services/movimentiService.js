@@ -311,7 +311,7 @@ export const investitoPerMese = () => {
 const _norm = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 export const cercaMovimenti = (query, filtri = {}) => {
   const q = _norm((query || '').trim());
-  const haFiltri = filtri.tipo || filtri.macro || filtri.cat || filtri.sub || filtri.conto || filtri.da || filtri.a || filtri.min != null || filtri.max != null;
+  const haFiltri = filtri.tipo || filtri.macro || filtri.cat || filtri.sub || filtri.conto || filtri.tag || filtri.da || filtri.a || filtri.min != null || filtri.max != null;
   if (!q && !haFiltri) return { risultati: [], totali: { spese: 0, entrate: 0, trasf: 0 }, count: 0 };
 
   // Termini di ricerca: separati da virgola = logica OR (trova chi contiene ANCHE SOLO uno).
@@ -348,7 +348,9 @@ export const cercaMovimenti = (query, filtri = {}) => {
     // sub: '__vuota__' = solo movimenti SENZA sottocategoria; altrimenti match esatto
     if (filtri.sub === '__vuota__') { if (m.sub) return false; }
     else if (filtri.sub && m.sub !== filtri.sub) return false;
-    if (filtri.conto && m.conto !== filtri.conto) return false;
+    // un trasferimento e' di tutti e due i conti: quello da cui parte e quello in cui arriva
+    if (filtri.conto && m.conto !== filtri.conto && m.contoDest !== filtri.conto) return false;
+    if (filtri.tag && !(m.tag || []).includes(filtri.tag)) return false;
     if (filtri.da && m.data < filtri.da) return false;
     if (filtri.a && m.data > filtri.a) return false;
     if (filtri.min != null && m.imp < filtri.min) return false;

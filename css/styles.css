@@ -636,22 +636,29 @@ button,.hbtn,.numpad button,.mov,.catrow,.chip,.frow .fval,.type-switch-bottom b
 .app-header .title .crumb{display:block;font-size:11px;font-weight:600;color:var(--txt-3);letter-spacing:.03em;line-height:1.1}
 
 
-/* ricerca potenziata: bottone filtri e pannello */
+/* filtri di Cerca (4.4): un bottone per filtro, acceso mostra il valore scelto */
+.filtri{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+.filtro{display:inline-flex;max-width:100%;border:1px solid var(--line);border-radius:20px;background:var(--surface-2);color:var(--txt-2)}
+.filtro button{min-width:0;min-height:38px;padding:0 14px;border:0;background:none;color:inherit;font:600 13.5px var(--font);cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.filtro.on{background:var(--accent-solid);border-color:var(--accent-solid);color:#fff}
+.filtro .via{flex:none;width:36px;padding:0 8px 0 0;font-size:12px}
+.filtro.on button:first-child:not(:last-child){padding-right:4px}
+.filtri-azzera{min-height:40px;padding:0 8px;border:0;background:none;color:var(--accent-2);font:600 13.5px var(--font);cursor:pointer}
+.filtri-pronti{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.filtri-pronti.anni{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:8px}
+.filtri-pronti .chip{min-height:42px;padding:0 4px;font-family:var(--font)}
+.filtri-2col label .sheet-input{margin-top:6px}
+.filtro-si{color:var(--accent-2);font-weight:700}
 .searchbar{background:var(--surface-2);border-radius:13px;display:flex;align-items:center;gap:10px;padding:12px 16px;margin-bottom:4px;position:relative}
 
-.filtri-btn{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:var(--surface-3);border:0;color:var(--txt-2);font-size:11.5px;padding:6px 10px;border-radius:9px;cursor:pointer}
 
-.filtri-btn.on{background:var(--accent-solid);color:#fff}
-.q-clear{position:absolute;right:70px;top:50%;transform:translateY(-50%);background:none;border:0;padding:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--txt-3)}
+.q-clear{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;padding:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--txt-3)}
 .q-clear svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
 .q-clear:active{color:var(--txt)}
-.searchbar input{background:transparent;border:0;color:var(--txt);font-size:16px;flex:1;min-width:0;font-family:var(--font);outline:none;padding-right:104px}
+.searchbar input{background:transparent;border:0;color:var(--txt);font-size:16px;flex:1;min-width:0;font-family:var(--font);outline:none;padding-right:34px}
 
-.filtri-card{margin:8px 0;padding:12px 14px}
 
-.filtri-riga{margin-bottom:10px}
 
-.filtri-card .sheet-input{margin-bottom:0}
 
 
 /* card ricorrenti: etichette allineate anche se una va su due righe */
@@ -1290,10 +1297,6 @@ input:focus, input:focus-visible, select:focus, select:focus-visible, textarea:f
 .ob-pct.ok{color:var(--up)}
 .ob-pct.ko{color:var(--txt-2)}
 
-/* chip anno nel pannello filtri del Cerca */
-.anno-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.anno-chip{background:var(--surface-3);border:1px solid var(--line);color:var(--txt-2);font-size:12px;font-weight:650;font-family:var(--font-inst);padding:6px 11px;border-radius:9px;cursor:pointer}
-.anno-chip.on{background:var(--accent-solid);border-color:var(--accent-solid);color:#fff}
 
 /* ═══ Panieri (analisi) ═══ */
 .paniere-riga{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
@@ -1754,11 +1757,11 @@ input.sw:checked::after{transform:translateX(20px)}
 
 /* ═══ 3.84: zone di tocco. Il segno resta piccolo, il dito trova almeno 44px ═══ */
 html{touch-action:manipulation;-webkit-text-size-adjust:100%}
-.act,.section-lbl > span[id],.month-nav .arr,.sel-mini,.eyear button,.eprice-toggle button,.obiettivo-set,.kpi-obiettivo,.filtri-btn,.q-clear,#clear-filtro,#btn-annulla,.sheet-close,.bil-nav .hbtn,.app-header .hbtn{position:relative}
-.act::after,.section-lbl > span[id]::after,.month-nav .arr::after,.sel-mini::after,.eyear button::after,.eprice-toggle button::after,.obiettivo-set::after,.kpi-obiettivo::after,.filtri-btn::after,.q-clear::after,#clear-filtro::after,#btn-annulla::after,.sheet-close::after,.bil-nav .hbtn::after,.app-header .hbtn::after{content:'';position:absolute;inset:-9px -5px}
+.act,.section-lbl > span[id],.month-nav .arr,.sel-mini,.eyear button,.eprice-toggle button,.obiettivo-set,.kpi-obiettivo,.q-clear,#clear-filtro,#btn-annulla,.sheet-close,.bil-nav .hbtn,.app-header .hbtn{position:relative}
+.act::after,.section-lbl > span[id]::after,.month-nav .arr::after,.sel-mini::after,.eyear button::after,.eprice-toggle button::after,.obiettivo-set::after,.kpi-obiettivo::after,.q-clear::after,#clear-filtro::after,#btn-annulla::after,.sheet-close::after,.bil-nav .hbtn::after,.app-header .hbtn::after{content:'';position:absolute;inset:-9px -5px}
 .act::after,.section-lbl > span[id]::after{inset:-15px -8px}
 .month-nav .arr::after{inset:-7px -14px}
-.filtri-btn,.q-clear{position:absolute}
+.q-clear{position:absolute}
 .month-nav.withsel .sel-mini{position:absolute}
 .q-clear::after{inset:-12px -8px}
 #clear-filtro::after{inset:-14px -10px}
