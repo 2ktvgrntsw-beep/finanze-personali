@@ -1994,6 +1994,12 @@ console.log('\nAspetto e temi (3.96)');
   ok('icone: ogni gruppo ha la sua tinta, anche uno nuovo', new Set(Object.keys(I.ICONA_MACRO).map(I.tintaMacro)).size === Object.keys(I.ICONA_MACRO).length && I.tintaMacro('Barca') === I.tintaMacro('Barca') && Number.isInteger(I.tintaMacro('Barca')));
 }
 
+console.log('\nDito sulle righe (4.8)');
+{
+  const { versoDito } = await import('../js/core/gesti.js');
+  ok('fermo, di lato, in verticale', [versoDito(5, 5), versoDito(-30, 4), versoDito(3, 25), versoDito(-20, 18)].join() === ',x,y,y');
+}
+
 console.log('\nModifica in blocco (4.7)');
 {
   const M = await import('../js/services/movimentiService.js');

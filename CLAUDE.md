@@ -90,6 +90,7 @@ js/core/
   utils.js            formattazione €, date locali (toISO, todayISO, annomese...), uid, toast
   version.js          APP_VERSION (unica fonte di verità della versione)
   icons.js, sparkline.js
+  gesti.js            tocco, pressione lunga, trascinamento sulle righe (4.8)
   dichiarazioni.js    calcoli sul 730 (dati da state.fisco), scaglioni IRPEF storici, plafond
   fiscoUfficiale.js   calcoli sulle CU/conguagli (dati da state.fisco)
   fiscoDati.js        store 'fisco' <-> state.fisco e foglio Excel "Fisco" (3.65)
@@ -259,6 +260,9 @@ La lente di Cerca sta nella riga del periodo di Movimenti, il filtro di Patrimon
 Modifica in blocco (4.7): scheda di selezioneMultipla.js, con il valore di adesso su ogni riga (`riepilogoSelezione`).
 Una regola sola per cosa si puo' cambiare, `patchAmmessa`/`applicaPatch` di movimentiService: un trasferimento ha SEMPRE
 due conti, categoria e tipo di un investimento vengono dallo strumento. Scelte da un elenco: `apriElenco` di shared.js.
+Dito sulle righe (4.8): `gestiRiga` di core/gesti.js, unica per Movimenti e Cerca. La pressione lunga vale solo col dito
+fermo (600 ms, 10 px in ogni direzione, mai mentre la pagina scorre). In selezione la barra prende il posto della riga
+del periodo e la lista non si sposta: mai aggiungere righe sopra a una lista mentre la si tocca.
 Panieri (3.73): scheda "Panieri" di Analisi (Categoria · Anno · Tag · Panieri).
 `analisiPaniere(voci)` di panieriService: anni fino a oggi, primo anno incompleto senza %,
 confronto SENZA una tantum (che hanno un segmento loro), 4 voci colorate + Altro

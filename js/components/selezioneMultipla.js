@@ -24,6 +24,20 @@ import { UI_SVG } from '../core/icons.js';
 export const creaSelezione = (onChange) => {
   let attiva = false;
   const scelti = new Set();
+  let spazio = 0;
+  // entrando e uscendo dalla selezione cambia cio' che sta sopra alla lista: la riga toccata
+  // resta sotto al dito, altrimenti il tocco dopo finisce su un'altra
+  const ridisegnaFermo = async (id) => {
+    const y = () => [...document.querySelectorAll('[data-mov]')].find(e => e.dataset.mov === id)?.getBoundingClientRect().top;
+    const prima = y();
+    await onChange();
+    const dopo = y();
+    if (prima === undefined || dopo === undefined || Math.abs(dopo - prima) < 1) return;
+    window.scrollBy(0, dopo - prima);
+    // in cima alla pagina non si puo' scorrere oltre: il resto diventa spazio sotto alla barra
+    const resto = prima - y(), barra = document.querySelector('.sel-toolbar');
+    if (barra && resto >= 1) { spazio = resto; barra.style.marginBottom = `${10 + spazio}px`; }
+  };
 
   const api = {
     attiva: () => attiva,
@@ -38,15 +52,15 @@ export const creaSelezione = (onChange) => {
 
     // avvia la modalità selezione con un primo elemento (da long-press)
     avvia(id) {
-      attiva = true;
+      attiva = true; spazio = 0;
       if (id) scelti.add(id);
-      onChange();
+      ridisegnaFermo(id);
     },
     // aggiunge/toglie un elemento (tap quando la modalità è attiva)
     toggle(id) {
       if (scelti.has(id)) scelti.delete(id); else scelti.add(id);
       if (scelti.size === 0) attiva = false;   // svuotata: esco dalla modalità
-      onChange();
+      ridisegnaFermo(id);
     },
     esci() { attiva = false; scelti.clear(); onChange(); },
     esciSilenzioso() { attiva = false; scelti.clear(); },   // reset senza ri-render (all'ingresso pagina)
@@ -58,7 +72,7 @@ export const creaSelezione = (onChange) => {
 
     // barra in cima alla lista quando la modalità è attiva
     toolbarHTML() {
-      return `<div class="sel-toolbar">
+      return `<div class="sel-toolbar"${spazio ? ` style="margin-bottom:${10 + spazio}px"` : ''}>
         <button class="sel-esci" id="sel-esci" aria-label="Annulla selezione">${UI_SVG.x || '✕'}</button>
         <span class="sel-count">${conta(scelti.size, 'selezionato', 'selezionati')}</span>
         <div class="sel-actions">
