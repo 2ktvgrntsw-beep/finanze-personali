@@ -807,6 +807,7 @@ try {
     await page.evaluate(async () => {
       const { dbAll, dbDelete } = await import('./js/core/db.js');
       for (const b of await dbAll('stipendi')) if (b.anno === 2026 && b.mese === 12) await dbDelete('stipendi', b.id);
+      await (await import('./js/core/store.js')).refreshAll();   // a fine dicembre c'e' gia': senza, l'app chiede se sostituirla
     });
     const salva = async ({ tredicesima, netto }) => {
       await page.goto(BASE + '#/stipendio-nuovo');
@@ -862,6 +863,32 @@ try {
     ok('la lente apre Cerca, che ha la sua testata', await page.$eval('#view-title', e => e.offsetHeight > 0));
     const sotto = await alto('#/analisi?macro=Casa');
     ok('una categoria in Analisi tiene titolo e indietro', sotto.y === 50 && sotto.t, JSON.stringify(sotto));
+    ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
+  }
+
+  console.log('\nmodifica in blocco (4.7)');
+  {
+    errori.length = 0;
+    await page.goto(BASE + '#/movimenti?periodo=anno'); await page.waitForSelector('#attiva-sel');
+    await page.click('#attiva-sel');
+    const ids = await page.$$eval('.mov.tipo-spesa[data-mov]', e => e.slice(0, 2).map(x => x.dataset.mov));
+    for (const id of ids) await page.click(`[data-mov="${id}"]`);
+    const leggi = () => page.evaluate(async (ids) => { const { state } = await import('./js/core/store.js'); return ids.map(id => state.movimenti.find(m => m.id === id)); }, ids);
+    const originali = await leggi();
+    await page.click('#sel-modifica');
+    ok('la scheda dice quante e i valori di adesso', (await page.textContent('.sheet h3')) === '2 operazioni' && (await page.$$eval('.mm-val', e => e.every(x => x.textContent.trim()))));
+    await page.click('#mm-desc'); await page.fill('#mm-testo', 'Prova in blocco'); await page.click('#mm-ok');
+    await page.waitForSelector('#mm-fatto');
+    ok('si resta nella scheda, col valore nuovo', (await page.textContent('#mm-desc .mm-val')) === 'Prova in blocco' && (await leggi()).every(m => m.desc === 'Prova in blocco'));
+    await page.click('#mm-tipo'); await page.click('.sheet [data-val="trasferimento"]');
+    const conto = await page.$eval('.sheet-bg:last-child [data-val]', b => b.dataset.val);
+    ok('trasferimento: chiede l\'altro conto prima di salvare', (await leggi()).every(m => m.tipo === 'spesa') && conto !== originali[0].conto, conto);
+    await page.click('.sheet-bg:last-child [data-val]');
+    await page.waitForFunction(() => document.querySelectorAll('.sheet-bg').length === 1 && document.querySelector('#mm-tipo .mm-val').textContent === 'Trasferimento');
+    ok('...e lo salva', (await leggi()).every(m => m.tipo === 'trasferimento' && m.contoDest === conto));
+    await page.click('#mm-fatto');
+    ok('Fatto chiude ed esce dalla selezione', !(await page.$('.sheet')) && !(await page.$('.sel-toolbar')));
+    await page.evaluate(async (o) => { const { dbBulkPut } = await import('./js/core/db.js'); await dbBulkPut('movimenti', o); await (await import('./js/core/store.js')).refreshAll(); }, originali);
     ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
   }
 

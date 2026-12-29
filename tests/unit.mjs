@@ -1994,6 +1994,30 @@ console.log('\nAspetto e temi (3.96)');
   ok('icone: ogni gruppo ha la sua tinta, anche uno nuovo', new Set(Object.keys(I.ICONA_MACRO).map(I.tintaMacro)).size === Object.keys(I.ICONA_MACRO).length && I.tintaMacro('Barca') === I.tintaMacro('Barca') && Number.isInteger(I.tintaMacro('Barca')));
 }
 
+console.log('\nModifica in blocco (4.7)');
+{
+  const M = await import('../js/services/movimentiService.js');
+  const { state } = await import('../js/core/store.js');
+  const sp = { id: 'a', tipo: 'spesa', conto: 'Uno', macro: 'Casa', cat: 'Luce', sub: 'X', imp: 10, tag: ['mare'] };
+  const tr = { id: 'b', tipo: 'trasferimento', conto: 'Uno', contoDest: 'Due', imp: 5, tag: [] };
+  const inv = { ...tr, id: 'c', strumentoId: 's', macro: 'Investimenti' };
+  // regressione: spesa -> trasferimento senza conto di arrivo, i soldi sparivano dal patrimonio
+  ok('trasferimento solo con un altro conto', !M.patchAmmessa(sp, { tipo: 'trasferimento' }) && !M.patchAmmessa(sp, { tipo: 'trasferimento', altroConto: 'Uno' }) && M.patchAmmessa(sp, { tipo: 'trasferimento', altroConto: 'Due' }));
+  const v = (m, p) => { const n = M.applicaPatch(m, p); return [n.tipo, n.conto, n.contoDest || ''].join(); };
+  ok('una spesa va verso l\'altro conto, un\'entrata arriva da li\'', v(sp, { tipo: 'trasferimento', altroConto: 'Due' }) === 'trasferimento,Uno,Due' && v({ ...sp, tipo: 'entrata' }, { tipo: 'trasferimento', altroConto: 'Due' }) === 'trasferimento,Due,Uno');
+  ok('da trasferimento: resta il conto giusto, uno solo', v(tr, { tipo: 'spesa' }) === 'spesa,Uno,' && v(tr, { tipo: 'entrata' }) === 'entrata,Due,');
+  ok('investimenti: categoria e tipo non si toccano', !M.patchAmmessa(inv, { macro: 'Casa' }) && !M.patchAmmessa(inv, { tipo: 'spesa' }) && M.patchAmmessa(inv, { desc: 'x' }));
+  ok('mai da un conto a se stesso', !M.patchAmmessa(tr, { conto: 'Due' }) && M.patchAmmessa(tr, { conto: 'Tre' }));
+  const c = M.applicaPatch(sp, { macro: 'Casa', cat: 'Affitto', sub: '' });
+  ok('la vecchia sottocategoria non resta attaccata', c.cat === 'Affitto' && c.sub === '');
+  ok('una tantum in blocco, non sui trasferimenti', M.applicaPatch(sp, { unaTantum: true }).tag.join() === 'mare,una tantum' && !M.patchAmmessa(tr, { unaTantum: true }));
+  const prima = state.movimenti;
+  state.movimenti = [sp, { ...sp, id: 'z', cat: 'Gas', tag: [] }, tr];
+  const r = M.riepilogoSelezione(['a', 'z']);
+  ok('riepilogo: valori comuni e diversi', r.conto.valore === 'Uno' && r.categoria.valore === null && r.categoria.diversi === 2 && r.tag.mare === 1 && r.totali.spese === 20);
+  state.movimenti = prima;
+}
+
 console.log('\nFiltri di Cerca (4.4)');
 {
   const F = await import('../js/services/filtriService.js'), M = await import('../js/services/movimentiService.js');
