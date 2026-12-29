@@ -866,6 +866,39 @@ try {
     ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
   }
 
+  console.log('\ndito sulle righe (4.8): si seleziona solo tenendo premuto da fermi');
+  {
+    errori.length = 0;
+    await page.goto(BASE + '#/movimenti?periodo=anno'); await page.waitForSelector('.mov-wrap .mov');
+    // passi del dito: [dx, dy, ms di attesa]; poi si alza
+    const dito = (passi, fine = 'touchend') => page.evaluate(async ([passi, fine]) => {
+      const el = document.querySelector('.mov-wrap .mov');
+      const ev = (t, x, y) => { const o = new Touch({ identifier: 1, target: el, clientX: 200 + x, clientY: 300 + y }); el.dispatchEvent(new TouchEvent(t, { bubbles: true, touches: /end|cancel/.test(t) ? [] : [o], changedTouches: [o] })); };
+      const su = () => document.querySelector('.mov-wrap').getBoundingClientRect().top, y0 = su();
+      ev('touchstart', 0, 0);
+      for (const [x, y, ms] of passi) { if (x || y) ev('touchmove', x, y); await new Promise(r => setTimeout(r, ms)); }
+      const spostata = el.style.transform;
+      ev(fine, 0, 0);
+      if (document.querySelector('.sel-toolbar')) document.querySelector('.mov-wrap .mov').click();   // il clic che segue il dito alzato
+      return { sel: !!document.querySelector('.sel-toolbar'), scelti: document.querySelectorAll('.mov.sel').length, salto: Math.abs(su() - y0), spostata };
+    }, [passi, fine]);
+    await page.waitForTimeout(300);
+    // regressione: scorrendo in verticale la selezione si apriva da sola dopo mezzo secondo
+    ok('scorrendo in verticale non si apre', !(await dito([[0, 14, 40], [2, 40, 700]])).sel);
+    const diag = await dito([[-14, 14, 20], [-90, 90, 20]]);
+    ok('in diagonale la riga non si sposta verso Elimina', !diag.sel && !diag.spostata, JSON.stringify(diag));
+    ok('la pagina scorre mentre si tiene il dito: non si apre', !(await page.evaluate(() => { setTimeout(() => window.dispatchEvent(new Event('scroll')), 200); return true; }) && await dito([[0, 0, 750]])).sel);
+    await page.waitForTimeout(300);
+    const p = await dito([[3, 3, 750]]);
+    ok('dito fermo: si apre con quella riga scelta', p.sel && p.scelti === 1, JSON.stringify(p));
+    ok('...e la lista non si sposta', p.salto < 1.5, String(p.salto));
+    await page.waitForTimeout(450);   // finche' dura la protezione, i clic senza dito si ignorano
+    await page.locator('.mov-wrap .mov').nth(1).click();
+    ok('un altro tocco aggiunge la seconda riga', await page.$$eval('.mov.sel', e => e.length) === 2);
+    await page.click('#sel-esci');
+    ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
+  }
+
   console.log('\nmodifica in blocco (4.7)');
   {
     errori.length = 0;

@@ -7,6 +7,7 @@ import { state, movimentiDelMese } from '../core/store.js';
 import { fmtEUR, fmtDataEstesa, nomeMese, annomese, todayISO, escapeHtml, gruppoPer, toISO, fmtNum, fmtVar } from '../core/utils.js';
 import { iconaTipo, UI_SVG } from '../core/icons.js';
 import { navigate } from '../core/router.js';
+import { gestiRiga } from '../core/gesti.js';
 import { deleteMovimento, movimentiDiVoce, partiSottotitolo, SENZA } from '../services/movimentiService.js';
 import { contoPrincipale } from '../services/contiService.js';
 import { safeWrite } from '../core/db.js';
@@ -184,17 +185,17 @@ export const renderMovimenti = async (root, params = {}) => {
   if (!_sel) _sel = creaSelezione(refreshLista);
   else _sel.setOnChange(refreshLista);
 
-  const btnSeleziona = (movs.length && !_sel.attiva())
+  const btnSeleziona = movs.length
     ? `<button class="sel-mini" id="attiva-sel" aria-label="Seleziona operazioni"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 12l2.2 2.2L15.5 9.5"/></svg></button>`
     : '';
   // la lente sta nella riga del periodo, di fronte a "Seleziona" (4.5)
   const btnCerca = haFiltri ? '' : `<button class="sel-mini" id="btn-search" aria-label="Cerca movimenti">${UI_SVG.lente}</button>`;
-  const toolbarHTML = _sel.attiva() ? _sel.toolbarHTML() : '';
+  // in selezione la sua barra prende il posto della riga del periodo, alta uguale: la lista non si sposta (4.8)
 
   root.innerHTML = `
     ${barraSchedeHTML(PERIODI, _periodo)}
     <div class="mov-sticky">
-      ${_periodo !== 'settimana' ? `
+      ${_sel.attiva() ? _sel.toolbarHTML() : _periodo !== 'settimana' ? `
         <div class="month-nav withsel" style="margin:6px 0">${btnCerca}
           <button class="arr" id="prev">‹</button>
           <div class="m">${labelPeriodo}</div>
@@ -202,7 +203,6 @@ export const renderMovimenti = async (root, params = {}) => {
           ${btnSeleziona}
         </div>` : `<div class="month-nav withsel" style="margin:6px 0">${btnCerca}<div class="m">${labelPeriodo}</div>${btnSeleziona}</div>`}
       ${haFiltri ? `<div class="filtro-badge">Filtro: <b>${escapeHtml(titolo)}</b>${intervallo ? ` · ${params.da.split('-').reverse().join('/')} – ${params.a.split('-').reverse().join('/')}` : ''} · ${movs.length} mov <span id="clear-filtro">✕</span></div>` : ''}
-      ${toolbarHTML}
       ${cardsHTML}
     </div>
     ${listaHTML}
@@ -248,68 +248,33 @@ export const renderMovimenti = async (root, params = {}) => {
   }
 };
 
-// Gestione interazioni su ogni riga: swipe (elimina), tap (modifica o toggle selezione),
-// long-press (avvia la selezione multipla). Il long-press di ~500ms entra in modalità
-// selezione; da lì un tap seleziona/deseleziona invece di aprire la modifica.
+// Il dito su ogni riga: di lato verso sinistra elimina, tocco apre (o sceglie, in selezione),
+// pressione lunga avvia la selezione. Le regole del gesto stanno in core/gesti.js.
+const SOGLIA_ELIMINA = -110;
 const _abilitaInterazioni = (root, refresh) => {
   root.querySelectorAll('.mov-wrap').forEach(wrap => {
     const mov = wrap.querySelector('.mov');
     const id = wrap.dataset.id;
-    let startX = 0, curX = 0, dragging = false, longTimer = null, longFired = false;
-
-    const clearLong = () => { if (longTimer) { clearTimeout(longTimer); longTimer = null; } };
-
-    const onStart = (x) => {
-      startX = x; dragging = true; longFired = false;
-      mov.style.transition = 'none';
-      // avvio timer long-press SOLO se non sono già in selezione (in selezione il tap basta)
-      if (!_sel.attiva()) {
-        longTimer = setTimeout(() => {
-          longFired = true;
-          if (navigator.vibrate) navigator.vibrate(15);   // feedback aptico
-          _sel.avvia(id);   // entra in modalità selezione con questa riga
-        }, 500);
-      }
-    };
-    const onMove = (x) => {
-      if (!dragging) return;
-      if (Math.abs(x - startX) > 8) clearLong();   // si sta muovendo: non è un long-press
-      if (_sel.attiva()) return;                   // in selezione niente swipe
-      curX = Math.min(0, x - startX);
-      mov.style.transform = `translateX(${curX}px)`;
-    };
-    const onEnd = async () => {
-      clearLong();
-      if (!dragging) return;
-      dragging = false;
-      if (longFired) { curX = 0; return; }   // il long-press ha già agito
-      mov.style.transition = 'transform .2s ease';
-      if (!_sel.attiva() && curX < -110) {
+    const torna = () => { mov.style.transition = 'transform .2s ease'; mov.style.transform = 'translateX(0)'; };
+    gestiRiga(mov, {
+      tocco: () => { if (_sel.attiva()) _sel.toggle(id); else navigate('modifica', { id }); },
+      puoLungo: () => !_sel.attiva(),
+      lungo: () => _sel.avvia(id),
+      trascina: (dx) => {
+        if (_sel.attiva()) return;
+        mov.style.transition = 'none';
+        mov.style.transform = `translateX(${Math.min(0, dx)}px)`;
+      },
+      rilascia: (dx) => {
+        if (_sel.attiva()) return;
+        torna();
+        if (dx >= SOGLIA_ELIMINA) return;
         mov.style.transform = 'translateX(-100%)';
         setTimeout(async () => {
-          if (await conferma('Eliminare questo movimento?', { danger: true, ok: 'Elimina' })) { const ok = await safeWrite(() => deleteMovimento(id), 'Movimento non eliminato'); if (ok) { toast('Movimento eliminato'); refresh(); } }
-          else { mov.style.transform = 'translateX(0)'; }
+          if (!(await conferma('Eliminare questo movimento?', { danger: true, ok: 'Elimina' }))) { torna(); return; }
+          if (await safeWrite(() => deleteMovimento(id), 'Movimento non eliminato')) { toast('Movimento eliminato'); refresh(); }
         }, 150);
-      } else {
-        mov.style.transform = 'translateX(0)';
-      }
-      curX = 0;
-    };
-
-    mov.addEventListener('touchstart', e => onStart(e.touches[0].clientX), { passive: true });
-    mov.addEventListener('touchmove', e => onMove(e.touches[0].clientX), { passive: true });
-    mov.addEventListener('touchend', onEnd);
-    // desktop: long-press col mouse
-    mov.addEventListener('mousedown', e => onStart(e.clientX));
-    mov.addEventListener('mouseup', onEnd);
-    mov.addEventListener('mouseleave', () => { clearLong(); });
-
-    // tap: in selezione -> toggle; altrimenti -> modifica
-    mov.addEventListener('click', () => {
-      if (longFired) return;              // il long-press non è un click
-      if (Math.abs(curX) > 5) return;     // era uno swipe
-      if (_sel.attiva()) { _sel.toggle(id); return; }
-      navigate('modifica', { id });
+      },
     });
   });
 };

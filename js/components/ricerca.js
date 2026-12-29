@@ -5,6 +5,7 @@ import { iconaCategoria } from '../services/iconeService.js';
 import { fmtEUR, escapeHtml, fmtGiornoMese, fmtNum, conta } from '../core/utils.js';
 import { iconaTipo, UI_SVG } from '../core/icons.js';
 import { navigate } from '../core/router.js';
+import { gestiRiga } from '../core/gesti.js';
 import { state } from '../core/store.js';
 import { SENZA, cercaMovimenti, partiSottotitolo } from '../services/movimentiService.js';
 import { contoPrincipale } from '../services/contiService.js';
@@ -104,30 +105,17 @@ export const renderRicerca = async (root, params = {}) => {
     const altri = box.querySelector('#ris-altri');
     if (altri) altri.addEventListener('click', () => { _limite += PASSO_RIGHE; esegui(); });
 
-    // interazioni righe: tap (modifica o toggle selezione) + long-press (avvia selezione)
+    // tocco: apre (o sceglie, in selezione); pressione lunga: avvia la selezione
     box.querySelectorAll('[data-mov]').forEach(el => {
       const id = el.dataset.mov;
-      let longTimer = null, longFired = false;
-      const clearLong = () => { if (longTimer) { clearTimeout(longTimer); longTimer = null; } };
-      const start = () => {
-        longFired = false;
-        if (!_sel.attiva()) longTimer = setTimeout(() => {
-          longFired = true;
-          if (navigator.vibrate) navigator.vibrate(15);
-          _sel.avvia(id);
-        }, 500);
-      };
-      el.addEventListener('touchstart', start, { passive: true });
-      el.addEventListener('touchend', clearLong);
-      el.addEventListener('touchmove', clearLong, { passive: true });
-      el.addEventListener('mousedown', start);
-      el.addEventListener('mouseup', clearLong);
-      el.addEventListener('mouseleave', clearLong);
-      el.addEventListener('click', () => {
-        if (longFired) return;
-        if (_sel.attiva()) { _sel.toggle(id); return; }
-        _preserva = true;   // al ritorno (Annulla/Salva -> back) la ricerca resta
-        navigate('modifica', { id });
+      gestiRiga(el, {
+        puoLungo: () => !_sel.attiva(),
+        lungo: () => _sel.avvia(id),
+        tocco: () => {
+          if (_sel.attiva()) { _sel.toggle(id); return; }
+          _preserva = true;   // al ritorno (Annulla/Salva -> back) la ricerca resta
+          navigate('modifica', { id });
+        },
       });
     });
 
