@@ -8,7 +8,7 @@ import { fmtEUR, escapeHtml, round2, todayISO, fmtGiornoMese, fmtMeseAnno, fmtEU
 import { iconaTipo, UI_SVG } from '../core/icons.js';
 import { ricorrentiAttive, saveRicorrente, deleteRicorrente, FREQUENZE, infoRicorrenza, costoAnnuoAbbonamenti } from '../services/ricorrentiService.js';
 import { applicaModificaAmbito } from '../services/movimentiService.js';
-import { apriSheet, apriSelettoreCategoria, apriDataNativa } from './shared.js';
+import { apriSheet, apriDataNativa } from './shared.js';
 import { navigate } from '../core/router.js';
 import { safeWrite } from '../core/db.js';
 import { toast } from '../core/utils.js';

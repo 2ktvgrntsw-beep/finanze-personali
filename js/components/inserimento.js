@@ -7,11 +7,11 @@ import { fmtEUR, todayISO, fmtDataEstesa, escapeHtml, round2 } from '../core/uti
 import { UI_SVG } from '../core/icons.js';
 import { navigate } from '../core/router.js';
 import { safeWrite } from '../core/db.js';
-import { saveMovimento, deleteMovimento, eUnaTantum, conUnaTantum } from '../services/movimentiService.js';
+import { saveMovimento, eUnaTantum, conUnaTantum } from '../services/movimentiService.js';
 import { saveRicorrente } from '../services/ricorrentiService.js';
 import { contoPrincipale } from '../services/contiService.js';
 import { suggerisciPerTesto, suggerisciTag, _normDesc } from '../services/suggerimentiService.js';
-import { apriSelettoreCategoria, apriSheet, conferma, sceltaTipologiaHTML, agganciaSceltaTipologia } from './shared.js';
+import { apriSelettoreCategoria, apriSheet, conferma, eliminaMovimento, sceltaTipologiaHTML, agganciaSceltaTipologia } from './shared.js';
 import { strumentoById, risolviStrumento, creaStrumento, allineaStrumenti, classificazioneDi } from '../services/strumentiService.js';
 import { toast } from '../core/utils.js';
 
@@ -71,6 +71,16 @@ export const renderInserimento = async (root, params = {}) => {
   } else if (params.id) {
     const m = state.movimenti.find(x => x.id === params.id);
     d = m ? { ...nuovaBozza(), ...m, impStr: String(m.imp).replace('.', ','), id: m.id } : nuovaBozza();
+  } else if (params.copia && state.movimenti.some(x => x.id === params.copia)) {
+    // DUPLICA (4.9): una spesa nuova gia' compilata, con la data di oggi. Un conto archiviato
+    // o uno strumento chiuso non si ripropongono.
+    const m = state.movimenti.find(x => x.id === params.copia);
+    const aperto = (nome) => (state.conti.some(c => c.nome === nome && c.attivo !== false) ? nome : '');
+    d = {
+      ...nuovaBozza(), copia: true, tipo: m.tipo, imp: m.imp, impStr: String(m.imp).replace('.', ','),
+      macro: m.macro, cat: m.cat, sub: m.sub, desc: m.desc, tag: [...(m.tag || [])],
+      conto: aperto(m.conto), contoDest: aperto(m.contoDest), strumentoId: _strumentoAperto(m.strumentoId) ? m.strumentoId : null,
+    };
   } else {
     d = nuovaBozza();
     const liq = contoPrincipale();
@@ -171,7 +181,7 @@ const _render = (root) => {
 
   // categoria
   const pc = root.querySelector('#pick-cat');
-  if (pc) pc.addEventListener('click', () => { _chiudiTastierino(root); apriSelettoreCategoria(sel => { d.macro = sel.macro; d.cat = sel.cat; d.sub = sel.sub; _render(root); }); });
+  if (pc) pc.addEventListener('click', () => { _chiudiTastierino(root); apriSelettoreCategoria(sel => { d.macro = sel.macro; d.cat = sel.cat; d.sub = sel.sub; _render(root); }, d); });
   const cc = root.querySelector('#clear-cat');
   if (cc) cc.addEventListener('click', () => { d.macro = ''; d.cat = ''; d.sub = ''; _render(root); });
 
@@ -200,7 +210,7 @@ const _render = (root) => {
     }
   });
   const dm = root.querySelector('#del-mov');
-  if (dm) dm.addEventListener('click', async () => { if (!(await conferma('Eliminare questo movimento?', { danger: true, ok: 'Elimina' }))) return; const ok = await safeWrite(() => deleteMovimento(d.id), 'Movimento non eliminato'); if (!ok) return; toast('Eliminato'); navigate('movimenti'); });
+  if (dm) dm.addEventListener('click', async () => { if (await eliminaMovimento(d.id)) navigate('movimenti'); });
 };
 
 const _labelRipeti = (r) => {
@@ -427,7 +437,7 @@ const _salva = async () => {
   }
 
   const wasTrasf = d.tipo === 'trasferimento';
-  const eraModifica = !!d.id;
+  const eraModifica = !!d.id, torna = eraModifica || d.copia;
   const ok = await safeWrite(() => saveMovimento({
     id: d.id, tipo: d.tipo, imp: d.imp, data: d.data,
     macro: d.macro, cat: d.cat, sub: d.sub, conto: d.conto, contoDest: d.contoDest, strumentoId,
@@ -462,9 +472,9 @@ const _salva = async () => {
   }
 
   d = null;
-  // se era una MODIFICA, torna da dove sei venuto (es. la ricerca coi risultati);
+  // se era una MODIFICA o una copia, torna da dove sei venuto (es. la ricerca coi risultati);
   // se era un nuovo inserimento, vai alla pagina naturale.
-  if (eraModifica && history.length > 1) history.back();
+  if (torna && history.length > 1) history.back();
   else navigate(wasTrasf ? 'movimenti' : 'spese');
 };
 

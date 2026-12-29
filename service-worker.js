@@ -3,7 +3,7 @@
 // l'app dopo un deploy, basta incrementare CACHE_VERSION: il vecchio cache viene
 // eliminato e i file ricaricati.
 
-const CACHE_VERSION = 'finanze-v4.8.0';
+const CACHE_VERSION = 'finanze-v4.9.0';
 
 // stessa URL di excelService.URL_XLSX (il service worker non importa moduli)
 const URL_XLSX = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
@@ -64,6 +64,7 @@ const ASSETS = [
   './js/services/ricorrentiService.js',
   './js/services/excelService.js',
   './js/services/backupService.js',
+  './js/components/menuRiga.js',
   './js/components/shared.js',
   './js/components/spese.js',
   './js/components/drill.js',

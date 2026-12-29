@@ -135,7 +135,7 @@ const _apriModificaMassiva = (sel, ridisegna) => {
       const su = (id, fn) => body.querySelector(id)?.addEventListener('click', fn);
       const conti = (tranne) => state.conti.filter(c => c.attivo !== false && !tranne(c)).map(c => [c.nome, c.nome]);
 
-      su('#mm-cat', () => apriSelettoreCategoria(({ macro, cat, sub }) => applica({ macro, cat, sub }, 'Categoria aggiornata')));
+      su('#mm-cat', () => apriSelettoreCategoria(({ macro, cat, sub }) => applica({ macro, cat, sub }, 'Categoria aggiornata'), r.comune));
       su('#mm-conto', () => apriElenco('Conto', conti(() => false), r.conto.valore, conto => applica({ conto }, 'Conto aggiornato')));
       su('#mm-desc', () => _scrivi('Descrizione', r.desc.valore || '', desc => applica({ desc }, 'Descrizione aggiornata')));
       su('#mm-tag', () => _scegliTag(r, (nome, tutti) => applica(tutti ? { tagRemove: nome } : { tagAdd: nome }, tutti ? 'Tag tolto' : 'Tag aggiunto')));

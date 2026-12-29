@@ -261,8 +261,11 @@ Modifica in blocco (4.7): scheda di selezioneMultipla.js, con il valore di adess
 Una regola sola per cosa si puo' cambiare, `patchAmmessa`/`applicaPatch` di movimentiService: un trasferimento ha SEMPRE
 due conti, categoria e tipo di un investimento vengono dallo strumento. Scelte da un elenco: `apriElenco` di shared.js.
 Dito sulle righe (4.8): `gestiRiga` di core/gesti.js, unica per Movimenti e Cerca. La pressione lunga vale solo col dito
-fermo (600 ms, 10 px in ogni direzione, mai mentre la pagina scorre). In selezione la barra prende il posto della riga
+fermo (500 ms, 10 px in ogni direzione, mai mentre la pagina scorre). In selezione la barra prende il posto della riga
 del periodo e la lista non si sposta: mai aggiungere righe sopra a una lista mentre la si tocca.
+Menu della pressione lunga (4.9): `apriMenuRiga` di components/menuRiga.js, uno per Movimenti e Cerca (Modifica, Categoria,
+Duplica, Una tantum, Seleziona, Elimina). Duplica = `#/nuovo?copia=id`. Eliminare un movimento: `eliminaMovimento` di shared.js.
+Scelta della categoria: `apriSelettoreCategoria(onSelect, attuale)`, un livello per volta; passare SEMPRE la categoria di adesso.
 Panieri (3.73): scheda "Panieri" di Analisi (Categoria · Anno · Tag · Panieri).
 `analisiPaniere(voci)` di panieriService: anni fino a oggi, primo anno incompleto senza %,
 confronto SENZA una tantum (che hanno un segmento loro), 4 voci colorate + Altro

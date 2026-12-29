@@ -1945,3 +1945,15 @@ body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;op
 .mov{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .mov-wrap .mov{touch-action:pan-y}
 .mov-sticky .sel-toolbar{position:static;height:44px;margin:0;padding:0 8px}
+
+/* menu della pressione lunga (4.9) */
+.menu-bg{position:fixed;inset:0;z-index:300;touch-action:none;background:rgb(var(--bg-rgb)/.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  padding-top:var(--safe-top);padding-bottom:env(safe-area-inset-bottom);animation:fade .15s ease;-webkit-user-select:none;user-select:none}
+.menu-bg > .mov{position:absolute;left:max(8px,calc(50% - 232px));right:max(8px,calc(50% - 232px));padding:12px;border:0;border-radius:18px;background:var(--surface-2);box-shadow:0 12px 32px rgba(0,0,0,.3)}
+.menu-tocco{position:absolute;left:max(8px,calc(50% - 232px));width:236px;overflow:hidden;border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.3);
+  background:color-mix(in srgb,var(--surface-2) calc(100% - var(--vetro)*12%),transparent)}
+.menu-tocco button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:46px;padding:0 16px;border:0;background:none;color:var(--txt);font:inherit;font-size:16px;text-align:left;cursor:pointer}
+.menu-tocco button + button{border-top:1px solid var(--line)}
+.menu-tocco button:active{background:var(--surface-3)}
+.menu-tocco svg{width:20px;height:20px;flex:none}
+.menu-tocco .via{color:var(--down)}

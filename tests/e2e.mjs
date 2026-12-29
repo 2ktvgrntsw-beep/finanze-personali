@@ -866,7 +866,7 @@ try {
     ok('nessun errore JavaScript', errori.length === 0, errori.join(' | '));
   }
 
-  console.log('\ndito sulle righe (4.8): si seleziona solo tenendo premuto da fermi');
+  console.log('\ndito sulle righe (4.8): il menu si apre solo tenendo premuto da fermi (4.9)');
   {
     errori.length = 0;
     await page.goto(BASE + '#/movimenti?periodo=anno'); await page.waitForSelector('.mov-wrap .mov');
@@ -879,20 +879,82 @@ try {
       for (const [x, y, ms] of passi) { if (x || y) ev('touchmove', x, y); await new Promise(r => setTimeout(r, ms)); }
       const spostata = el.style.transform;
       ev(fine, 0, 0);
-      if (document.querySelector('.sel-toolbar')) document.querySelector('.mov-wrap .mov').click();   // il clic che segue il dito alzato
-      return { sel: !!document.querySelector('.sel-toolbar'), scelti: document.querySelectorAll('.mov.sel').length, salto: Math.abs(su() - y0), spostata };
+      document.querySelector('.menu-bg')?.click();   // il clic che segue il dito alzato non lo chiude
+      return { sel: !!document.querySelector('.menu-bg'), salto: Math.abs(su() - y0), spostata };
     }, [passi, fine]);
     await page.waitForTimeout(300);
-    // regressione: scorrendo in verticale la selezione si apriva da sola dopo mezzo secondo
+    // regressione: scorrendo in verticale la pressione lunga scattava da sola dopo mezzo secondo
     ok('scorrendo in verticale non si apre', !(await dito([[0, 14, 40], [2, 40, 700]])).sel);
     const diag = await dito([[-14, 14, 20], [-90, 90, 20]]);
     ok('in diagonale la riga non si sposta verso Elimina', !diag.sel && !diag.spostata, JSON.stringify(diag));
     ok('la pagina scorre mentre si tiene il dito: non si apre', !(await page.evaluate(() => { setTimeout(() => window.dispatchEvent(new Event('scroll')), 200); return true; }) && await dito([[0, 0, 750]])).sel);
     await page.waitForTimeout(300);
     const p = await dito([[3, 3, 750]]);
-    ok('dito fermo: si apre con quella riga scelta', p.sel && p.scelti === 1, JSON.stringify(p));
+    ok('dito fermo: si apre e resta aperto', p.sel, JSON.stringify(p));
     ok('...e la lista non si sposta', p.salto < 1.5, String(p.salto));
     await page.waitForTimeout(450);   // finche' dura la protezione, i clic senza dito si ignorano
+    await page.mouse.click(380, 5);
+    ok('toccando fuori si chiude senza fare nulla', !(await page.$('.menu-bg')) && !(await page.$('.sel-toolbar')));
+
+    // una spesa di prova con la sola categoria: aggiungere la sottocategoria dev'essere un tocco
+    const id = await page.evaluate(async () => {
+      const { state, refreshAll } = await import('./js/core/store.js');
+      const { dbBulkPut } = await import('./js/core/db.js');
+      const { todayISO } = await import('./js/core/utils.js');
+      const { saveMovimento } = await import('./js/services/movimentiService.js');
+      await dbBulkPut('categorie', [{ id: 'cp1', macro: 'Prova', cat: 'Uno', sub: 'Alfa' }, { id: 'cp2', macro: 'Prova', cat: 'Uno', sub: 'Beta' }, { id: 'cp3', macro: 'Prova', cat: 'Due', sub: '' }]);
+      await refreshAll();
+      await saveMovimento({ id: 'mov-prova-49', tipo: 'spesa', imp: 12.5, data: todayISO(), macro: 'Prova', cat: 'Uno', conto: state.conti[0].nome, desc: 'Prova menu' });
+      await refreshAll();
+      return 'mov-prova-49';
+    });
+    const leggi = (x = id) => page.evaluate(async (x) => (await import('./js/core/store.js')).state.movimenti.find(m => m.id === x), x);
+    const aspetta = (f) => page.waitForFunction(async ([id, f]) => { const m = (await import('./js/core/store.js')).state.movimenti.find(m => m.id === id); return new Function('m', 'return ' + f)(m); }, [id, f]);
+    const menu = async (voce) => {
+      const riga = page.locator(`[data-mov="${id}"]`);
+      await riga.scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
+      await riga.click({ delay: 650 }); await page.waitForTimeout(450);
+      if (voce) await page.locator('.menu-tocco button', { hasText: voce }).click();
+    };
+    await page.goto(BASE + '#/movimenti?periodo=mese'); await page.waitForSelector(`[data-mov="${id}"]`);
+    await menu();
+    const box = await page.evaluate(() => { const r = document.querySelector('.menu-tocco').getBoundingClientRect(); return { ok: r.top >= 0 && r.bottom <= innerHeight, voci: [...document.querySelectorAll('.menu-tocco button')].map(b => b.innerText.trim()).join() }; });
+    ok('il menu sta nello schermo con tutte le voci', box.ok && box.voci === 'Modifica,Categoria,Duplica,Una tantum,Seleziona,Elimina', JSON.stringify(box));
+    await page.locator('.menu-tocco button', { hasText: 'Categoria' }).click();
+    // regressione: la scelta ripartiva sempre da zero, dalla macrocategoria
+    ok('la scelta parte dalla categoria di adesso', await page.$$eval('.sheet .cat-cell', e => e.map(c => c.dataset.tipo + c.dataset.val).join()) === 'subAlfa,subBeta');
+    await page.click('.cat-cell[data-val="Beta"]'); await aspetta("m.sub === 'Beta'");
+    const m1 = await leggi();
+    ok('la sottocategoria si aggiunge con un tocco', m1.macro === 'Prova' && m1.cat === 'Uno' && m1.imp === 12.5);
+    await menu('Una tantum'); await aspetta("m.tag.includes('una tantum')");
+    ok('una tantum si segna dal menu', true);
+
+    await menu('Modifica'); await page.waitForSelector('#pick-cat'); await page.click('#pick-cat');
+    ok('anche dalla modifica: sottocategoria gia\' in vista', await page.$eval('.cat-cell.sel', e => e.dataset.val) === 'Beta');
+    await page.click('[data-livello="cat"]'); await page.click('.cat-cell[data-val="Uno"]');
+    ok('ripassando dalla stessa categoria non si perde', await page.$eval('.cat-cell.sel', e => e.dataset.val) === 'Beta');
+    await page.click('.cat-cell[data-val="Beta"]'); await page.click('#conferma-cat');
+    ok('ritoccandola si toglie', (await page.locator('#pick-cat').innerText()) === 'Prova › Uno');
+    await page.evaluate(() => history.back()); await page.waitForSelector(`[data-mov="${id}"]`);
+
+    const nMov = () => page.evaluate(async () => (await import('./js/core/store.js')).state.movimenti.length), n0 = await nMov();
+    await menu('Duplica'); await page.waitForSelector('#salva');
+    ok('duplica: modulo compilato, niente ancora salvato', /12,5/.test(await page.locator('#pick-imp').innerText()) && await nMov() === n0 && !(await page.$('#del-mov')));
+    await page.click('#salva'); await page.waitForSelector(`[data-mov="${id}"]`);
+    ok('...salvando se ne aggiunge una e si torna alla lista', await nMov() === n0 + 1 && (await page.evaluate(() => location.hash)).startsWith('#/movimenti'));
+    await menu('Elimina'); await page.click('#cf-si'); await page.waitForSelector(`[data-mov="${id}"]`, { state: 'detached' });
+    ok('elimina: con conferma, solo quella', await nMov() === n0);
+    await page.evaluate(async () => {   // via i dati di prova
+      const { state, refreshAll } = await import('./js/core/store.js'); const { dbDelete } = await import('./js/core/db.js');
+      for (const m of state.movimenti.filter(m => m.desc === 'Prova menu')) await dbDelete('movimenti', m.id);
+      for (const c of ['cp1', 'cp2', 'cp3']) await dbDelete('categorie', c);
+      await refreshAll();
+    });
+
+    await page.goto(BASE + '#/movimenti?periodo=anno'); await page.waitForSelector('.mov-wrap .mov');
+    await page.locator('.mov-wrap .mov').first().click({ delay: 650 }); await page.waitForTimeout(450);
+    await page.locator('.menu-tocco button', { hasText: 'Seleziona' }).click();
+    ok('seleziona: parte con quella riga scelta', await page.$$eval('.mov.sel', e => e.length) === 1);
     await page.locator('.mov-wrap .mov').nth(1).click();
     ok('un altro tocco aggiunge la seconda riga', await page.$$eval('.mov.sel', e => e.length) === 2);
     await page.click('#sel-esci');

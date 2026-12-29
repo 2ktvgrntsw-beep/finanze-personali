@@ -10,9 +10,10 @@ import { TIPOLOGIE, MACRO_INVESTIMENTI } from '../services/strumentiService.js';
 import { importaBackup, caricaXlsx } from '../services/excelService.js';
 import { importaJSON } from '../services/backupService.js';
 import { state } from '../core/store.js';
+import { safeWrite } from '../core/db.js';
 import { sincronizzaPrestiti } from '../services/prestitiService.js';
 import { contoPrincipale } from '../services/contiService.js';
-import { sottotitoloMovimento } from '../services/movimentiService.js';
+import { sottotitoloMovimento, deleteMovimento } from '../services/movimentiService.js';
 import { toast } from '../core/utils.js';
 import { navigate } from '../core/router.js';
 
@@ -161,6 +162,14 @@ export const conferma = (messaggio, { titolo = 'Conferma', ok = 'Conferma', annu
     }, () => rispondi(false));   // X o tap sullo sfondo = annulla
   });
 
+// Eliminare un movimento: la stessa domanda ovunque. true se e' stato eliminato davvero.
+export const eliminaMovimento = async (id) => {
+  if (!(await conferma('Eliminare questo movimento?', { danger: true, ok: 'Elimina' }))) return false;
+  const ok = await safeWrite(() => deleteMovimento(id), 'Movimento non eliminato');
+  if (ok) toast('Movimento eliminato');
+  return ok;
+};
+
 // --- Scelta secca da un elenco: voci [valore, etichetta, numero?]; si applica e chiude ---
 export const apriElenco = (titolo, voci, scelto, onScelta) => apriSheet(titolo, voci.length ? `<div class="card menu">${voci.map(([v, t, n]) =>
   `<button type="button" class="menu-riga" data-val="${escapeHtml(v)}" aria-pressed="${scelto === v}"><span class="mt">${escapeHtml(t)}</span>${n ? `<span class="mc num">${fmtNum(n)}</span>` : ''}${scelto === v ? '<span class="elenco-si">✓</span>' : ''}</button>`).join('')}</div>`
@@ -190,51 +199,52 @@ export const grigliaCategorieHTML = (nomi, attr, { sel = '', dentro = {}, coda =
   `<div class="cat-cell ${n === sel ? 'sel' : ''}" ${attr(n)}><div class="ci">${dentro.cat ? iconaCategoria(dentro.macro, dentro.cat, n) : dentro.macro ? iconaCategoria(dentro.macro, n) : iconaCategoria(n)}</div><span>${escapeHtml(n)}</span></div>`).join('')}${coda}</div>`;
 
 // --- Selettore categoria a griglia di icone (macro -> cat -> sub) ---
-// onSelect riceve { macro, cat, sub }
-export const apriSelettoreCategoria = (onSelect) => {
+// onSelect riceve { macro, cat, sub }. Si vede UN livello per volta: quelli gia' scelti stanno
+// in righe sopra, e toccandole si cambiano. `attuale` (4.9): la categoria di adesso, da cui si
+// parte; aggiungere la sottocategoria a una spesa e' un tocco solo, non tutta la scelta da capo.
+export const apriSelettoreCategoria = (onSelect, attuale = {}) => {
+  // gli investimenti non si classificano a mano: si registrano come trasferimento
+  // verso un conto di investimento e prendono la categoria dal loro strumento
+  const macros = listaMacro().filter(m => m !== MACRO_INVESTIMENTI);
+  const voci = (tipo) => (tipo === 'macro' ? macros : tipo === 'cat' ? categorieDi(sel.macro) : sottocategorieDi(sel.macro, sel.cat));
+  // una categoria che non esiste piu' non si puo' ritrovare: si riparte dall'ultimo livello buono
   let sel = { macro: '', cat: '', sub: '' };
+  if (macros.includes(attuale.macro)) sel.macro = attuale.macro;
+  if (sel.macro && voci('cat').includes(attuale.cat)) sel.cat = attuale.cat;
+  if (sel.cat && voci('sub').includes(attuale.sub)) sel.sub = attuale.sub;
+  let livello = !sel.macro || !voci('cat').length ? 'macro' : !sel.cat || !voci('sub').length ? 'cat' : 'sub';
 
   const render = (body, chiudi) => {
-    // gli investimenti non si classificano a mano: si registrano come trasferimento
-    // verso un conto di investimento e prendono la categoria dal loro strumento
-    const macros = listaMacro().filter(m => m !== MACRO_INVESTIMENTI);
-    const cats = sel.macro ? categorieDi(sel.macro) : [];
-    const subs = (sel.macro && sel.cat) ? sottocategorieDi(sel.macro, sel.cat) : [];
-
-    const grid = (items, tipo, selezionato) => grigliaCategorieHTML(items,
-      it => `data-tipo="${tipo}" data-val="${escapeHtml(it)}"`, { sel: selezionato, dentro: tipo === 'macro' ? {} : tipo === 'cat' ? { macro: sel.macro } : { macro: sel.macro, cat: sel.cat } });
-
+    const fine = () => { chiudi(); onSelect(sel); };
+    const dentro = livello === 'macro' ? {} : livello === 'cat' ? { macro: sel.macro } : { macro: sel.macro, cat: sel.cat };
+    const scelta = (tipo, nome, icona) => `<button type="button" class="menu-riga" data-livello="${tipo}">${icona}<span class="mt">${escapeHtml(nome)}</span><span class="mc">Cambia</span></button>`;
+    const sopra = [livello !== 'macro' && scelta('macro', sel.macro, iconaCategoria(sel.macro)), livello === 'sub' && scelta('cat', sel.cat, iconaCategoria(sel.macro, sel.cat))].filter(Boolean);
     body.innerHTML = `
-      <div class="section-lbl" style="padding-top:0">Macrocategoria</div>
-      ${grid(macros, 'macro', sel.macro)}
-      ${sel.macro && cats.length ? `<div class="section-lbl">Categoria di "${escapeHtml(sel.macro)}"</div>${grid(cats, 'cat', sel.cat)}` : ''}
-      ${sel.cat && subs.length ? `<div class="section-lbl">Sottocategoria (opzionale)</div>${grid(subs, 'sub', sel.sub)}` : ''}
+      ${sopra.length ? `<div class="card menu">${sopra.join('')}</div>` : ''}
+      <div class="section-lbl">${{ macro: 'Macrocategoria', cat: 'Categoria', sub: 'Sottocategoria (opzionale)' }[livello]}</div>
+      ${grigliaCategorieHTML(voci(livello), it => `data-tipo="${livello}" data-val="${escapeHtml(it)}"`, { sel: sel[livello], dentro })}
       <button class="btn btn-primary u-mt-18" id="conferma-cat">${sel.macro ? 'Conferma' : 'Scegli una macrocategoria'}</button>
     `;
+    body.closest('.sheet').scrollTop = 0;
+    body.querySelectorAll('[data-livello]').forEach(b => b.addEventListener('click', () => { livello = b.dataset.livello; render(body, chiudi); }));
 
     body.querySelectorAll('.cat-cell').forEach(cell => cell.addEventListener('click', () => {
-      const tipo = cell.dataset.tipo, val = cell.dataset.val;
-      if (tipo === 'macro') {
-        sel = { macro: val, cat: '', sub: '' };
-        // se la macro non ha categorie, la scelta è già completa: chiudo
-        if (categorieDi(val).length === 0) { onSelect(sel); chiudi(); return; }
-      } else if (tipo === 'cat') {
-        sel = { ...sel, cat: val, sub: '' };
-        // se la categoria non ha sottocategorie, chiudo (niente livello inutile)
-        if (sottocategorieDi(sel.macro, val).length === 0) { onSelect(sel); chiudi(); return; }
-      } else {
-        // scelta della sottocategoria = scelta completa: chiudo subito
+      const val = cell.dataset.val;
+      if (livello === 'sub') {
+        // ritoccare quella gia' scelta la toglie; un'altra e' la scelta completa
+        if (sel.sub === val) { sel = { ...sel, sub: '' }; render(body, chiudi); return; }
         sel = { ...sel, sub: val };
-        onSelect(sel); chiudi(); return;
+        fine(); return;
       }
+      // la stessa di prima: si va avanti tenendo quello che c'e' sotto
+      if (sel[livello] !== val) sel = livello === 'macro' ? { macro: val, cat: '', sub: '' } : { ...sel, cat: val, sub: '' };
+      const sotto = livello === 'macro' ? 'cat' : 'sub';
+      if (!voci(sotto).length) { fine(); return; }   // niente sotto: la scelta e' gia' completa
+      livello = sotto;
       render(body, chiudi);
     }));
 
-    body.querySelector('#conferma-cat').addEventListener('click', () => {
-      if (!sel.macro) return;
-      onSelect(sel);
-      chiudi();
-    });
+    body.querySelector('#conferma-cat').addEventListener('click', () => { if (sel.macro) fine(); });
   };
 
   apriSheet('Scegli categoria', '', render);

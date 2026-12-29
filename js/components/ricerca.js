@@ -12,6 +12,7 @@ import { contoPrincipale } from '../services/contiService.js';
 import { elencoTag } from '../services/tagService.js';
 import { FILTRI_VUOTI, SENZA_SUB_FILTRO, TIPI, filtriPerRicerca, periodiRapidi, annoIntero, anniMovimenti, contiMovimenti, vociFiltro } from '../services/filtriService.js';
 import { apriSheet, apriElenco, grigliaCategorieHTML } from './shared.js';
+import { apriMenuRiga } from './menuRiga.js';
 import { creaSelezione } from './selezioneMultipla.js';
 
 let _ultimiRisultati = [];
@@ -83,7 +84,7 @@ export const renderRicerca = async (root, params = {}) => {
     const selMode = _sel && _sel.attiva();
     const toolbar = selMode
       ? _sel.toolbarHTML()
-      : `<div class="search-summary"><div class="summary-head"><div class="n">${conta(count, 'movimento trovato', 'movimenti trovati')}</div>${count ? `<button class="sel-mini" id="attiva-sel" aria-label="Seleziona risultati"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 12l2.2 2.2L15.5 9.5"/></svg></button>` : ''}</div><div style="font-size:14.5px;line-height:1.7">${pezzi.join(' · ') || '—'}</div></div>`;
+      : `<div class="search-summary"><div class="summary-head"><div class="n">${conta(count, 'movimento trovato', 'movimenti trovati')}</div>${count ? `<button class="sel-mini" id="attiva-sel" aria-label="Seleziona risultati">${UI_SVG.seleziona}</button>` : ''}</div><div style="font-size:14.5px;line-height:1.7">${pezzi.join(' · ') || '—'}</div></div>`;
 
     // si parte da 100 righe; una ricerca nuova riparte da capo
     const chiave = JSON.stringify([_q, _filtri]);
@@ -105,16 +106,16 @@ export const renderRicerca = async (root, params = {}) => {
     const altri = box.querySelector('#ris-altri');
     if (altri) altri.addEventListener('click', () => { _limite += PASSO_RIGHE; esegui(); });
 
-    // tocco: apre (o sceglie, in selezione); pressione lunga: avvia la selezione
+    // tocco: apre (o sceglie, in selezione); pressione lunga: apre il menu
     box.querySelectorAll('[data-mov]').forEach(el => {
       const id = el.dataset.mov;
+      const apri = (rotta, params) => { _preserva = true; navigate(rotta, params); };   // al ritorno la ricerca resta
       gestiRiga(el, {
         puoLungo: () => !_sel.attiva(),
-        lungo: () => _sel.avvia(id),
+        lungo: () => apriMenuRiga(el, id, { apri, seleziona: () => _sel.avvia(id), dopo: esegui }),
         tocco: () => {
           if (_sel.attiva()) { _sel.toggle(id); return; }
-          _preserva = true;   // al ritorno (Annulla/Salva -> back) la ricerca resta
-          navigate('modifica', { id });
+          apri('modifica', { id });
         },
       });
     });

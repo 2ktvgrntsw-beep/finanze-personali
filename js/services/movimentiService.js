@@ -118,11 +118,14 @@ export const modificaBulk = async (ids, patch) => {
 export const riepilogoSelezione = (ids) => {
   const set = new Set(ids), movs = state.movimenti.filter(m => set.has(m.id));
   const campo = (f) => { const v = [...new Set(movs.map(f))]; return { valore: v.length === 1 ? v[0] : null, diversi: v.length }; };
+  // i livelli di categoria uguali per tutte, dal piu' largo: da li' riparte la scelta
+  const comune = {};
+  for (const k of ['macro', 'cat', 'sub']) { const v = campo(m => m[k]).valore; if (!v) break; comune[k] = v; }
   const tag = {};
   for (const m of movs) for (const t of new Set(m.tag || [])) if (t && String(t).toLowerCase() !== TAG_UNA_TANTUM) tag[t] = (tag[t] || 0) + 1;
   const segnabili = movs.filter(m => m.tipo !== 'trasferimento');
   return {
-    n: movs.length, totali: totaliPeriodo(movs),
+    n: movs.length, comune, totali: totaliPeriodo(movs),
     categoria: campo(m => [m.cat || m.macro, m.cat ? m.sub : ''].filter(Boolean).join(' › ')),
     desc: campo(m => m.desc || ''), conto: campo(m => m.conto || ''), tipo: campo(m => m.tipo),
     tag, segnabili: segnabili.length, unaTantum: segnabili.filter(eUnaTantum).length,

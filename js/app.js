@@ -132,7 +132,7 @@ const seguiNuovoGiorno = () => {
   const avvio = todayISO();
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible' || todayISO() === avvio) return;
-    if (ROTTE_MODULO.includes(currentRoute()?.name) || document.querySelector('.sheet-bg')) return;
+    if (ROTTE_MODULO.includes(currentRoute()?.name) || document.querySelector('.sheet-bg,.menu-bg')) return;
     location.reload();
   });
 };
