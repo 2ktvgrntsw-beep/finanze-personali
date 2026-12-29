@@ -8,11 +8,10 @@ import { fmtEUR, fmtDataEstesa, nomeMese, annomese, todayISO, escapeHtml, gruppo
 import { iconaTipo, UI_SVG } from '../core/icons.js';
 import { navigate } from '../core/router.js';
 import { gestiRiga } from '../core/gesti.js';
-import { deleteMovimento, movimentiDiVoce, partiSottotitolo, SENZA } from '../services/movimentiService.js';
+import { movimentiDiVoce, partiSottotitolo, SENZA } from '../services/movimentiService.js';
 import { contoPrincipale } from '../services/contiService.js';
-import { safeWrite } from '../core/db.js';
-import { conferma, PERIODI, barraSchedeHTML, agganciaSchede, gruppiHTML, agganciaGruppi } from './shared.js';
-import { toast } from '../core/utils.js';
+import { eliminaMovimento, PERIODI, barraSchedeHTML, agganciaSchede, gruppiHTML, agganciaGruppi } from './shared.js';
+import { apriMenuRiga } from './menuRiga.js';
 import { creaSelezione } from './selezioneMultipla.js';
 
 let _mese = annomese(todayISO());
@@ -186,7 +185,7 @@ export const renderMovimenti = async (root, params = {}) => {
   else _sel.setOnChange(refreshLista);
 
   const btnSeleziona = movs.length
-    ? `<button class="sel-mini" id="attiva-sel" aria-label="Seleziona operazioni"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 12l2.2 2.2L15.5 9.5"/></svg></button>`
+    ? `<button class="sel-mini" id="attiva-sel" aria-label="Seleziona operazioni">${UI_SVG.seleziona}</button>`
     : '';
   // la lente sta nella riga del periodo, di fronte a "Seleziona" (4.5)
   const btnCerca = haFiltri ? '' : `<button class="sel-mini" id="btn-search" aria-label="Cerca movimenti">${UI_SVG.lente}</button>`;
@@ -249,7 +248,7 @@ export const renderMovimenti = async (root, params = {}) => {
 };
 
 // Il dito su ogni riga: di lato verso sinistra elimina, tocco apre (o sceglie, in selezione),
-// pressione lunga avvia la selezione. Le regole del gesto stanno in core/gesti.js.
+// pressione lunga apre il menu. Le regole del gesto stanno in core/gesti.js.
 const SOGLIA_ELIMINA = -110;
 const _abilitaInterazioni = (root, refresh) => {
   root.querySelectorAll('.mov-wrap').forEach(wrap => {
@@ -259,7 +258,7 @@ const _abilitaInterazioni = (root, refresh) => {
     gestiRiga(mov, {
       tocco: () => { if (_sel.attiva()) _sel.toggle(id); else navigate('modifica', { id }); },
       puoLungo: () => !_sel.attiva(),
-      lungo: () => _sel.avvia(id),
+      lungo: () => apriMenuRiga(mov, id, { apri: navigate, seleziona: () => _sel.avvia(id), dopo: refresh }),
       trascina: (dx) => {
         if (_sel.attiva()) return;
         mov.style.transition = 'none';
@@ -271,8 +270,7 @@ const _abilitaInterazioni = (root, refresh) => {
         if (dx >= SOGLIA_ELIMINA) return;
         mov.style.transform = 'translateX(-100%)';
         setTimeout(async () => {
-          if (!(await conferma('Eliminare questo movimento?', { danger: true, ok: 'Elimina' }))) { torna(); return; }
-          if (await safeWrite(() => deleteMovimento(id), 'Movimento non eliminato')) { toast('Movimento eliminato'); refresh(); }
+          if (await eliminaMovimento(id)) refresh(); else torna();
         }, 150);
       },
     });

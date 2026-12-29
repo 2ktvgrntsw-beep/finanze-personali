@@ -139,7 +139,7 @@ const _edit = (root, id) => {
     </div>
   `, (body, chiudi) => {
     body.querySelector('#f-data-btn').addEventListener('click', () => apriDataNativa(tmp.data_inizio, (nd) => { tmp.data_inizio = nd; body.querySelector('#f-data-btn').textContent = fmtD(nd); }));
-    body.querySelector('#f-cat-btn').addEventListener('click', () => apriSelettoreCategoria(sel => { tmp.macro = sel.macro; tmp.cat = sel.cat; tmp.sub = sel.sub; body.querySelector('#f-cat-btn').textContent = [sel.macro, sel.cat, sel.sub].filter(Boolean).join(' › '); }));
+    body.querySelector('#f-cat-btn').addEventListener('click', () => apriSelettoreCategoria(sel => { tmp.macro = sel.macro; tmp.cat = sel.cat; tmp.sub = sel.sub; body.querySelector('#f-cat-btn').textContent = [sel.macro, sel.cat, sel.sub].filter(Boolean).join(' › '); }, tmp));
 
     body.querySelector('#f-ok').addEventListener('click', async () => {
       const nome = body.querySelector('#f-nome').value.trim();

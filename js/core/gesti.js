@@ -3,12 +3,13 @@
 // se si sposta in qualsiasi direzione, se la pagina scorre, se arriva un secondo dito, e non parte
 // quando si tocca per fermare lo scorrimento.
 
-const DURATA = 600, TOLLERANZA = 10, DOPO_SCORRIMENTO = 250, DOPO_TOCCO = 800;
+const DURATA = 500, TOLLERANZA = 10, DOPO_SCORRIMENTO = 250, DOPO_TOCCO = 800;
 let _scorso = -Infinity, _toccato = -Infinity, _timer = null;
-// Dopo una pressione lunga la lista e' ridisegnata sotto al dito: il clic che arriva quando lo si
-// alza cadrebbe sulla riga nuova e la toglierebbe subito dalla selezione. Fino a qui si ignora.
+// Dopo una pressione lunga c'e' il menu sotto al dito: il clic che arriva quando lo si alza lo
+// chiuderebbe subito. Fino a qui si ignora.
 let _muto = 0;
 const _alzato = () => { if (_muto === Infinity) _muto = performance.now() + 400; };
+export const ditoAncoraGiu = () => performance.now() < _muto;
 const _ferma = () => { clearTimeout(_timer); _timer = null; };
 if (typeof window !== 'undefined') {
   window.addEventListener('scroll', () => { _scorso = performance.now(); _ferma(); }, { passive: true, capture: true });
@@ -53,5 +54,5 @@ export const gestiRiga = (el, { tocco, lungo, puoLungo = () => true, trascina, r
   el.addEventListener('mousedown', (e) => { if (performance.now() - _toccato > DOPO_TOCCO) inizio(e.clientX, e.clientY); });
   el.addEventListener('mouseup', _ferma);
   el.addEventListener('mouseleave', _ferma);
-  el.addEventListener('click', () => { if (!lungoFatto && !verso && performance.now() >= _muto) tocco(); });
+  el.addEventListener('click', () => { if (!lungoFatto && !verso && !ditoAncoraGiu()) tocco(); });
 };
