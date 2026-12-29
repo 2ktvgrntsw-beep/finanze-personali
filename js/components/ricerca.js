@@ -10,7 +10,7 @@ import { SENZA, cercaMovimenti, partiSottotitolo } from '../services/movimentiSe
 import { contoPrincipale } from '../services/contiService.js';
 import { elencoTag } from '../services/tagService.js';
 import { FILTRI_VUOTI, SENZA_SUB_FILTRO, TIPI, filtriPerRicerca, periodiRapidi, annoIntero, anniMovimenti, contiMovimenti, vociFiltro } from '../services/filtriService.js';
-import { apriSheet, grigliaCategorieHTML } from './shared.js';
+import { apriSheet, apriElenco, grigliaCategorieHTML } from './shared.js';
 import { creaSelezione } from './selezioneMultipla.js';
 
 let _ultimiRisultati = [];
@@ -178,13 +178,8 @@ const _conta = (body, chiudi, quanti) => {
   const attivi = vociFiltro(_filtri).some(v => v.valore) || _q.trim();
   b.textContent = attivi ? `Vedi ${conta(quanti(), 'movimento', 'movimenti')}` : 'Chiudi';
 };
-const _elenco = (titolo, campo, voci) => (cambia) => apriSheet(titolo, `<div class="card menu">${voci().map(([v, t, n]) =>
-  `<button type="button" class="menu-riga" data-val="${escapeHtml(v)}" aria-pressed="${_filtri[campo] === v}"><span class="mt">${escapeHtml(t)}</span>${n ? `<span class="mc num">${fmtNum(n)}</span>` : ''}${_filtri[campo] === v ? '<span class="filtro-si">✓</span>' : ''}</button>`).join('')
-  || '<div class="empty">Nessuna voce</div>'}</div>`, (body, chiudi) =>
-  body.querySelectorAll('[data-val]').forEach(b => b.addEventListener('click', () => {
-    cambia({ [campo]: _filtri[campo] === b.dataset.val ? '' : b.dataset.val });
-    chiudi();
-  })));
+const _elenco = (titolo, campo, voci) => (cambia) =>
+  apriElenco(titolo, voci(), _filtri[campo], (v) => cambia({ [campo]: _filtri[campo] === v ? '' : v }));
 
 const _periodo = (cambia, quanti) => apriSheet('Periodo', '', (body, chiudi) => {
   const pronti = [...periodiRapidi(), ...anniMovimenti().map(a => ({ nome: a, ...annoIntero(a) }))];

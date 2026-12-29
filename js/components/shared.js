@@ -161,6 +161,12 @@ export const conferma = (messaggio, { titolo = 'Conferma', ok = 'Conferma', annu
     }, () => rispondi(false));   // X o tap sullo sfondo = annulla
   });
 
+// --- Scelta secca da un elenco: voci [valore, etichetta, numero?]; si applica e chiude ---
+export const apriElenco = (titolo, voci, scelto, onScelta) => apriSheet(titolo, voci.length ? `<div class="card menu">${voci.map(([v, t, n]) =>
+  `<button type="button" class="menu-riga" data-val="${escapeHtml(v)}" aria-pressed="${scelto === v}"><span class="mt">${escapeHtml(t)}</span>${n ? `<span class="mc num">${fmtNum(n)}</span>` : ''}${scelto === v ? '<span class="elenco-si">✓</span>' : ''}</button>`).join('')}</div>`
+  : '<div class="empty">Nessuna voce</div>', (body, chiudi) =>
+  body.querySelectorAll('[data-val]').forEach(b => b.addEventListener('click', () => { chiudi(); onScelta(b.dataset.val); })));
+
 // --- Riga movimento (usata in liste e ricerca) ---
 export const rigaMovimentoHTML = (m) => {
   const segno = m.tipo === 'spesa' ? '−' : m.tipo === 'entrata' ? '+' : '⇄ ';

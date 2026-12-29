@@ -60,68 +60,73 @@ export const applicaModificaAmbito = async (ricorrenza, modifiche, ambito) => {
   return daAggiornare.length;
 };
 
-// Modifica massiva: applica un set di modifiche a una lista di id di movimenti.
-// Usata dalla selezione multipla nella ricerca.
-//
-// ATTENZIONE alla CLASSIFICAZIONE: macro, cat e sub sono un blocco unico, non tre campi
-// indipendenti. Se si saltano i valori vuoti (com'era prima), spostando dei movimenti da
-// "Casa > Bollette > Luce" a "Casa > Affitto" (che non ha sottocategorie) la vecchia sub
-// resta attaccata e nasce "Casa > Affitto > Luce": una combinazione che non esiste in
-// anagrafica e che falsa grafici e panieri. Quando arriva 'macro', i tre campi vengono
-// quindi riscritti tutti e tre, vuoti compresi.
-export const modificaMassiva = async (ids, modifiche) => {
-  const set = new Set(ids);
-  const cambiaClassificazione = modifiche.macro !== undefined;
-  const daAggiornare = state.movimenti.filter(m => set.has(m.id)).map(m => {
-    const nuovo = { ...m };
-    if (cambiaClassificazione) {
-      nuovo.macro = modifiche.macro || '';
-      nuovo.cat = modifiche.cat || '';
-      nuovo.sub = modifiche.sub || '';
-    }
-    for (const [k, v] of Object.entries(modifiche)) {
-      if (['macro', 'cat', 'sub'].includes(k)) continue;      // già gestiti sopra
-      if (v !== undefined && v !== null && v !== '') nuovo[k] = v;
-    }
-    nuovo.annomese = annomese(nuovo.data);
-    return nuovo;
-  });
-  if (daAggiornare.length) {
-    await dbBulkPut('movimenti', daAggiornare);
-    await refreshAll();
-    // i suggerimenti derivano dai movimenti: se cambio la classificazione in blocco,
-    // vanno ricostruiti, altrimenti continuerebbero a proporre quella vecchia
-    if (cambiaClassificazione) await riallineaSuggerimenti();
+// MODIFICA IN BLOCCO (4.7): patchAmmessa dice se si puo', applicaPatch la fa (pure, testate),
+// modificaBulk salva. patch: tipo (+ altroConto per i trasferimenti), macro/cat/sub, conto,
+// contoDest, desc, tagAdd, tagRemove, unaTantum.
+// macro, cat e sub sono un blocco unico: si riscrivono sempre tutti e tre, vuoti compresi,
+// altrimenti la vecchia sottocategoria resta attaccata a una categoria che non ce l'ha.
+const _MACRO_INV = 'Investimenti';
+export const patchAmmessa = (m, patch) => {
+  // categoria e tipo di un investimento vengono dal suo strumento
+  if (m.strumentoId && (patch.macro !== undefined || patch.tipo !== undefined)) return false;
+  if (patch.conto !== undefined && m.tipo === 'trasferimento') {
+    if (m.contoDest === patch.conto) return false;              // da un conto a se stesso
+    if (m.strumentoId && contoByNome(m.conto)?.tipo === 'investimenti') return false;   // disinvestimento
   }
-  return daAggiornare.length;
+  if (patch.tipo === 'trasferimento' && m.tipo !== 'trasferimento' && (!patch.altroConto || patch.altroConto === m.conto)) return false;
+  if (patch.unaTantum !== undefined && m.tipo === 'trasferimento') return false;
+  return true;
 };
-
-// Modifica massiva multi-campo: applica a tutti gli id selezionati i campi indicati.
-// patch può contenere: tipo, macro, cat, sub, conto, contoDest, desc, e tagAdd (tag da aggiungere).
-// La modifica di un movimento in blocco, PURA (testabile): restituisce la copia.
-// tagRemove confronta senza maiuscole ('Una tantum' = 'una tantum').
 export const applicaPatch = (m, patch) => {
   const nuovo = { ...m };
-  if (patch.tipo !== undefined) nuovo.tipo = patch.tipo;
-  if (patch.macro !== undefined) { nuovo.macro = patch.macro; nuovo.cat = patch.cat || ''; nuovo.sub = patch.sub || ''; }
+  if (patch.tipo !== undefined && patch.tipo !== m.tipo) {
+    nuovo.tipo = patch.tipo;
+    if (patch.tipo === 'trasferimento') {      // una spesa esce verso l'altro conto, un'entrata arriva da li'
+      if (m.tipo === 'entrata') { nuovo.conto = patch.altroConto; nuovo.contoDest = m.conto; } else nuovo.contoDest = patch.altroConto;
+    } else if (m.tipo === 'trasferimento') {
+      if (patch.tipo === 'entrata' && m.contoDest) nuovo.conto = m.contoDest;
+      nuovo.contoDest = '';
+      if (m.macro === _MACRO_INV) { nuovo.macro = ''; nuovo.cat = ''; nuovo.sub = ''; }
+    }
+  }
+  if (patch.macro !== undefined) { nuovo.macro = patch.macro || ''; nuovo.cat = patch.cat || ''; nuovo.sub = patch.sub || ''; }
   if (patch.conto !== undefined) nuovo.conto = patch.conto;
   if (patch.contoDest !== undefined) nuovo.contoDest = patch.contoDest;
   if (patch.desc !== undefined && patch.desc !== '') nuovo.desc = patch.desc;
   if (patch.tagAdd) nuovo.tag = Array.from(new Set([...(m.tag || []), patch.tagAdd]));
-  if (patch.tagRemove) {
+  if (patch.tagRemove) {      // senza badare alle maiuscole ('Una tantum' = 'una tantum')
     const via = String(patch.tagRemove).toLowerCase();
     nuovo.tag = (nuovo.tag || []).filter(t => String(t).toLowerCase() !== via);
   }
+  if (patch.unaTantum !== undefined) nuovo.tag = conUnaTantum(nuovo.tag, patch.unaTantum);
   return nuovo;
 };
 
+// quanti ne ha cambiati: meno di ids.length se per qualcuno la modifica non e' ammessa
 export const modificaBulk = async (ids, patch) => {
   const set = new Set(ids);
-  const daAggiornare = state.movimenti.filter(m => set.has(m.id)).map(m => applicaPatch(m, patch));
+  const daAggiornare = state.movimenti.filter(m => set.has(m.id) && patchAmmessa(m, patch)).map(m => applicaPatch(m, patch));
+  if (!daAggiornare.length) return 0;
   await dbBulkPut('movimenti', daAggiornare);
   await refreshAll();
+  // i suggerimenti derivano dai movimenti: cambiata la classificazione, vanno ricostruiti
   if (patch.macro !== undefined) await riallineaSuggerimenti();
   return daAggiornare.length;
+};
+
+// Com'e' fatta una selezione: per ogni campo il valore comune, o quanti diversi
+export const riepilogoSelezione = (ids) => {
+  const set = new Set(ids), movs = state.movimenti.filter(m => set.has(m.id));
+  const campo = (f) => { const v = [...new Set(movs.map(f))]; return { valore: v.length === 1 ? v[0] : null, diversi: v.length }; };
+  const tag = {};
+  for (const m of movs) for (const t of new Set(m.tag || [])) if (t && String(t).toLowerCase() !== TAG_UNA_TANTUM) tag[t] = (tag[t] || 0) + 1;
+  const segnabili = movs.filter(m => m.tipo !== 'trasferimento');
+  return {
+    n: movs.length, totali: totaliPeriodo(movs),
+    categoria: campo(m => [m.cat || m.macro, m.cat ? m.sub : ''].filter(Boolean).join(' › ')),
+    desc: campo(m => m.desc || ''), conto: campo(m => m.conto || ''), tipo: campo(m => m.tipo),
+    tag, segnabili: segnabili.length, unaTantum: segnabili.filter(eUnaTantum).length,
+  };
 };
 
 // Applica un tag in blocco a una lista di movimenti (wrapper di modificaBulk).

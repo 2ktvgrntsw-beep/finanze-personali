@@ -11,9 +11,11 @@
 //   ... bind pulsanti toolbar: sel.bindToolbar(root, idsVisibili)
 
 import { state } from '../core/store.js';
-import { escapeHtml, toast, conta } from '../core/utils.js';
-import { apriSheet, apriSelettoreCategoria, conferma } from './shared.js';
-import { modificaMassiva, applicaTagBulk, deleteMovimento } from '../services/movimentiService.js';
+import { escapeHtml, toast, conta, fmtEUR } from '../core/utils.js';
+import { apriSheet, apriElenco, apriSelettoreCategoria, conferma } from './shared.js';
+import { modificaBulk, riepilogoSelezione, deleteMovimento } from '../services/movimentiService.js';
+import { suggerisciTag } from '../services/suggerimentiService.js';
+import { normalizzaTag, eTagUnaTantum } from '../services/tagService.js';
 import { safeWrite } from '../core/db.js';
 import { UI_SVG } from '../core/icons.js';
 
@@ -58,7 +60,7 @@ export const creaSelezione = (onChange) => {
     toolbarHTML() {
       return `<div class="sel-toolbar">
         <button class="sel-esci" id="sel-esci" aria-label="Annulla selezione">${UI_SVG.x || '✕'}</button>
-        <span class="sel-count">${scelti.size} selezionati</span>
+        <span class="sel-count">${conta(scelti.size, 'selezionato', 'selezionati')}</span>
         <div class="sel-actions">
           <button class="sel-tutti" id="sel-tutti">Tutti</button>
           <button class="sel-modifica" id="sel-modifica" ${scelti.size ? '' : 'disabled'}>Modifica</button>
@@ -82,88 +84,95 @@ export const creaSelezione = (onChange) => {
   return api;
 };
 
-// Sheet: scegli QUALE campo modificare in blocco. Riusa i servizi esistenti.
-const _apriModificaMassiva = (sel, refresh) => {
-  const n = sel.size();
-  const finito = (msg) => { toast(msg); sel.esci(); };
-  apriSheet(`Modifica ${conta(n, 'operazione', 'operazioni')}`, `
-    <p class="conferma-testo u-mb-14">Scegli cosa modificare sulle operazioni selezionate.</p>
-    <button class="btn btn-secondary mm-btn" id="mm-cat">${UI_SVG.tag} Categoria</button>
-    <button class="btn btn-secondary mm-btn" id="mm-conto">${UI_SVG.conto} Conto</button>
-    <button class="btn btn-secondary mm-btn" id="mm-desc">${UI_SVG.descrizione} Descrizione</button>
-    <button class="btn btn-secondary mm-btn" id="mm-tag">${UI_SVG.hashtag} Aggiungi tag</button>
-    <button class="btn btn-secondary mm-btn" id="mm-tipo">${UI_SVG.ripeti || ''} Tipo operazione</button>
-    <button class="btn btn-danger mm-btn" id="mm-del">Elimina ${conta(n, 'operazione', 'operazioni')}</button>
-  `, (body, chiudi) => {
-    const ids = sel.ids();
+// La scheda della selezione (4.7): ogni riga dice il valore di adesso. Si resta qui dopo ogni
+// modifica, per farne piu' d'una sulle stesse operazioni; chiudendo si esce dalla selezione
+// se qualcosa e' cambiato, altrimenti la selezione resta.
+const TIPI = [['spesa', 'Spesa'], ['entrata', 'Entrata'], ['trasferimento', 'Trasferimento']];
 
-    body.querySelector('#mm-cat').addEventListener('click', () => {
-      chiudi();
-      apriSelettoreCategoria(async (s) => {
-        const k = await modificaMassiva(ids, { macro: s.macro, cat: s.cat, sub: s.sub });
-        finito(`Categoria aggiornata su ${conta(k, 'operazione', 'operazioni')}`); refresh();
+const _apriModificaMassiva = (sel, ridisegna) => {
+  const ids = sel.ids(), qui = location.hash;
+  let cambiato = false;
+  apriSheet(conta(ids.length, 'operazione', 'operazioni'), '', (body, chiudi) => {
+    const applica = async (patch, cosa) => {
+      let k = 0;
+      if (!(await safeWrite(async () => { k = await modificaBulk(ids, patch); }, 'Modifica non salvata'))) return disegna();
+      if (k) { cambiato = true; ridisegna(); }
+      // andata bene: lo dice gia' il valore nuovo sulla riga. Si avvisa solo se qualcuna e' rimasta fuori
+      if (k < ids.length) toast(k ? `${cosa}: ${k} su ${ids.length}` : 'Non si può su queste operazioni');
+      disegna();
+    };
+    const disegna = () => {
+      const r = riepilogoSelezione(ids), t = r.totali;
+      const val = (c, vuoto, diversi) => (c.valore === null ? `${c.diversi} ${diversi}` : c.valore || vuoto);
+      const riga = (id, icona, nome, valore) => `<button type="button" class="menu-riga" id="${id}">${icona}<span class="mt">${nome}</span><span class="mc mm-val">${escapeHtml(valore)}</span><span class="chev">›</span></button>`;
+      const comuni = Object.keys(r.tag).filter(k => r.tag[k] === r.n), nTag = Object.keys(r.tag).length;
+      const somme = [t.spese && `<span class="sp">−${fmtEUR(t.spese)}</span>`, t.entrate && `<span class="en">+${fmtEUR(t.entrate)}</span>`, t.investito && `<span class="tr">⇄ ${fmtEUR(t.investito)}</span>`].filter(Boolean);
+      body.innerHTML = `<div class="mm-somme num">${somme.join('')}</div>
+        <div class="card menu">
+          ${riga('mm-cat', UI_SVG.tag, 'Categoria', val(r.categoria, 'nessuna', 'diverse'))}
+          ${riga('mm-desc', UI_SVG.descrizione, 'Descrizione', val(r.desc, 'nessuna', 'diverse'))}
+          ${riga('mm-conto', UI_SVG.conto, 'Conto', val(r.conto, 'nessuno', 'diversi'))}
+          ${riga('mm-tipo', UI_SVG.ripeti, 'Tipo', r.tipo.valore ? TIPI.find(x => x[0] === r.tipo.valore)?.[1] || '' : `${r.tipo.diversi} diversi`)}
+          ${riga('mm-tag', UI_SVG.hashtag, 'Tag', nTag && comuni.length === nTag ? comuni.join(', ') : nTag ? `${nTag} diversi` : 'nessuno')}
+          ${r.segnabili ? `<label class="menu-riga">${UI_SVG.unaTantum}<span class="mt">Una tantum</span>${r.unaTantum && r.unaTantum < r.segnabili ? `<span class="mc num">${r.unaTantum} su ${r.segnabili}</span>` : ''}<input type="checkbox" class="sw" id="mm-ut" ${r.unaTantum === r.segnabili ? 'checked' : ''}></label>` : ''}
+        </div>
+        <div class="card menu"><button type="button" class="menu-riga pericolo" id="mm-del"><span class="mt">Elimina ${conta(ids.length, 'operazione', 'operazioni')}</span></button></div>
+        ${cambiato ? '<button class="btn btn-primary" id="mm-fatto">Fatto</button>' : ''}`;
+      const su = (id, fn) => body.querySelector(id)?.addEventListener('click', fn);
+      const conti = (tranne) => state.conti.filter(c => c.attivo !== false && !tranne(c)).map(c => [c.nome, c.nome]);
+
+      su('#mm-cat', () => apriSelettoreCategoria(({ macro, cat, sub }) => applica({ macro, cat, sub }, 'Categoria aggiornata')));
+      su('#mm-conto', () => apriElenco('Conto', conti(() => false), r.conto.valore, conto => applica({ conto }, 'Conto aggiornato')));
+      su('#mm-desc', () => _scrivi('Descrizione', r.desc.valore || '', desc => applica({ desc }, 'Descrizione aggiornata')));
+      su('#mm-tag', () => _scegliTag(r, (nome, tutti) => applica(tutti ? { tagRemove: nome } : { tagAdd: nome }, tutti ? 'Tag tolto' : 'Tag aggiunto')));
+      su('#mm-tipo', () => apriElenco('Tipo', TIPI, r.tipo.valore, (tipo) => {
+        if (tipo === r.tipo.valore) return;
+        if (tipo !== 'trasferimento') { applica({ tipo }, 'Tipo aggiornato'); return; }
+        // un trasferimento ha due conti: senza il secondo i soldi sparirebbero dal patrimonio.
+        // Verso un investimento serve lo strumento: si registra dal singolo movimento.
+        const titolo = r.tipo.valore === 'spesa' ? 'A quale conto' : r.tipo.valore === 'entrata' ? 'Da quale conto' : 'Con quale altro conto';
+        apriElenco(titolo, conti(c => c.tipo === 'investimenti' || c.nome === r.conto.valore), '', altroConto => applica({ tipo, altroConto }, 'Tipo aggiornato'));
+      }));
+      body.querySelector('#mm-ut')?.addEventListener('change', (e) => applica({ unaTantum: e.target.checked }, e.target.checked ? 'Segnate una tantum' : 'Una tantum tolta'));
+      su('#mm-fatto', chiudi);
+      su('#mm-del', async () => {
+        if (!(await conferma(`Eliminare ${conta(ids.length, 'operazione', 'operazioni')}? L'azione non è reversibile.`, { danger: true, ok: ids.length === 1 ? 'Elimina' : 'Elimina tutte' }))) return;
+        const ok = await safeWrite(async () => { for (const id of ids) await deleteMovimento(id); }, 'Eliminazione non riuscita');
+        cambiato = true;
+        if (ok) toast(conta(ids.length, 'operazione eliminata', 'operazioni eliminate'));
+        chiudi();
       });
-    });
-
-    body.querySelector('#mm-conto').addEventListener('click', () => {
-      chiudi(); _scegliConto('Sposta su quale conto?', async (conto) => {
-        const k = await modificaMassiva(ids, { conto });
-        finito(`Conto aggiornato su ${conta(k, 'operazione', 'operazioni')}`); refresh();
-      });
-    });
-
-    body.querySelector('#mm-desc').addEventListener('click', () => {
-      chiudi();
-      apriSheet('Nuova descrizione', `<input id="mm-desc-inp" placeholder="Descrizione" class="sheet-input"><button class="btn btn-primary u-mt-10" id="mm-desc-ok">Applica</button>`, (b2, c2) => {
-        b2.querySelector('#mm-desc-ok').addEventListener('click', async () => {
-          const desc = b2.querySelector('#mm-desc-inp').value.trim();
-          if (!desc) return;
-          const k = await modificaMassiva(ids, { desc });
-          c2(); finito(`Descrizione aggiornata su ${conta(k, 'operazione', 'operazioni')}`); refresh();
-        });
-      });
-    });
-
-    body.querySelector('#mm-tag').addEventListener('click', () => {
-      chiudi();
-      apriSheet('Aggiungi tag', `<input id="mm-tag-inp" placeholder="Nome tag" class="sheet-input"><button class="btn btn-primary u-mt-10" id="mm-tag-ok">Applica</button>`, (b2, c2) => {
-        b2.querySelector('#mm-tag-ok').addEventListener('click', async () => {
-          const tag = b2.querySelector('#mm-tag-inp').value.trim();
-          if (!tag) return;
-          const k = await applicaTagBulk(ids, tag);
-          c2(); finito(`Tag applicato a ${conta(k, 'operazione', 'operazioni')}`); refresh();
-        });
-      });
-    });
-
-    body.querySelector('#mm-tipo').addEventListener('click', () => {
-      chiudi();
-      apriSheet('Cambia tipo', `
-        <button class="btn btn-secondary mm-btn" id="t-spesa">Spesa</button>
-        <button class="btn btn-secondary mm-btn" id="t-entrata">Entrata</button>
-        <button class="btn btn-secondary mm-btn" id="t-trasf">Trasferimento</button>
-      `, (b2, c2) => {
-        const applica = async (tipo) => { const k = await modificaMassiva(ids, { tipo }); c2(); finito(`Tipo aggiornato su ${conta(k, 'operazione', 'operazioni')}`); refresh(); };
-        b2.querySelector('#t-spesa').addEventListener('click', () => applica('spesa'));
-        b2.querySelector('#t-entrata').addEventListener('click', () => applica('entrata'));
-        b2.querySelector('#t-trasf').addEventListener('click', () => applica('trasferimento'));
-      });
-    });
-
-    body.querySelector('#mm-del').addEventListener('click', async () => {
-      chiudi();
-      if (!(await conferma(`Eliminare ${conta(ids.length, 'operazione', 'operazioni')}? L'azione non è reversibile.`, { danger: true, ok: 'Elimina tutte' }))) return;
-      const ok = await safeWrite(async () => { for (const id of ids) await deleteMovimento(id); }, 'Eliminazione non riuscita');
-      if (!ok) return;
-      finito(`${conta(ids.length, 'operazione eliminata', 'operazioni eliminate')}`); refresh();
-    });
+    };
+    disegna();
+  }, () => {
+    if (location.hash !== qui) sel.esciSilenzioso();   // si e' gia' su un'altra pagina: non ridisegnarla
+    else if (cambiato) sel.esci();
   });
 };
 
-const _scegliConto = (titolo, onPick) => {
-  const conti = state.conti.filter(c => c.attivo !== false);
-  apriSheet(titolo, '', (body, chiudi) => {
-    body.innerHTML = conti.map(c => `<div class="mov" data-c="${escapeHtml(c.nome)}"><div class="ic">${UI_SVG.conto}</div><div class="body"><div class="d1">${escapeHtml(c.nome)}</div><div class="d2">${escapeHtml(c.tipo)}</div></div></div>`).join('');
-    body.querySelectorAll('[data-c]').forEach(el => el.addEventListener('click', () => { const nome = el.dataset.c; chiudi(); onPick(nome); }));
+const _scrivi = (titolo, valore, onOk) => apriSheet(titolo, `<input id="mm-testo" class="sheet-input" aria-label="${titolo}" value="${escapeHtml(valore)}" autocomplete="off"><button class="btn btn-primary u-mt-10" id="mm-ok">Applica</button>`, (body, chiudi) => {
+  body.querySelector('#mm-ok').addEventListener('click', () => {
+    const v = body.querySelector('#mm-testo').value.trim();
+    if (!v) return;
+    chiudi(); onOk(v);
   });
-};
+});
+
+// i tag: accesi quelli su tutte le operazioni (un tocco li toglie), con "2/3" quelli su alcune
+const _scegliTag = (r, onScelta) => apriSheet('Tag', `<input id="mm-testo" class="sheet-input" placeholder="Nuovo tag" aria-label="Nuovo tag" autocomplete="off">
+  <div class="chip-row u-fwr-wrap" id="mm-chips"></div><button class="btn btn-primary u-mt-16" id="mm-ok">Aggiungi</button>`, (body, chiudi) => {
+  const inp = body.querySelector('#mm-testo');
+  const chips = () => {
+    const q = inp.value.trim().toLowerCase();
+    const nomi = [...new Set([...Object.keys(r.tag).filter(t => t.toLowerCase().includes(q)), ...suggerisciTag(inp.value, 20)])].filter(t => !eTagUnaTantum(t));
+    body.querySelector('#mm-chips').innerHTML = nomi.map(t => `<button type="button" class="chip ${r.tag[t] === r.n ? 'on' : ''}" data-tag="${escapeHtml(t)}">${escapeHtml(t)}${r.tag[t] && r.tag[t] < r.n ? ` ${r.tag[t]}/${r.n}` : ''}</button>`).join('');
+    body.querySelectorAll('[data-tag]').forEach(b => b.addEventListener('click', () => { chiudi(); onScelta(b.dataset.tag, r.tag[b.dataset.tag] === r.n); }));
+  };
+  inp.addEventListener('input', chips);
+  body.querySelector('#mm-ok').addEventListener('click', () => {
+    const v = normalizzaTag(inp.value);
+    if (!v) return;
+    chiudi(); onScelta(v, false);
+  });
+  chips();
+});

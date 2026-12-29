@@ -256,6 +256,9 @@ in partenza e in arrivo.
 Testata (4.5, 4.6): le sei pagine della barra in basso, alla radice, non hanno la riga del titolo:
 classe `senza-testata` sul body, che azzera `--testata`. Cio' che sta fisso in alto usa `var(--testata)`, mai 50px.
 La lente di Cerca sta nella riga del periodo di Movimenti, il filtro di Patrimonio nella sua card.
+Modifica in blocco (4.7): scheda di selezioneMultipla.js, con il valore di adesso su ogni riga (`riepilogoSelezione`).
+Una regola sola per cosa si puo' cambiare, `patchAmmessa`/`applicaPatch` di movimentiService: un trasferimento ha SEMPRE
+due conti, categoria e tipo di un investimento vengono dallo strumento. Scelte da un elenco: `apriElenco` di shared.js.
 Panieri (3.73): scheda "Panieri" di Analisi (Categoria · Anno · Tag · Panieri).
 `analisiPaniere(voci)` di panieriService: anni fino a oggi, primo anno incompleto senza %,
 confronto SENZA una tantum (che hanno un segmento loro), 4 voci colorate + Altro
