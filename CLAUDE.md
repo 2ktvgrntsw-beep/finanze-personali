@@ -427,5 +427,8 @@ adesione al fondo (`annoAdesione()`) e colori si ricavano dai dati. Manca il pas
   `frazione_mensilita` dalle ore (ore su 173 = dodicesimi); ratei di 13ª nella busta di
   cessazione: `quota_tredicesima`. `mensilitaDi` ne tiene conto. Il lettore PDF legge gli
   importi senza segno (`numIt`): i conguagli negativi vanno letti con `sommaConSegno`.
+- **Mai file di due versioni insieme (4.10):** GitHub Pages li dichiara validi 10 minuti e il telefono li ricorda.
+  `scaricaTutto` del service worker li prende sempre dalla rete e installa tutto o niente; `salvagente.js` ripara la
+  cache se i moduli non si caricano. Non tornare a `cache.addAll`.
 - **Cache del service worker:** cache-first sugli asset locali; senza bump di
   `CACHE_VERSION` nessuna modifica arriva sul telefono.

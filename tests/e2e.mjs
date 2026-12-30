@@ -35,6 +35,12 @@ const ok = (nome, cond, extra = '') => {
   else { falliti++; console.log(`  FAIL ${nome}${extra ? ' — ' + extra : ''}`); }
 };
 
+// waitForFunction non aspetta le funzioni async: la promessa vale subito "vero". Questa si'.
+const finche = async (p, fn, arg, ms = 15000) => {
+  for (const fine = Date.now() + ms; Date.now() < fine; await new Promise(r => setTimeout(r, 80))) if (await p.evaluate(fn, arg)) return true;
+  throw new Error('attesa scaduta: ' + String(fn).slice(0, 80));
+};
+
 // ── server statico minimo sulla radice del repository ─────────────────────────
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -909,7 +915,7 @@ try {
       return 'mov-prova-49';
     });
     const leggi = (x = id) => page.evaluate(async (x) => (await import('./js/core/store.js')).state.movimenti.find(m => m.id === x), x);
-    const aspetta = (f) => page.waitForFunction(async ([id, f]) => { const m = (await import('./js/core/store.js')).state.movimenti.find(m => m.id === id); return new Function('m', 'return ' + f)(m); }, [id, f]);
+    const aspetta = (f) => finche(page, async ([id, f]) => { const m = (await import('./js/core/store.js')).state.movimenti.find(m => m.id === id); return new Function('m', 'return ' + f)(m); }, [id, f]);
     const menu = async (voce) => {
       const riga = page.locator(`[data-mov="${id}"]`);
       await riga.scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
@@ -1338,6 +1344,46 @@ try {
       ok('nessun errore JavaScript offline', errori.length === 0, errori.join(' | '));
       await context.setOffline(false);
     }
+  }
+  // regressione (4.10): due versioni a pochi minuti di distanza si mescolavano nella cache e l'app
+  // restava bianca. Server come GitHub Pages (file validi 10 minuti) e una versione prima finta.
+  console.log('\naggiornamenti ravvicinati: mai file di due versioni insieme (4.10)');
+  {
+    let versione = 'prima', giu = '';
+    const vecchia = {
+      '/service-worker.js': t => t.replace(/finanze-v[\d.]+/, 'finanze-v0.1.0'),
+      '/js/core/version.js': t => t.replace(/'[\d.]+'/, "'0.1'"),
+      '/js/core/gesti.js': t => t.replaceAll('ditoAncoraGiu', 'altroNome'),
+      '/js/components/menuRiga.js': t => t.replaceAll('ditoAncoraGiu', 'altroNome'),
+    };
+    const pages = createServer((req, res) => {
+      let p = new URL(req.url, 'http://x').pathname; if (p === '/') p = '/index.html';
+      const file = normalize(join(ROOT, p));
+      if (p === giu || !file.startsWith(ROOT) || !existsSync(file)) { res.writeHead(404); res.end(); return; }
+      let corpo = readFileSync(file);
+      if (versione === 'prima' && vecchia[p]) corpo = vecchia[p](corpo.toString());
+      res.writeHead(200, { 'Content-Type': MIME[extname(file)] || 'application/octet-stream', 'Cache-Control': 'max-age=600' }); res.end(corpo);
+    });
+    await new Promise(r => pages.listen(0, '127.0.0.1', r));
+    const URL2 = `http://127.0.0.1:${pages.address().port}/`;
+    const ctx = await browser.newContext({ timezoneId: 'Europe/Rome' }), p = await ctx.newPage();
+    const parte = () => p.waitForSelector('#benv-ripristina', { timeout: 15000 }).then(() => true, () => false);
+    const cacheE = (v) => finche(p, async (v) => { const k = await caches.keys(); return k.length > 0 && k.every(x => x.startsWith(v)) && (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated'; }, v).then(() => true, () => false);
+    const aggiorna = () => p.evaluate(async () => { const r = await navigator.serviceWorker.ready; await r.update().catch(() => {}); while (r.installing || r.waiting || r.active?.state === 'activating') await new Promise(f => setTimeout(f, 50)); });
+    const inCache = (f) => p.evaluate(async (f) => (await (await caches.match(new URL(f, location).href)).text()), f);
+    await p.goto(URL2); await parte();
+    ok('versione prima installata', await cacheE('finanze-v0.1.0'));
+    versione = 'adesso'; giu = '/js/core/gesti.js';
+    await aggiorna();
+    ok('manca un file: resta la versione di prima, intera', (await inCache('js/core/version.js')).includes("'0.1'") && await cacheE('finanze-v0.1.0'));
+    giu = '';
+    await aggiorna();
+    ok('aggiornata: tutti i file sono quelli nuovi', await cacheE('finanze-v' + sw.match(/finanze-v([\d.]+)/)[1]) && (await inCache('js/core/gesti.js')).includes('ditoAncoraGiu'));
+    await p.goto(URL2); ok('...e l\'app parte', await parte());
+    // cache rotta comunque: si ripara da sola
+    await p.evaluate(async () => { const c = await caches.open((await caches.keys()).find(k => !k.endsWith('-cdn'))); await c.put('./js/core/gesti.js', new Response('export const altroNome = 1;', { headers: { 'Content-Type': 'text/javascript' } })); });
+    await p.goto(URL2); ok('file rotto nella cache: l\'app si ripara e parte', await parte());
+    await ctx.close(); pages.close();
   }
   console.log('\npagina Spese: grafico del ritmo del mese');
   {

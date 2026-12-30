@@ -3,7 +3,7 @@
 // l'app dopo un deploy, basta incrementare CACHE_VERSION: il vecchio cache viene
 // eliminato e i file ricaricati.
 
-const CACHE_VERSION = 'finanze-v4.9.0';
+const CACHE_VERSION = 'finanze-v4.10.0';
 
 // stessa URL di excelService.URL_XLSX (il service worker non importa moduli)
 const URL_XLSX = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
@@ -18,6 +18,7 @@ const ASSETS = [
   './js/core/utils.js',
   './js/core/version.js',
   './js/core/aspettoAvvio.js',
+  './js/core/salvagente.js',
   './js/core/iconeCategorie.js',
   './js/services/iconeService.js',
   './js/services/aspettoService.js',
@@ -93,13 +94,26 @@ const ASSETS = [
   './icons/icon-512.png?v=216',
 ];
 
+// I file dell'app in cache sono TUTTI della stessa versione, o non se ne cambia nessuno (4.10).
+// GitHub Pages dichiara ogni file valido 10 minuti: con due versioni ravvicinate addAll() prendeva
+// dalla memoria del browser quelli vecchi, e un misto delle due versioni non parte (pagina bianca).
+// Quindi: sempre dalla rete (cache: 'reload' + indirizzo mai visto prima dai server intermedi), e
+// se manca qualcosa o la versione non torna l'installazione fallisce: resta quella di prima, intera.
+const scaricaTutto = async () => {
+  const risposte = await Promise.all(ASSETS.map(async (u) => {
+    const r = await fetch(`${u}${u.includes('?') ? '&' : '?'}agg=${CACHE_VERSION}`, { cache: 'reload' });
+    if (!r.ok) throw new Error(`${u}: ${r.status}`);
+    return r;
+  }));
+  const versione = await risposte[ASSETS.indexOf('./js/core/version.js')].clone().text();
+  if (!versione.includes(`'${CACHE_VERSION.replace(/^finanze-v|\.0$/g, '')}'`)) throw new Error('versione non ancora pubblicata');
+  const cache = await caches.open(CACHE_VERSION);
+  await Promise.all(ASSETS.map((u, i) => cache.put(u, risposte[i])));
+};
+
 self.addEventListener('install', (e) => {
   e.waitUntil(
-    caches.open(CACHE_VERSION)
-      .then(cache => cache.addAll(ASSETS).catch(err => {
-        // se un asset (es. icone) manca, non bloccare l'installazione
-        console.warn('Alcuni asset non messi in cache:', err);
-      }))
+    scaricaTutto()
       // SheetJS (Excel) si carica solo quando serve (3.61): la metto in cache subito,
       // così export e import Excel funzionano anche offline. Senza rete: si riprova
       // al primo uso, l'installazione non si blocca.
@@ -110,11 +124,13 @@ self.addEventListener('install', (e) => {
 });
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_VERSION && k !== CACHE_VERSION + '-cdn').map(k => caches.delete(k)))
-    ).then(() => self.clients.claim())
-  );
+  e.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(k => k !== CACHE_VERSION && k !== CACHE_VERSION + '-cdn').map(k => caches.delete(k)));
+    await self.clients.claim();
+    // la 4.9 puo' essere rimasta bianca e non ha il salvagente: si ricarica da qui, una volta
+    if (keys.includes('finanze-v4.9.0')) for (const c of await self.clients.matchAll({ type: 'window' })) c.navigate(c.url).catch(() => {});
+  })());
 });
 
 self.addEventListener('fetch', (e) => {
@@ -139,11 +155,13 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // Cache-first per gli asset locali
+  if (e.request.cache === 'no-store') return;   // chi vuole la rete, la rete (salvagente.js)
+
+  // Cache-first per gli asset locali; dalla rete sempre la versione di adesso, mai quella ricordata
   e.respondWith(
     caches.match(e.request).then(cached => {
       if (cached) return cached;
-      return fetch(e.request).then(resp => {
+      return (e.request.method === 'GET' ? fetch(e.request.url, { cache: 'no-cache' }) : fetch(e.request)).then(resp => {
         // metti in cache le nuove richieste locali GET andate a buon fine
         if (e.request.method === 'GET' && resp.status === 200) {
           const copy = resp.clone();
