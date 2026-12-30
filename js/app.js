@@ -208,4 +208,5 @@ const boot = async () => {
   }
 };
 
+globalThis.appCaricata = true;   // tutti i moduli ci sono (salvagente.js)
 boot();

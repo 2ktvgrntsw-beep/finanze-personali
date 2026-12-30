@@ -1266,7 +1266,7 @@ console.log('\nnessun file orfano');
     }
   };
   scorri(new URL('js/', radice));
-  const visti = new Set(), coda = ['js/app.js', 'js/core/aspettoAvvio.js'].map(f => new URL(f, radice).href);   // i due di index.html
+  const visti = new Set(), coda = ['js/app.js', 'js/core/aspettoAvvio.js', 'js/core/salvagente.js'].map(f => new URL(f, radice).href);   // i tre di index.html
   while (coda.length) {
     const f = coda.pop();
     if (visti.has(f)) continue;
