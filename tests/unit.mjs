@@ -863,6 +863,23 @@ console.log('\ntredicesima in busta separata e lettore PDF (3.55)');
   ok('...ognuna con lordo = netto + trattenute', dic25.every(b => Math.abs(b.netto + b.trattenute - b.lordo) < 0.01));
 }
 
+console.log('\nconguaglio IRPEF a credito: trattenute negative (4.11)');
+{
+  const { parseBusta, totaliDaPosizione } = await import('../js/services/pdfBustaPaga.js');
+  const S = await import('../js/services/stipendiService.js');
+  // struttura vera, importi inventati: competenze 3.000, trattenute -100, netto 3.100
+  const pos = (y, txt) => ({ x: 550, y, txt });
+  const tot = totaliDaPosizione([pos(210, '200,00'), pos(174, '13,00'), pos(136, '3.000,00'), pos(123, '-100,00'), pos(93, '3.100,00')]);
+  ok('totali col segno: competenze - trattenute = netto', tot && tot.trattenute === -100 && tot.netto === 3100, JSON.stringify(tot));
+  const righe = ['Dicembre 2026', '* * Z00020 Retribuzione Ordinaria 3.000,00', 'VV0011 Tratt.Auto Uso 150,00', '* Z00000 Contributo IVS 3.000,00 % 9,19000 300,00', 'F02010 IRPEF lorda 500,00', 'F03020 Ritenute IRPEF 500,00', 'F09100 IRPEF netta           Cong. -1.050,00'];
+  const b = parseBusta(righe.join('\n'), tot);
+  ok('IRPEF negativa letta, col conguaglio a parte', b.irpef_netta === -550 && b.conguaglio_irpef === -1050, JSON.stringify(b));
+  ok('netto, trattenute e lordo letti', b.netto === 3100 && b.trattenute === -100 && b.lordo === 3000);
+  ok('senza conguaglio un\'IRPEF quasi zero resta un errore di lettura', parseBusta('Dicembre 2026\nF03020 Ritenute IRPEF 5,00').irpef_netta == null);
+  const t = S.dettaglioTrattenute(b);
+  ok('nel dettaglio IRPEF e conguaglio separati, e la somma torna', t.voci.map(v => v.nome + v.val).join() === 'Contributi INPS300,IRPEF500,Conguaglio IRPEF-1050' && t.residuo === 0 && t.totale === -250, JSON.stringify(t));
+}
+
 console.log('\ntredicesime parziali e ratei (3.56)');
 {
   const { parseBusta } = await import('../js/services/pdfBustaPaga.js');

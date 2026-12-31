@@ -121,17 +121,19 @@ const primoPerEtichetta = (righe, regex) => {
 // ma le loro ETICHETTE stanno nel modulo grafico di sfondo, non nel testo: non posso
 // agganciarli per nome. Li individuo per posizione e li accetto SOLO se rispettano
 // l'identità della busta (competenze - trattenute = netto). Se non quadra, restano vuoti.
-const totaliDaPosizione = (runs) => {
+// Le trattenute possono essere NEGATIVE (4.11): a dicembre il conguaglio IRPEF puo' restituire
+// piu' di quanto si trattiene, e il netto supera le competenze.
+export const totaliDaPosizione = (runs) => {
   const cand = runs
-    .filter(r => r.y < 220 && r.x > 430 && /^[\d.]+,\d{2}$/.test(r.txt.trim()))
-    .map(r => ({ ...r, v: numIt(r.txt) }))
-    .filter(r => r.v != null && r.v > 50)
+    .filter(r => r.y < 220 && r.x > 430 && /^-?[\d.]+,\d{2}$/.test(r.txt.trim()))
+    .map(r => ({ ...r, v: numIt(r.txt) * (r.txt.trim().startsWith('-') ? -1 : 1) }))
+    .filter(r => r.v)
     .sort((a, b) => b.y - a.y);
   for (let i = 0; i < cand.length; i++) {
     for (let j = i + 1; j < cand.length; j++) {
       for (let k = j + 1; k < cand.length; k++) {
         const [c, t, n] = [cand[i].v, cand[j].v, cand[k].v];
-        if (Math.abs(c - t - n) < 0.02 && t > 0 && n > 0) return { competenze: c, trattenute: t, netto: n };
+        if (Math.abs(c - t - n) < 0.02 && c > 50 && n > 50 && Math.abs(t) > 0.02) return { competenze: c, trattenute: t, netto: n };
       }
     }
   }
@@ -219,7 +221,9 @@ export const parseBusta = (testo, totaliPos = null, datoriNoti = []) => {
   // Cong. 10,00"), che fino alla 3.54 si perdeva.
   const ritenute = primoPerEtichetta(righe, /Ritenute\s*IRPEF/i);
   const congIrpef = sommaConSegno(righe, /IRPEF\s*netta\s*Cong/i);
+  // Il conguaglio puo' superare le ritenute: l'IRPEF del mese e' negativa, soldi che tornano (4.11).
   r.irpef_netta = ritenute != null ? Math.round((ritenute + (congIrpef || 0)) * 100) / 100 : null;
+  if (congIrpef) r.conguaglio_irpef = congIrpef;
 
   // IMPONIBILI E IMPOSTA del mese. Sul cedolino Zucchetti stanno fra le voci fiscali:
   //   "Z00000 Contributo IVS 3.000,00 % 9,19000 275,70"  → la BASE (primo importo) è
@@ -276,7 +280,8 @@ export const parseBusta = (testo, totaliPos = null, datoriNoti = []) => {
   if (fuori(r.netto, 100, 60000)) delete r.netto;
   if (fuori(r.lordo, 100, 90000)) { delete r.lordo; delete r.trattenute; }
   if (fuori(r.contributi_inps, 20, 8000)) delete r.contributi_inps;
-  if (fuori(r.irpef_netta, 10, 20000)) delete r.irpef_netta;
+  // sotto zero (o quasi zero) solo se il conguaglio lo spiega
+  if (fuori(r.irpef_netta, congIrpef ? -20000 : 10, 20000)) { delete r.irpef_netta; delete r.conguaglio_irpef; }
   if (fuori(r.addizionale_regionale, 0.5, 500)) delete r.addizionale_regionale;
   if (fuori(r.addizionale_comunale, 0.5, 500)) delete r.addizionale_comunale;
   if (fuori(r.addebiti_netti, 0.01, 3000)) r.addebiti_netti = 0;
