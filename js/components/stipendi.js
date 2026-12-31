@@ -365,13 +365,13 @@ export const renderStipendioDettaglio = async (root, params) => {
   document.getElementById('view-title').textContent = etichettaBusta(b);
 
   const cometa = b.cometa_dipendente || 0;
-  const fisco = Math.max(0, trattenuteVere(b) - cometa);
+  const fisco = trattenuteVere(b) - cometa;   // negativo se il conguaglio restituisce piu' di quanto si trattiene
   const comp = [
     { nome: 'Stipendio netto', val: nettoGuadagnato(b), colore: 'var(--g-verde)' },
     { nome: 'Fisco e contributi', val: fisco, colore: 'var(--g-rosso)' },
     { nome: 'Cometa (previdenza)', val: cometa, colore: 'var(--g-viola)' },
-  ].filter(v => v.val > 0);
-  const somma = comp.reduce((s, v) => s + v.val, 0) || 1;
+  ].filter(v => Math.abs(v.val) >= 0.005);
+  const somma = comp.reduce((s, v) => s + Math.max(0, v.val), 0) || 1;
 
   // solo cio' che non sta gia' fra le trattenute, gli imponibili o la composizione
   const altre = [
@@ -389,7 +389,7 @@ export const renderStipendioDettaglio = async (root, params) => {
         ${_badge13(b)}
       </div>
       <div class="ehero-imp num u-mt-6">${fmtEUR(nettoGuadagnato(b))}</div>
-      <div class="meta u-mt-2">stipendio netto</div>
+      <div class="meta u-mt-2">stipendio netto${b.irpef_lorda && b.conguaglio_irpef < 0 ? ` · ${fmtEUR(-b.conguaglio_irpef)} dal conguaglio IRPEF` : ''}</div>
     </div>
 
     ${(b.partite_di_giro > 0 || b.cessazione) ? `<div class="card" style="border-left:3px solid var(--warn)">
@@ -442,7 +442,7 @@ export const renderStipendioDettaglio = async (root, params) => {
 
     <div class="section-lbl"><span>Lordo</span><span class="num">${fmtEUR(b.lordo)}</span></div>
     <div class="card">
-      <div class="stip-compbar">${comp.map(v => `<div style="width:${(v.val / somma * 100).toFixed(1)}%;background:${v.colore}"></div>`).join('')}</div>
+      <div class="stip-compbar">${comp.filter(v => v.val > 0).map(v => `<div style="width:${(v.val / somma * 100).toFixed(1)}%;background:${v.colore}"></div>`).join('')}</div>
       <div class="elegend u-mt-10">${comp.map(v => `<span><i style="background:${v.colore}"></i>${escapeHtml(v.nome)} <b class="num">${fmtEUR(v.val)}</b></span>`).join('')}</div>
     </div>
 

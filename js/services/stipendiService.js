@@ -594,9 +594,13 @@ export const VOCI_IMPOSTE = [
 // Scomposizione delle TRATTENUTE di una busta, voce per voce, con il residuo
 // dichiarato: la somma torna sempre al totale di busta.
 export const dettaglioTrattenute = (b) => {
+  // il conguaglio si mostra a parte solo dove c'e' anche l'IRPEF lorda (buste lette dal PDF): nelle
+  // vecchie trascritte a mano non e' detto che stia dentro l'IRPEF trattenuta
+  const cong = b.irpef_lorda && b.conguaglio_irpef ? b.conguaglio_irpef : 0;
   const voci = [
     ['Contributi INPS', b.contributi_inps, 'var(--g-blu)'],
-    ['IRPEF', b.irpef_netta, 'var(--g-rosso)'],
+    ['IRPEF', round2((b.irpef_netta || 0) - cong), 'var(--g-rosso)'],
+    ['Conguaglio IRPEF', cong, 'var(--g-celeste)'],
     ['Addizionale regionale', b.addizionale_regionale, 'var(--g-ambra)'],
     ['Addizionale comunale', b.addizionale_comunale, 'var(--g-viola)'],
     ['Imposta sostitutiva (premi)', b.imposta_sostitutiva, '#FF8A3D'],
@@ -615,7 +619,7 @@ export const dettaglioTrattenute = (b) => {
 // ─────────────────────────────────────────────────────────────────────────────
 export const CAMPI_FISCALI_FACOLTATIVI = [
   'contributi_inps', 'imponibile_inps', 'imponibile_irpef', 'irpef_lorda', 'detrazioni',
-  'irpef_netta', 'addizionale_regionale', 'addizionale_comunale', 'imposta_sostitutiva',
+  'irpef_netta', 'conguaglio_irpef', 'addizionale_regionale', 'addizionale_comunale', 'imposta_sostitutiva',
 ];
 
 export const salvaStipendio = async (b) => {

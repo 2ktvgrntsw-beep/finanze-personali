@@ -21,7 +21,7 @@ const bozza = () => {
     datore: datori().at(-1)?.nome || '',
     netto: '', trattenute: '', tfr_a_fondo_pensione: '', cometa_dipendente: '', cometa_azienda: '',
     contributi_inps: '', irpef_netta: '', addizionale_regionale: '', addizionale_comunale: '',
-    imponibile_inps: '', imponibile_irpef: '', irpef_lorda: '', detrazioni: '',
+    imponibile_inps: '', imponibile_irpef: '', irpef_lorda: '', detrazioni: '', conguaglio_irpef: '',
     premi_detassati: '', imposta_sostitutiva: '',
     addebiti_netti: '', rimborso_730: '', partite_di_giro: 0, tredicesima_inclusa: false, cessazione: false,
     tipo: null,   // 'tredicesima' = cedolino della 13ª a parte (dalla 3.55)
@@ -40,6 +40,7 @@ export const renderStipendioForm = async (root, params = {}) => {
 const _n = (v) => (v === '' || v == null ? 0 : Number(String(v).replace(',', '.')) || 0);
 const _lordo = () => Math.round((_n(d.netto) + _n(d.trattenute)) * 100) / 100;
 let _daPdf = new Set();
+// (la tastiera numerica di iOS non ha il meno: dove serve si usa quella intera)
 // numeri salvati → "4179,00"; quello che stai scrivendo resta com'è
 const _mostra = (v) => v === '' || v == null ? '' : typeof v === 'number' ? v.toFixed(2).replace('.', ',') : String(v);     // campi compilati dall'ultimo PDF letto: li evidenzio
 
@@ -49,7 +50,7 @@ const _mostra = (v) => v === '' || v == null ? '' : typeof v === 'number' ? v.to
 const _campo = (chiave, etichetta, nota = '') => `
   <label class="bp-campo">
     <span class="bp-lbl">${etichetta}${nota ? `<small>${nota}</small>` : ''}</span>
-    <input class="bp-in num ${_daPdf.has(chiave) ? 'pdf' : ''}" data-k="${chiave}" inputmode="decimal" placeholder="—"
+    <input class="bp-in num ${_daPdf.has(chiave) ? 'pdf' : ''}" data-k="${chiave}" inputmode="${chiave === 'conguaglio_irpef' || _n(d[chiave]) < 0 ? 'text' : 'decimal'}" placeholder="—"
            value="${_mostra(d[chiave])}" autocomplete="off">
   </label>`;
 
@@ -103,7 +104,8 @@ const _render = (root) => {
       ${_campo('imponibile_irpef', 'Imponibile IRPEF')}
       ${_campo('irpef_lorda', 'IRPEF lorda')}
       ${_campo('detrazioni', 'Detrazioni', 'se ci sono sulla busta')}
-      ${_campo('irpef_netta', 'IRPEF trattenuta', 'voce "Ritenute IRPEF"')}
+      ${_campo('irpef_netta', 'IRPEF trattenuta', 'ritenute + conguaglio')}
+      ${_campo('conguaglio_irpef', 'di cui conguaglio', 'col meno se ti torna')}
       ${_campo('addizionale_regionale', 'Addizionale regionale')}
       ${_campo('addizionale_comunale', 'Addizionale comunale', 'saldo + acconto')}
     </div>
