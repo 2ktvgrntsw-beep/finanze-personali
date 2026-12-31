@@ -16,7 +16,7 @@ import { deltaKpiHTML, gruppiHTML, agganciaGruppi } from './shared.js';
 import { _barreImpilate, _mappaMesi } from './energia.js';
 import { contoFondo } from '../services/fondoPensioneService.js';
 import {
-  datori, coloreDatore, ultimoStipendio, stipendioById, anniDisponibili,
+  datori, coloreDatore, ultimoStipendio, stipendiOrdinati, stipendioById, anniDisponibili,
   aggregatoAnno, variazioneAnno, nettoPerAnnoPerDatore, composizioneLordoAnnuale,
   nettoMensile, composizioneLordoMensile, confrontoDatori, heatmapNetto,
   versamentoFondoAnnuale, versamentoFondoTotale, SEG_FONDO,
@@ -282,7 +282,7 @@ export const renderStipendiStorico = async (root) => {
   // un anno per volta: 135 buste in fila erano una pagina lunga metri (4.0)
   if (!_anniAperti) _anniAperti = new Set([anni[0]]);
   const gruppi = anni.map(anno => {
-    const buste = state.stipendi.filter(s => String(s.anno) === anno).sort((a, b) => b.mese - a.mese);
+    const buste = stipendiOrdinati().filter(s => String(s.anno) === anno);
     return { chiave: anno, titolo: anno, n: buste.length, valore: fmtEUR(buste.reduce((s, b) => s + nettoGuadagnato(b), 0)),
       corpo: () => `<div class="card u-p-0">${buste.map(b => _rigaStipendioHTML(b)).join('<div class="divider"></div>')}</div>` };
   });
@@ -338,7 +338,7 @@ export const renderStipendiAnno = async (root) => {
     _barreImpilate(root.querySelector('#sr-lordo'),
       composizioneLordoMensile(_annoRiep).map(d => ({ label: d.label, valori: d.valori, tot: d.tot })),
       SEG_LORDO, v => fmtEUR(v));
-    const buste = state.stipendi.filter(s => String(s.anno) === String(_annoRiep)).sort((a, b) => b.mese - a.mese);
+    const buste = stipendiOrdinati().filter(s => String(s.anno) === String(_annoRiep));
     root.querySelector('#sr-buste').innerHTML = buste.map(b => _rigaStipendioHTML(b)).join('<div class="divider"></div>');
     root.querySelectorAll('#sr-buste [data-stip]').forEach(el =>
       el.addEventListener('click', () => navigate('stipendio-dettaglio', { id: el.dataset.stip })));
@@ -464,7 +464,7 @@ export const renderStipendioDettaglio = async (root, params) => {
 // ═══════════════════════════════════════════════════════════════════════════
 // pezzi riutilizzabili
 // ═══════════════════════════════════════════════════════════════════════════
-const stipendiRecenti = (n) => state.stipendi.slice().sort((a, b) => (b.id || '').localeCompare(a.id || '')).slice(0, n);
+const stipendiRecenti = (n) => stipendiOrdinati().slice(0, n);
 
 const _rigaStipendioHTML = (b) => {
   const col = coloreDatore(b.datore);

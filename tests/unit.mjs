@@ -854,6 +854,8 @@ console.log('\ntredicesima in busta separata e lettore PDF (3.55)');
   ok('etichetta della busta', S.etichettaBusta({ anno: 2026, mese: 12, tipo: 'tredicesima' }) === 'Tredicesima 2026' && S.etichettaBusta({ anno: 2026, mese: 12 }) === 'Dicembre 2026');
   state.stipendi = [{ id: '2026-12-Alfa-13', anno: 2026, mese: 12, tipo: 'tredicesima' }, { id: '2026-12-Alfa', anno: 2026, mese: 12 }, { id: '2026-11-Alfa', anno: 2026, mese: 11 }];
   ok('nell\'anno la tredicesima viene dopo dicembre', S.stipendiAnno(2026).map(b => b.id).join() === '2026-11-Alfa,2026-12-Alfa,2026-12-Alfa-13');
+  // regressione 4.12: caricata dicembre, in alto restava la tredicesima (ordine alfabetico degli id)
+  ok('negli elenchi la busta di dicembre e\' piu\' recente della tredicesima', S.stipendiOrdinati().map(b => b.id).join() === '2026-12-Alfa,2026-12-Alfa-13,2026-11-Alfa');
   ok('nel grafico mese per mese ha l\'etichetta 13ª', S.nettoMensile(2026).map(x => x.label).join() === 'Nov,Dic,13ª');
   state.stipendi = [];
 

@@ -38,7 +38,9 @@ export const coloreDatore = (nome) => (datori().find(d => d.nome === nome) || {}
 export const ordineDatore = (nome) => { const i = datori().findIndex(d => d.nome === nome); return i < 0 ? 99 : i; };
 
 // Tutte le buste ordinate dalla più recente alla più vecchia (per id 'YYYY-MM').
-export const stipendiOrdinati = () => state.stipendi.slice().sort((a, b) => (b.id || '').localeCompare(a.id || ''));
+// Unica regola per gli elenchi (4.12): la busta del mese e' piu' recente della tredicesima, che arriva prima.
+export const stipendiOrdinati = () => state.stipendi.slice().sort((a, b) => (b.anno - a.anno) || (b.mese - a.mese)
+  || (eTredicesima(a) - eTredicesima(b)) || (b.id || '').localeCompare(a.id || ''));
 
 // L'ultima busta (per l'hero).
 export const ultimoStipendio = () => stipendiOrdinati()[0] || null;
